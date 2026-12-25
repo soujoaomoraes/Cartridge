@@ -28,6 +28,7 @@ data class LauncherActions(
     val onFavorite: (Game) -> Unit = {},
     val onSurprise: () -> Unit = {},
     val onPickFolder: () -> Unit = {},
+    val onSettings: () -> Unit = {},
     /** Conteúdo ancorado no botão ☰ (o DropdownMenu da Activity). */
     val menuContent: @Composable () -> Unit = {},
 )

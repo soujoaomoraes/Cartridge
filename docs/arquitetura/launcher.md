@@ -22,7 +22,7 @@ Tudo em `lemuroid-app/src/main/java/com/swordfish/lemuroid/app/mobile/feature/la
 | `LauncherCarousel.kt` | Funções puras: `buildBlocks`, `reselect`, `wrap`, `visibleTiles`, `featuredGame`, `surprise`. |
 | `LauncherSystems.kt` | Fabricante, ano e cor de cada `MetaSystemID`. |
 | `LauncherArt.kt` | Deriva tela de título (`Named_Titles`) e tela de jogo (`Named_Snaps`) da URL da capa do libretro. Capa da pessoa (`file:`/`content:`) fica igual. |
-| `LauncherPalette.kt` | As 5 paletas (Claro, Escuro, Noite, Cor do console, Retrô). |
+| `LauncherPalette.kt` | As 5 paletas (Claro, Escuro, Noite, Cor do console, Retrô). Padrão: Cor do console. |
 | `LauncherTheme.kt` | Interface de tema + `LauncherActions` (o que a tela pode pedir à Activity). |
 | `artflix/ArtflixTheme.kt` | Tema A: telas de consoles, jogos e biblioteca vazia. |
 | `artflix/ArtflixParts.kt` | Peças do tema: moldura (arte grande, painel diagonal, barra, rodapé), blocos, ícones, gesto de arrastar. |
@@ -56,6 +56,7 @@ Preferência launcher_palette ─┘                                   │
 | Y | jogo surpresa da biblioteca | jogo surpresa do bloco |
 | X | — | marca/desmarca favorito |
 | Start, Menu, toque no ☰ | menu ☰ | menu ☰ |
+| Select, toque em ⚙ AJUSTES | Configurações | Configurações |
 
 O Android usa a primeira seta depois de um toque só para sair do modo de toque. Por isso a Activity dá foco à tela (`requestFocusFromTouch`) sempre que a janela ganha foco.
 

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,7 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -50,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -59,6 +62,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -141,21 +145,57 @@ internal fun ArtflixFrame(
     count: String,
     hints: List<ArtflixHint>,
     onMenu: () -> Unit,
+    onSettings: () -> Unit,
     menuContent: @Composable () -> Unit,
     row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
 ) {
-    BoxWithConstraints(
-        Modifier
-            .fillMaxSize()
-            .background(colors.background)
-            .windowInsetsPadding(WindowInsets.displayCutout),
-    ) {
+    // Fundo e painel vão até a borda (por baixo do recorte da câmera); o conteúdo respeita o recorte.
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
+        val cutoutStart = WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(LayoutDirection.Ltr)
+        val panelHeight =
+            maxHeight - ArtflixScale(maxHeight.value / ArtflixScale.REFERENCE_HEIGHT).dp(ArtflixScale.ART_BOTTOM_GAP)
+        Box(Modifier.width(cutoutStart).height(panelHeight).background(colors.panel))
+        ArtflixContent(
+            colors,
+            art,
+            artFallback,
+            icon,
+            title,
+            subtitle,
+            progress,
+            count,
+            hints,
+            onMenu,
+            onSettings,
+            menuContent,
+            row,
+        )
+    }
+}
+
+@Composable
+private fun ArtflixContent(
+    colors: ArtflixColors,
+    artUrl: List<String>,
+    artFallback: Color,
+    icon: @Composable (Modifier, Color) -> Unit,
+    title: String,
+    subtitle: String,
+    progress: Float,
+    count: String,
+    hints: List<ArtflixHint>,
+    onMenu: () -> Unit,
+    onSettings: () -> Unit,
+    menuContent: @Composable () -> Unit,
+    row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
         val s = ArtflixScale(maxHeight.value / ArtflixScale.REFERENCE_HEIGHT)
         val artHeight = maxHeight - s.dp(ArtflixScale.ART_BOTTOM_GAP)
         val panelWidth = maxWidth * 0.5f
 
         BigArt(
-            candidates = art,
+            candidates = artUrl,
             fallback = artFallback,
             background = colors.background,
             modifier = Modifier.padding(start = maxWidth * 0.34f).fillMaxWidth().height(artHeight),
@@ -230,6 +270,7 @@ internal fun ArtflixFrame(
                 horizontalArrangement = Arrangement.spacedBy(s.dp(16)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                IconHint(Icons.Filled.Settings, stringResource(R.string.launcher_key_settings), colors, s, onSettings)
                 Box {
                     Row(
                         Modifier.clickable(onClick = onMenu),
@@ -399,4 +440,19 @@ internal fun FallbackImage(
         modifier = modifier,
         onError = { index++ },
     )
+}
+
+@Composable
+private fun IconHint(
+    icon: ImageVector,
+    label: String,
+    colors: ArtflixColors,
+    s: ArtflixScale,
+    onClick: () -> Unit,
+) {
+    Row(Modifier.clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = colors.ink, modifier = Modifier.size(s.dp(18)))
+        Spacer(Modifier.width(s.dp(4)))
+        Text(label, color = colors.ink, fontSize = s.sp(12), fontWeight = FontWeight.Bold)
+    }
 }

@@ -27,7 +27,7 @@ data class LauncherState(
     val openBlockKey: String? = null,
     val selectedGame: Int = 0,
     val tick: Int = 0,
-    val palette: LauncherPalette = LauncherPalette.CLARO,
+    val palette: LauncherPalette = LauncherPalette.CONSOLE,
     val loaded: Boolean = false,
 ) {
     val isEmpty: Boolean get() = loaded && blocks.isEmpty()
@@ -48,7 +48,7 @@ class LauncherViewModel(
     init {
         val paletteKey = appContext.getString(R.string.pref_key_launcher_palette)
         val palettes: Flow<String> =
-            flow { emitAll(prefs.getFlow().getString(paletteKey, LauncherPalette.CLARO.key).asFlow()) }
+            flow { emitAll(prefs.getFlow().getString(paletteKey, LauncherPalette.CONSOLE.key).asFlow()) }
 
         viewModelScope.launch {
             combine(db.gameDao().selectAllFlow(), palettes) { games, palette ->

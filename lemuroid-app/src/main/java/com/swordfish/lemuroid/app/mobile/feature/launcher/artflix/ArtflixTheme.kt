@@ -95,6 +95,7 @@ object ArtflixTheme : LauncherTheme {
                     ArtflixHint("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
                 ),
             onMenu = actions.onMenu,
+            onSettings = actions.onSettings,
             menuContent = actions.menuContent,
         ) { s, artHeight ->
             val stepPx = with(LocalDensity.current) { s.dp(TILE_WIDTH + ArtflixScale.TILE_GAP).toPx() }
@@ -163,6 +164,7 @@ object ArtflixTheme : LauncherTheme {
                     ArtflixHint("B", stringResource(R.string.launcher_key_back), actions.onBack),
                 ),
             onMenu = actions.onMenu,
+            onSettings = actions.onSettings,
             menuContent = actions.menuContent,
         ) { s, artHeight ->
             val stepPx = with(LocalDensity.current) { s.dp(COVER_WIDTH + ArtflixScale.TILE_GAP).toPx() }

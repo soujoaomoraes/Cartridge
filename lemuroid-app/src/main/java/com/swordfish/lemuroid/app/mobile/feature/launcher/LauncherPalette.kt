@@ -22,6 +22,6 @@ enum class LauncherPalette(
     ;
 
     companion object {
-        fun parse(key: String?): LauncherPalette = entries.firstOrNull { it.key == key } ?: CLARO
+        fun parse(key: String?): LauncherPalette = entries.firstOrNull { it.key == key } ?: CONSOLE
     }
 }

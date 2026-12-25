@@ -204,6 +204,7 @@
     <string name="launcher_key_play">JOGAR</string>
     <string name="launcher_key_surprise">SURPRESA</string>
     <string name="launcher_key_favorite">FAVORITO</string>
+    <string name="launcher_key_settings">AJUSTES</string>
     <string name="launcher_key_back">VOLTAR</string>
     <string name="launcher_empty_title">Nenhum jogo ainda</string>
     <string name="launcher_empty_action">Escolher pasta de jogos</string>

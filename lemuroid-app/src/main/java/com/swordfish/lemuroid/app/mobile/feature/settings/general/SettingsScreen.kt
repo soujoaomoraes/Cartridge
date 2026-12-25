@@ -166,7 +166,7 @@ private fun GeneralSettings() {
             state =
                 indexPreferenceState(
                     R.string.pref_key_launcher_palette,
-                    "claro",
+                    "console",
                     stringListResource(R.array.pref_key_launcher_palette_values),
                 ),
             title = { Text(text = stringResource(id = R.string.settings_title_launcher_palette)) },

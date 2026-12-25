@@ -286,6 +286,7 @@
     <string name="launcher_key_play">PLAY</string>
     <string name="launcher_key_surprise">SURPRISE</string>
     <string name="launcher_key_favorite">FAVORITE</string>
+    <string name="launcher_key_settings">SETTINGS</string>
     <string name="launcher_key_back">BACK</string>
     <string name="launcher_empty_title">No games yet</string>
     <string name="launcher_empty_action">Choose games folder</string>

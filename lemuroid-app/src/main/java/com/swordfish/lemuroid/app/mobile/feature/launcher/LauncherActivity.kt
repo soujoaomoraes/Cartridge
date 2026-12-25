@@ -149,6 +149,7 @@ class LauncherActivity :
             onFavorite = ::toggleFavorite,
             onSurprise = { viewModel.surpriseGame()?.let(::play) },
             onPickFolder = { openLibrary(ROUTE_HOME) },
+            onSettings = { openLibrary(ROUTE_SETTINGS) },
             menuContent = { LauncherMenu() },
         )
 
@@ -228,6 +229,7 @@ class LauncherActivity :
                     viewModel.selectedGame()?.let(::toggleFavorite)
                 }
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> menuOpen.value = true
+            KeyEvent.KEYCODE_BUTTON_SELECT -> if (event.repeatCount == 0) openLibrary(ROUTE_SETTINGS)
             else -> return super.dispatchKeyEvent(event)
         }
         return true

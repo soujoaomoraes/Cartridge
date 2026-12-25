@@ -11,10 +11,10 @@ class LauncherPaletteTest {
     fun parsesKnownKey() = assertEquals(LauncherPalette.NOITE, LauncherPalette.parse("noite"))
 
     @Test
-    fun nullIsClaro() = assertEquals(LauncherPalette.CLARO, LauncherPalette.parse(null))
+    fun nullIsConsole() = assertEquals(LauncherPalette.CONSOLE, LauncherPalette.parse(null))
 
     @Test
-    fun unknownIsClaro() = assertEquals(LauncherPalette.CLARO, LauncherPalette.parse("xyz"))
+    fun unknownIsConsole() = assertEquals(LauncherPalette.CONSOLE, LauncherPalette.parse("xyz"))
 
     @Test
     fun keysMatchPreferenceValues() = assertEquals(xmlValues, LauncherPalette.entries.map { it.key })
