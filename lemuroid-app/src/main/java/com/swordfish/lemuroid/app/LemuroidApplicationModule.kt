@@ -98,6 +98,10 @@ abstract class LemuroidApplicationModule {
     abstract fun mainActivity(): MainActivity
 
     @PerActivity
+    @ContributesAndroidInjector(modules = [com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActivity.Module::class])
+    abstract fun launcherActivity(): com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActivity
+
+    @PerActivity
     @ContributesAndroidInjector
     abstract fun externalGameLauncherActivity(): ExternalGameLauncherActivity
 

@@ -22,7 +22,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Star
@@ -135,7 +141,12 @@ internal fun ArtflixFrame(
     menuContent: @Composable () -> Unit,
     row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .windowInsetsPadding(WindowInsets.displayCutout),
+    ) {
         val s = ArtflixScale(maxHeight.value / ArtflixScale.REFERENCE_HEIGHT)
         val artHeight = maxHeight - s.dp(ArtflixScale.ART_BOTTOM_GAP)
         val panelWidth = maxWidth * 0.5f
@@ -243,10 +254,20 @@ private fun HintItem(
 ) {
     Row(Modifier.clickable(onClick = hint.onClick), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(s.dp(18)).clip(RoundedCornerShape(50)).background(colors.ink),
+            Modifier.size(s.dp(20)).background(colors.ink, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(hint.badge, color = colors.background, fontSize = s.sp(10), fontWeight = FontWeight.Black)
+            Text(
+                hint.badge,
+                color = colors.background,
+                fontWeight = FontWeight.Black,
+                style =
+                    TextStyle(
+                        fontSize = s.sp(12),
+                        lineHeight = s.sp(12),
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    ),
+            )
         }
         Spacer(Modifier.width(s.dp(4)))
         Text(hint.label, color = colors.ink, fontSize = s.sp(12), fontWeight = FontWeight.Bold)

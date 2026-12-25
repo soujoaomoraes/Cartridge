@@ -1,5 +1,6 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActivity
 import android.app.Activity
 import android.content.Intent
 import android.content.res.Configuration
@@ -38,6 +39,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -172,6 +174,19 @@ class MainActivity :
                 ),
             ) {
                 MainScreen(navController)
+            }
+            // Cartridge: o launcher abre a biblioteca já na aba pedida pelo menu ☰.
+            LaunchedEffect(Unit) {
+                intent.getStringExtra(LauncherActivity.EXTRA_ROUTE)
+                    ?.let { route -> MainRoute.entries.firstOrNull { it.name == route } }
+                    ?.takeIf { it != MainRoute.HOME }
+                    ?.let { route ->
+                        // Sem o Início na pilha: um "voltar" retorna direto ao launcher.
+                        navController.navigate(route.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
             }
         }
     }
