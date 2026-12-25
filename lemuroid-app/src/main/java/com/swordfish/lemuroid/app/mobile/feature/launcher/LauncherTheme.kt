@@ -1,0 +1,33 @@
+package com.swordfish.lemuroid.app.mobile.feature.launcher
+
+import androidx.compose.runtime.Composable
+import com.swordfish.lemuroid.lib.library.db.entity.Game
+
+/** Um visual do launcher. O tema A é o Artflix; B (PS5) e C (PS3) virão como outras implementações. */
+interface LauncherTheme {
+    @Composable
+    fun Systems(
+        state: LauncherState,
+        actions: LauncherActions,
+    )
+
+    @Composable
+    fun Games(
+        state: LauncherState,
+        actions: LauncherActions,
+    )
+}
+
+data class LauncherActions(
+    val onSelectSystem: (Int) -> Unit,
+    val onOpen: () -> Unit,
+    val onSelectGame: (Int) -> Unit,
+    val onPlay: (Game) -> Unit,
+    val onMenu: () -> Unit,
+    val onBack: () -> Unit = {},
+    val onFavorite: (Game) -> Unit = {},
+    val onSurprise: () -> Unit = {},
+    val onPickFolder: () -> Unit = {},
+    /** Conteúdo ancorado no botão ☰ (o DropdownMenu da Activity). */
+    val menuContent: @Composable () -> Unit = {},
+)

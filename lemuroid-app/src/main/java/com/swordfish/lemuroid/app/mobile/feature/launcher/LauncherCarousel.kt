@@ -31,7 +31,7 @@ sealed interface LauncherBlock {
 
 private val gameOrder = compareBy<Game, String>(String.CASE_INSENSITIVE_ORDER) { it.title }.thenByDescending { it.id }
 
-private fun metaOf(game: Game): MetaSystemID? =
+internal fun metaOf(game: Game): MetaSystemID? =
     SystemID.entries.firstOrNull { it.dbname == game.systemId }?.let(MetaSystemID::fromSystemID)
 
 /** Favoritos primeiro (se houver), depois os consoles com jogos em ordem alfabética do nome exibido. */
