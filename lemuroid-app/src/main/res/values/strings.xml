@@ -239,6 +239,12 @@
     <string name="haptic_feedback_mode_names_none">None</string>
     <string name="haptic_feedback_mode_names_press">Press</string>
     <string name="haptic_feedback_mode_names_press_release">Press &amp; release</string>
+    <string name="settings_title_launcher_palette">Launcher palette</string>
+    <string name="launcher_palette_claro">Light</string>
+    <string name="launcher_palette_escuro">Dark</string>
+    <string name="launcher_palette_noite">Night</string>
+    <string name="launcher_palette_console">Console color</string>
+    <string name="launcher_palette_retro">Retro</string>
 
     <string name="tilt_configuration_disabled">Disabled</string>
     <string name="tilt_configuration_cross">DPAD</string>
