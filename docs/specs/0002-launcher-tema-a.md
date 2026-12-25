@@ -45,10 +45,10 @@ O launcher é uma **Activity própria** (`LauncherActivity`), que vira a entrada
 
 ### Dados (sem mudar o banco)
 - Consoles e contagens: `GameDao.selectSystemsWithCount()` (Flow). Nome: `GameSystem.titleResId` (já traduzido). Fabricante, ano e cor de cada console: tabela nova do launcher, indexada por `SystemID`; console fora da tabela usa cinza e não mostra a linha "fabricante · ano".
-- Jogos de um MetaSystem e favoritos: as consultas atuais são `PagingSource`, que não servem para sortear o jogo do Y, alternar a arte e escolher a imagem de cada bloco. Entram duas consultas novas só de leitura no `GameDao`, `selectBySystemsList(systemIds): Flow<List<Game>>` e `selectFavoritesList(): Flow<List<Game>>`, sem migração do banco.
+- Jogos: as consultas atuais são `PagingSource`, que não servem para sortear o jogo do Y, alternar a arte e escolher a imagem de cada bloco. Entra uma consulta nova só de leitura no `GameDao`, `selectAllFlow(): Flow<List<Game>>`, e o launcher agrupa em memória por MetaSystem e favoritos (bibliotecas pessoais têm centenas a poucos milhares de jogos). Sem migração do banco.
 - Abrir jogo: mesmo caminho do app hoje (`GameInteractor.onGamePlay`). Favoritar: `GameInteractor.onFavoriteToggle`.
 - Imagens: a capa vem de `Game.coverFrontUrl`. Quando é uma URL do libretro (`thumbnails.libretro.com/.../Named_Boxarts/...`), a tela de título e a tela de jogo saem da mesma URL trocando a pasta para `Named_Titles` e `Named_Snaps`. Quando é uma imagem escolhida pela pessoa (`file:`/`content:`), a arte grande e o bloco usam essa capa mesmo; quando é nula, gradiente. O `LibretroThumbnailInterceptor` passa a aceitar essas duas pastas (hoje só aceita `Named_Boxarts`). Sem imagem: gradiente na cor do console. Pixel art escalada sem suavização (filtro "nearest").
-- Ícones dos consoles: PNGs brancos do `retroarch-assets` (`xmb/monochrome`, licença CC BY 4.0) copiados para `res/drawable-nodpi`, com crédito no diálogo de ajuda (junto com `cartridge_credits`) e no README. Console sem ícone usa a sigla em texto.
+- Ícones dos consoles: os vetores brancos que o próprio app já tem por MetaSystem (`MetaSystemID.imageResId`, GPL, do Lemuroid), pintados com a cor do texto nas paletas claras. Favoritos usa uma estrela. Nada de ativos externos nesta entrega.
 
 ### Paletas
 Cinco paletas com estes tons (do mockup): Claro (`#f4f4f6`, destaque `#2ec4e6`), Escuro (`#16171c`/`#1d1f26`, destaque `#ff4d6d`), Noite (`#0b1633`/`#0f1f47`, destaque `#ffd166`), Cor do console (fundo e painel na cor de cada console, texto branco) e Retrô (`#e8dcc4`/`#efe5d0`, destaque `#c0392b`). Padrão: Claro. Escolha em Configurações > Geral > "Paleta do launcher", gravada nas preferências do app. Cada console tem uma cor definida numa tabela do launcher.
@@ -66,7 +66,7 @@ Cinco paletas com estes tons (do mockup): Claro (`#f4f4f6`, destaque `#2ec4e6`),
 - **Nomes do libretro:** tela de título ou de jogo podem não existir para alguns jogos (404). Nesse caso usa a capa e, por fim, o gradiente.
 
 ## Passos
-- [ ] Ícones do RetroArch, tabela de cores e anos por console e créditos
+- [ ] Tabela de fabricante, ano e cor por console
 - [ ] Interceptor aceitando `Named_Titles` e `Named_Snaps`, mais a função que deriva as URLs (com teste)
 - [ ] Lógica pura do carrossel (lista, Favoritos primeiro, consoles vazios fora, navegação circular), com testes
 - [ ] `LauncherViewModel` ligado ao banco
@@ -80,3 +80,4 @@ Cinco paletas com estes tons (do mockup): Claro (`#f4f4f6`, destaque `#2ec4e6`),
 ## Histórico
 - 2026-12-25: João escolheu o estilo Artflix (prints do ES-DE), aprovou as 5 paletas e o bloco Favoritos, decidiu só paisagem por enquanto e deixou as decisões técnicas comigo. B (PS5) e C (PS3, com consoles na vertical) virão depois, selecionáveis nas configurações.
 - 2026-12-25: revisão independente da spec contra o código. Decidido: blocos por MetaSystem, Voltar fecha o app, launcher em Activity própria (evita scaffold, L1/R1 e recriação ao girar), "Sobre" = diálogo de ajuda existente, capa personalizada usada direto, duas consultas novas sem paginação.
+- 2026-12-25: no plano, trocados os ícones do RetroArch pelos vetores do próprio app (já cobrem todos os consoles, sem licença extra) e as duas consultas por uma só (`selectAllFlow`). Plano: `docs/superpowers/plans/2026-12-25-launcher-tema-a.md`.
