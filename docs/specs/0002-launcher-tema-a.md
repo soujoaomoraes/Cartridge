@@ -1,6 +1,6 @@
 # Spec 0002: Launcher em carrossel (tema A "Artflix") com paletas e Favoritos
 
-**Status:** a fazer. **Criada:** 2026-12-25. **Atualizada:** 2026-12-25.
+**Status:** implementada, aguardando revisão final e merge (PR #1). **Criada:** 2026-12-25. **Atualizada:** 2026-12-25.
 
 ## O que é
 A tela inicial do Cartridge passa a ser um launcher de console, deitado (paisagem), inspirado no tema Artflix do ES-DE: arte grande no topo, nome do console num painel diagonal, fileira de consoles embaixo e navegação completa pelo controle. É o motivo do fork: abrir o app e sentir que ligou um videogame, no celular ou espelhado na TV com controle. Mockups aprovados: `.superpowers/brainstorm/*/content/carrossel-v2.html` (opção A) e `tema-a-cores.html` (paletas e Favoritos), locais e fora do git.
@@ -66,18 +66,20 @@ Cinco paletas com estes tons (do mockup): Claro (`#f4f4f6`, destaque `#2ec4e6`),
 - **Nomes do libretro:** tela de título ou de jogo podem não existir para alguns jogos (404). Nesse caso usa a capa e, por fim, o gradiente.
 
 ## Passos
-- [ ] Tabela de fabricante, ano e cor por console
-- [ ] Interceptor aceitando `Named_Titles` e `Named_Snaps`, mais a função que deriva as URLs (com teste)
-- [ ] Lógica pura do carrossel (lista, Favoritos primeiro, consoles vazios fora, navegação circular), com testes
-- [ ] `LauncherViewModel` ligado ao banco
-- [ ] Tela de consoles (tema Artflix), com previews das 5 paletas
-- [ ] Tela de jogos do console
-- [ ] Controles (D-pad, A, B, X, Y, Menu) e menu ☰
-- [ ] `LauncherActivity` como entrada do app, paisagem, biblioteca vazia, menu ☰ abrindo o `MainActivity`
-- [ ] Paleta nas Configurações
-- [ ] Teste no emulador com os 10 jogos, prints na spec
+- [x] Tabela de fabricante, ano e cor por console
+- [x] Interceptor aceitando `Named_Titles` e `Named_Snaps`, mais a função que deriva as URLs (com teste)
+- [x] Lógica pura do carrossel (lista, Favoritos primeiro, consoles vazios fora, navegação circular), com testes
+- [x] `LauncherViewModel` ligado ao banco
+- [x] Tela de consoles (tema Artflix), com previews das 5 paletas
+- [x] Tela de jogos do console
+- [x] Controles (D-pad, A, B, X, Y, Menu) e menu ☰
+- [x] `LauncherActivity` como entrada do app, paisagem, biblioteca vazia, menu ☰ abrindo o `MainActivity`
+- [x] Paleta nas Configurações
+- [x] Teste no emulador com os 10 jogos (prints guardados só no notebook: têm capas de jogos, que não vão para o repositório público)
 
 ## Histórico
 - 2026-12-25: João escolheu o estilo Artflix (prints do ES-DE), aprovou as 5 paletas e o bloco Favoritos, decidiu só paisagem por enquanto e deixou as decisões técnicas comigo. B (PS5) e C (PS3, com consoles na vertical) virão depois, selecionáveis nas configurações.
 - 2026-12-25: revisão independente da spec contra o código. Decidido: blocos por MetaSystem, Voltar fecha o app, launcher em Activity própria (evita scaffold, L1/R1 e recriação ao girar), "Sobre" = diálogo de ajuda existente, capa personalizada usada direto, duas consultas novas sem paginação.
 - 2026-12-25: no plano, trocados os ícones do RetroArch pelos vetores do próprio app (já cobrem todos os consoles, sem licença extra) e as duas consultas por uma só (`selectAllFlow`). Plano: `docs/superpowers/plans/2026-12-25-launcher-tema-a.md`.
+- 2026-12-25: implementado em 7 tarefas no branch `cartridge/launcher-tema-a` (PR #1). 31 testes JUnit (URLs de arte, blocos, paletas, estado). Roteiro no emulador `Cartridge_Leve` aprovado nos 7 passos: carrossel com 3 consoles sem repetir, ★ Favoritos aparece primeiro e some ao desmarcar o último (sem fechar o app), jogo de GBA abre e volta ao launcher, menu ☰ abre Biblioteca/Configurações/Sobre, paleta Noite aplicada ao voltar, Esc fecha o app.
+- 2026-12-25: decisões na execução: medidas do mockup escalam pela altura da tela (o emulador deitado tem ~360 dp, o mockup 540 dp); com até 6 blocos a fileira fica parada e só o destaque anda; teclas tratadas na Activity; tela cheia ocupando o recorte da câmera; a 1ª seta era engolida pelo Android ao sair do modo de toque (corrigido dando foco à tela); Configurações/Pesquisar abertas pelo menu voltam direto ao launcher; capas na tela de jogos com filtro suave (só telas de título e de jogo ficam sem suavização). Previews não renderizados por linha de comando: conferir no VS Code (Compose Preview).

@@ -34,7 +34,15 @@ class LauncherCarouselTest {
         mapOf(GBA to "Game Boy Advance", GENESIS to "Mega Drive", SNES to "Super Nintendo")[m] ?: m.name
 
     private fun blocks(vararg keys: String): List<LauncherBlock> =
-        keys.map { if (it == "fav") LauncherBlock.Favorites(emptyList()) else LauncherBlock.System(MetaSystemID.valueOf(it), it, emptyList()) }
+        keys.map {
+            if (it ==
+                "fav"
+            ) {
+                LauncherBlock.Favorites(emptyList())
+            } else {
+                LauncherBlock.System(MetaSystemID.valueOf(it), it, emptyList())
+            }
+        }
 
     @Test
     fun favoritesFirstThenAlphabetical() {
@@ -43,17 +51,38 @@ class LauncherCarouselTest {
     }
 
     @Test
-    fun noFavoritesNoFavoritesBlock() = assertEquals(listOf("SNES"), buildBlocks(listOf(game(1, "snes", "A")), ::titles).map { it.key })
+    fun noFavoritesNoFavoritesBlock() =
+        assertEquals(
+            listOf("SNES"),
+            buildBlocks(listOf(game(1, "snes", "A")), ::titles).map {
+                it.key
+            },
+        )
 
     @Test
-    fun segaCdJoinsGenesis() = assertEquals(2, buildBlocks(listOf(game(1, "md", "A"), game(2, "scd", "B")), ::titles).single().games.size)
+    fun segaCdJoinsGenesis() =
+        assertEquals(2, buildBlocks(listOf(game(1, "md", "A"), game(2, "scd", "B")), ::titles).single().games.size)
 
     @Test
     fun gamesSortedByTitle() =
-        assertEquals(listOf("A", "B"), buildBlocks(listOf(game(1, "snes", "B"), game(2, "snes", "A")), ::titles).single().games.map { it.title })
+        assertEquals(
+            listOf(
+                "A",
+                "B",
+            ),
+            buildBlocks(listOf(game(1, "snes", "B"), game(2, "snes", "A")), ::titles).single().games.map {
+                it.title
+            },
+        )
 
     @Test
-    fun unknownSystemIsSkipped() = assertEquals(listOf("SNES"), buildBlocks(listOf(game(1, "xyz", "A"), game(2, "snes", "B")), ::titles).map { it.key })
+    fun unknownSystemIsSkipped() =
+        assertEquals(
+            listOf("SNES"),
+            buildBlocks(listOf(game(1, "xyz", "A"), game(2, "snes", "B")), ::titles).map {
+                it.key
+            },
+        )
 
     @Test
     fun emptyLibraryNoBlocks() = assertEquals(emptyList<LauncherBlock>(), buildBlocks(emptyList(), ::titles))
@@ -81,12 +110,16 @@ class LauncherCarouselTest {
 
     @Test
     fun featuredCyclesOnlyGamesWithCover() {
-        val b = LauncherBlock.Favorites(listOf(game(1, "snes", "A"), game(2, "snes", "B", cover = null), game(3, "snes", "C")))
+        val b =
+            LauncherBlock.Favorites(
+                listOf(game(1, "snes", "A"), game(2, "snes", "B", cover = null), game(3, "snes", "C")),
+            )
         assertEquals(listOf(1, 3, 1), (0..2).map { featuredGame(b, it)!!.id })
     }
 
     @Test
-    fun featuredNoCoverReturnsFirst() = assertEquals(7, featuredGame(LauncherBlock.Favorites(listOf(game(7, "snes", "A", cover = null))), 5)!!.id)
+    fun featuredNoCoverReturnsFirst() =
+        assertEquals(7, featuredGame(LauncherBlock.Favorites(listOf(game(7, "snes", "A", cover = null))), 5)!!.id)
 
     @Test
     fun surpriseEmptyIsNull() = assertNull(surprise(emptyList(), Random(1)))

@@ -261,7 +261,11 @@ object ArtflixTheme : LauncherTheme {
                 Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = actions.onPickFolder,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.background),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = colors.accent,
+                            contentColor = colors.background,
+                        ),
                 ) {
                     Text(stringResource(R.string.launcher_empty_action))
                 }
@@ -287,7 +291,10 @@ object ArtflixTheme : LauncherTheme {
         }
     }
 
-    private fun metaColor(meta: MetaSystemID): Color = Color(LauncherSystems.info(meta)?.color ?: LauncherSystems.UNKNOWN_COLOR)
+    private fun metaColor(meta: MetaSystemID): Color =
+        Color(
+            LauncherSystems.info(meta)?.color ?: LauncherSystems.UNKNOWN_COLOR,
+        )
 
     private fun metaLine(
         name: String,

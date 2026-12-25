@@ -68,8 +68,7 @@ class LauncherViewModel(
     fun moveSystem(delta: Int) =
         ui.update { if (it.blocks.isEmpty()) it else it.copy(selected = wrap(it.selected + delta, it.blocks.size)) }
 
-    fun selectSystem(index: Int) =
-        ui.update { if (index !in it.blocks.indices) it else it.copy(selected = index) }
+    fun selectSystem(index: Int) = ui.update { if (index !in it.blocks.indices) it else it.copy(selected = index) }
 
     fun openSelected() =
         ui.update { s -> s.selectedBlock?.let { s.copy(openBlockKey = it.key, selectedGame = 0) } ?: s }
@@ -87,7 +86,15 @@ class LauncherViewModel(
         }
 
     fun selectGame(index: Int) =
-        ui.update { s -> if (index !in (s.openBlock?.games?.indices ?: IntRange.EMPTY)) s else s.copy(selectedGame = index) }
+        ui.update { s ->
+            if (index !in
+                (s.openBlock?.games?.indices ?: IntRange.EMPTY)
+            ) {
+                s
+            } else {
+                s.copy(selectedGame = index)
+            }
+        }
 
     fun selectedGame(): Game? = ui.value.let { s -> s.openBlock?.games?.getOrNull(s.selectedGame) }
 

@@ -26,6 +26,7 @@ import com.swordfish.lemuroid.app.mobile.feature.game.GameService
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.GameMenuActivity
 import com.swordfish.lemuroid.app.mobile.feature.input.GamePadBindingActivity
 import com.swordfish.lemuroid.app.mobile.feature.input.GamePadShortcutBindingActivity
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActivity
 import com.swordfish.lemuroid.app.mobile.feature.main.MainActivity
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
@@ -98,8 +99,8 @@ abstract class LemuroidApplicationModule {
     abstract fun mainActivity(): MainActivity
 
     @PerActivity
-    @ContributesAndroidInjector(modules = [com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActivity.Module::class])
-    abstract fun launcherActivity(): com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActivity
+    @ContributesAndroidInjector(modules = [LauncherActivity.Module::class])
+    abstract fun launcherActivity(): LauncherActivity
 
     @PerActivity
     @ContributesAndroidInjector

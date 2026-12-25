@@ -206,7 +206,12 @@ class LauncherActivity :
             }
             KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_ESCAPE -> if (event.repeatCount == 0) handleBack()
             KeyEvent.KEYCODE_BUTTON_Y -> if (event.repeatCount == 0) viewModel.surpriseGame()?.let(::play)
-            KeyEvent.KEYCODE_BUTTON_X -> if (inGames && event.repeatCount == 0) viewModel.selectedGame()?.let(::toggleFavorite)
+            KeyEvent.KEYCODE_BUTTON_X ->
+                if (inGames &&
+                    event.repeatCount == 0
+                ) {
+                    viewModel.selectedGame()?.let(::toggleFavorite)
+                }
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> menuOpen.value = true
             else -> return super.dispatchKeyEvent(event)
         }

@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,13 +24,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Star
@@ -54,13 +53,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.shape.GenericShape
 import coil.compose.AsyncImage
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
@@ -69,7 +69,9 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import kotlin.math.abs
 
 /** Medidas do mockup (tela de 540 dp de altura), escaladas pela altura real. */
-internal class ArtflixScale(private val factor: Float) {
+internal class ArtflixScale(
+    private val factor: Float,
+) {
     fun dp(value: Number): Dp = (value.toFloat() * factor).dp
 
     fun sp(value: Number): TextUnit = (value.toFloat() * factor).sp
@@ -223,13 +225,21 @@ internal fun ArtflixFrame(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(s.dp(16)), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(s.dp(16)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Box {
                     Row(
                         Modifier.clickable(onClick = onMenu),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Filled.Menu, contentDescription = null, tint = colors.ink, modifier = Modifier.size(s.dp(18)))
+                        Icon(
+                            Icons.Filled.Menu,
+                            contentDescription = null,
+                            tint = colors.ink,
+                            modifier = Modifier.size(s.dp(18)),
+                        )
                         Spacer(Modifier.width(s.dp(4)))
                         Text(
                             stringResource(R.string.launcher_key_menu),

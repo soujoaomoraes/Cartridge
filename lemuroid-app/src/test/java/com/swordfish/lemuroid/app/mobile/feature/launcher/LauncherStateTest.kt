@@ -8,14 +8,28 @@ import org.junit.Test
 
 class LauncherStateTest {
     private fun game(id: Int) =
-        Game(id = id, fileName = "f", fileUri = "u", title = "T$id", systemId = "snes", developer = null, coverFrontUrl = null, lastIndexedAt = 0)
+        Game(
+            id = id,
+            fileName = "f",
+            fileUri = "u",
+            title = "T$id",
+            systemId = "snes",
+            developer = null,
+            coverFrontUrl = null,
+            lastIndexedAt = 0,
+        )
 
     private val snes = LauncherBlock.System(MetaSystemID.SNES, "Super Nintendo", listOf(game(1), game(2)))
     private val gba = LauncherBlock.System(MetaSystemID.GBA, "Game Boy Advance", listOf(game(3)))
 
     @Test
     fun lastFavoriteRemovedClosesBlockAndSelectsNext() {
-        val before = LauncherState(blocks = listOf(LauncherBlock.Favorites(listOf(game(1))), gba, snes), selected = 0, openBlockKey = "fav")
+        val before =
+            LauncherState(
+                blocks = listOf(LauncherBlock.Favorites(listOf(game(1))), gba, snes),
+                selected = 0,
+                openBlockKey = "fav",
+            )
         val after = before.withBlocks(listOf(gba, snes), LauncherPalette.CLARO)
         assertNull(after.openBlockKey)
         assertEquals("GBA", after.selectedBlock?.key)
@@ -32,7 +46,11 @@ class LauncherStateTest {
     @Test
     fun selectionFollowsKeyWhenBlockInserted() {
         val before = LauncherState(blocks = listOf(gba, snes), selected = 1)
-        val after = before.withBlocks(listOf(LauncherBlock.Favorites(listOf(game(1))), gba, snes), LauncherPalette.NOITE)
+        val after =
+            before.withBlocks(
+                listOf(LauncherBlock.Favorites(listOf(game(1))), gba, snes),
+                LauncherPalette.NOITE,
+            )
         assertEquals("SNES", after.selectedBlock?.key)
         assertEquals(LauncherPalette.NOITE, after.palette)
     }

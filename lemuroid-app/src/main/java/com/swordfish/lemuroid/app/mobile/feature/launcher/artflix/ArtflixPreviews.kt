@@ -42,7 +42,8 @@ private val fakeBlocks =
 
 private val noActions = LauncherActions({}, {}, {}, {}, {})
 
-private fun fakeState(palette: LauncherPalette) = LauncherState(blocks = fakeBlocks, selected = 3, palette = palette, loaded = true)
+private fun fakeState(palette: LauncherPalette) =
+    LauncherState(blocks = fakeBlocks, selected = 3, palette = palette, loaded = true)
 
 @Composable
 private fun SystemsPreview(palette: LauncherPalette) = ArtflixTheme.Systems(fakeState(palette), noActions)
