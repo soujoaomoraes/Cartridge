@@ -488,7 +488,8 @@ class MainActivity :
                             .joinToString(", ") { "<i>${it.dbname}</i>" }
 
                     getString(R.string.lemuroid_help_content)
-                        .replace("\$SYSTEMS", systemFolders)
+                        .replace("\$SYSTEMS", systemFolders) +
+                        getString(R.string.cartridge_credits)
                 }
 
             LemuroidAlertDialog(

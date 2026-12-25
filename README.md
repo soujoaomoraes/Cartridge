@@ -1,4 +1,30 @@
-# Lemuroid
+# Cartridge
+
+App de emulação para Android com cara de launcher de videogame: carrossel de consoles, capas grandes e navegação pelo controle na TV. Projeto pessoal em desenvolvimento.
+
+## Créditos e inspiração
+
+O Cartridge é um fork do **[Lemuroid](https://github.com/Swordfish90/Lemuroid)**, criado por **Filippo Scognamiglio ([Swordfish90](https://github.com/Swordfish90))**. Toda a base vem de lá: a emulação ([LibretroDroid](https://github.com/Swordfish90/LibretroDroid)), os controles na tela ([RadialGamePad](https://github.com/Swordfish90/RadialGamePad)), a biblioteca de jogos e a integração com o Android. Muito obrigado por construir tudo isso e compartilhar como software livre.
+
+Se você procura um emulador estável para o dia a dia, use o Lemuroid oficial ([F-Droid](https://f-droid.org/packages/com.swordfish.lemuroid/) ou [Google Play](https://play.google.com/store/apps/details?id=com.swordfish.lemuroid)).
+
+## O que muda em relação ao Lemuroid
+
+- Nome e identificador próprios (`com.soujoaomoraes.cartridge`), para instalar lado a lado com o Lemuroid.
+- Em andamento: tela inicial em carrossel estilo EmulationStation.
+- Planejado: núcleos de TIC-80 e PICO-8.
+
+Detalhes em [`docs/specs/`](docs/specs/). Para compilar, veja [`docs/referencias/ambiente-de-desenvolvimento.md`](docs/referencias/ambiente-de-desenvolvimento.md).
+
+## Licença
+
+GNU GPLv3, a mesma do Lemuroid (veja [`COPYING`](COPYING)).
+
+---
+
+## README original do Lemuroid
+
+### Lemuroid
 
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
      alt="Get it on F-Droid"

@@ -1,0 +1,50 @@
+# Ambiente de desenvolvimento (notebook do João, Windows 11)
+
+Tudo grátis e instalado na pasta do usuário, sem precisar de administrador. Editor: VS Code (sem Android Studio).
+
+## O que está instalado
+
+| Item | Onde | Observação |
+|---|---|---|
+| Java 17 (Microsoft OpenJDK) | `%LOCALAPPDATA%\Programs\jdk-17` | O projeto exige Java 17. Não está no PATH: defina `JAVA_HOME` ao compilar. |
+| Android SDK | `%LOCALAPPDATA%\Android\Sdk` | platform-tools, `platforms;android-37.0`, `build-tools;36.0.0`, emulator |
+| Imagem do emulador | `system-images;android-34;default;x86_64` | Android 14 sem serviços do Google (mais leve) |
+| Emulador `Cartridge_Leve` | `%USERPROFILE%\.android\avd` | 720x1600, 1,5 GB de RAM, 2 núcleos, GPU do host, quick boot |
+| Extensões do VS Code | `yuri-schimke.compose-preview`, `vscjava.vscode-gradle` | Pré-visualização das telas Compose sem emulador |
+| Jogos de teste | `C:\Users\User\Games\cartridge-roms` | 10 jogos (GBA, Mega Drive, SNES) baixados do MEGA (`/JOGOS`) |
+
+O caminho do SDK fica em `local.properties` (ignorado pelo git).
+
+## Comandos
+
+```powershell
+# Compilar (variante sem Google, núcleos baixados sob demanda)
+$env:JAVA_HOME = "$env:LOCALAPPDATA\Programs\jdk-17"
+.\gradlew.bat assembleFreeDynamicDebug
+.\gradlew.bat --stop   # libera ~2 GB de RAM depois de compilar
+
+# Emulador
+& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Cartridge_Leve -no-boot-anim
+
+# Instalar e abrir
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb install -r lemuroid-app\build\outputs\apk\freeDynamic\debug\lemuroid-app-free-dynamic-debug.apk
+& $adb shell monkey -p com.soujoaomoraes.cartridge.debug -c android.intent.category.LAUNCHER 1
+```
+
+MEGAcmd: no Git Bash, use `MSYS_NO_PATHCONV=1` para caminhos do MEGA (`/JOGOS`), e no `mega-get` passe o destino local com barras invertidas (pelo PowerShell). Com barras normais ele responde "Write not allowed".
+
+## Armadilhas encontradas
+
+- **Submódulo `lemuroid-cores` (~1,2 GB):** traz os núcleos já compilados para 4 arquiteturas. A tarefa `generateCoreHashes` exige os `.so` para gerar o SHA-256 que confere o núcleo baixado pelo app. Usamos *sparse checkout* com só `x86_64` (emulador) e `arm64-v8a` (celulares), o que dá 516 MB:
+  ```bash
+  cd lemuroid-cores
+  git sparse-checkout set --no-cone '/*' '!*.so' \
+    '/lemuroid_core_*/src/main/jniLibs/x86_64/*.so' \
+    '/lemuroid_core_*/src/main/jniLibs/arm64-v8a/*.so'
+  ```
+  Efeito colateral: num aparelho armeabi-v7a ou x86, o hash do núcleo não existe e o download falha. Para gerar APK de release, baixe todas as arquiteturas.
+- **8 GB de RAM:** o Gradle (~2 GB) e o emulador (~2,8 GB) juntos travam o notebook. Pare o Gradle (`--stop`) antes de ligar o emulador e feche o Chrome. A imagem com Google APIs e o Android 16 eram pesados demais e foram removidos.
+- **Primeira inicialização do emulador:** pode aparecer "System UI isn't responding". Toque em "Wait".
+- **Internet instável:** downloads grandes (Adoptium, imagens do SDK) caíram no meio. Repita, ou use outro espelho (o JDK veio de `aka.ms/download-jdk`).
+- **Compilação:** a primeira leva ~15 min. As seguintes levam poucos minutos.
