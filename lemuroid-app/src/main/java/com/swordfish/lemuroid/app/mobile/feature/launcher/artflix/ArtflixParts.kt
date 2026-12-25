@@ -1,0 +1,458 @@
+package com.swordfish.lemuroid.app.mobile.feature.launcher.artflix
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherPalette
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
+import kotlin.math.abs
+
+/** Medidas do mockup (tela de 540 dp de altura), escaladas pela altura real. */
+internal class ArtflixScale(
+    private val factor: Float,
+) {
+    fun dp(value: Number): Dp = (value.toFloat() * factor).dp
+
+    fun sp(value: Number): TextUnit = (value.toFloat() * factor).sp
+
+    companion object {
+        const val REFERENCE_HEIGHT = 540f
+        const val ART_BOTTOM_GAP = 215
+        const val MARGIN = 46
+        const val TILE_GAP = 18
+    }
+}
+
+internal data class ArtflixColors(
+    val background: Color,
+    val panel: Color,
+    val ink: Color,
+    val muted: Color,
+    val accent: Color,
+    val track: Color,
+)
+
+internal fun LauncherPalette.colorsFor(console: Color): ArtflixColors =
+    ArtflixColors(
+        background = background?.let { Color(it) } ?: lerp(console, Color.Black, 0.35f),
+        panel = panel?.let { Color(it) } ?: console,
+        ink = Color(ink),
+        muted = Color(muted),
+        accent = Color(accent),
+        track = Color(track),
+    )
+
+internal fun blockColor(block: LauncherBlock?): Color =
+    Color(
+        when (block) {
+            is LauncherBlock.Favorites -> LauncherSystems.FAVORITES_COLOR
+            is LauncherBlock.System -> LauncherSystems.info(block.meta)?.color ?: LauncherSystems.UNKNOWN_COLOR
+            null -> LauncherSystems.UNKNOWN_COLOR
+        },
+    )
+
+internal data class ArtflixHint(
+    val badge: String,
+    val label: String,
+    val onClick: () -> Unit,
+)
+
+private val PanelShape =
+    GenericShape { size, _ ->
+        moveTo(0f, 0f)
+        lineTo(size.width, 0f)
+        lineTo(size.width * 0.74f, size.height)
+        lineTo(0f, size.height)
+        close()
+    }
+
+/** Estrutura comum às duas telas: arte grande, painel diagonal, fileira, barra e rodapé. */
+@Composable
+internal fun ArtflixFrame(
+    colors: ArtflixColors,
+    art: List<String>,
+    artFallback: Color,
+    icon: @Composable (Modifier, Color) -> Unit,
+    title: String,
+    subtitle: String,
+    progress: Float,
+    count: String,
+    hints: List<ArtflixHint>,
+    onMenu: () -> Unit,
+    onSettings: () -> Unit,
+    menuContent: @Composable () -> Unit,
+    row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
+) {
+    // Fundo e painel vão até a borda (por baixo do recorte da câmera); o conteúdo respeita o recorte.
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
+        val cutoutStart = WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(LayoutDirection.Ltr)
+        val panelHeight =
+            maxHeight - ArtflixScale(maxHeight.value / ArtflixScale.REFERENCE_HEIGHT).dp(ArtflixScale.ART_BOTTOM_GAP)
+        Box(Modifier.width(cutoutStart).height(panelHeight).background(colors.panel))
+        ArtflixContent(
+            colors,
+            art,
+            artFallback,
+            icon,
+            title,
+            subtitle,
+            progress,
+            count,
+            hints,
+            onMenu,
+            onSettings,
+            menuContent,
+            row,
+        )
+    }
+}
+
+@Composable
+private fun ArtflixContent(
+    colors: ArtflixColors,
+    artUrl: List<String>,
+    artFallback: Color,
+    icon: @Composable (Modifier, Color) -> Unit,
+    title: String,
+    subtitle: String,
+    progress: Float,
+    count: String,
+    hints: List<ArtflixHint>,
+    onMenu: () -> Unit,
+    onSettings: () -> Unit,
+    menuContent: @Composable () -> Unit,
+    row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+        val s = ArtflixScale(maxHeight.value / ArtflixScale.REFERENCE_HEIGHT)
+        val artHeight = maxHeight - s.dp(ArtflixScale.ART_BOTTOM_GAP)
+        val panelWidth = maxWidth * 0.5f
+
+        BigArt(
+            candidates = artUrl,
+            fallback = artFallback,
+            background = colors.background,
+            modifier = Modifier.padding(start = maxWidth * 0.34f).fillMaxWidth().height(artHeight),
+        )
+
+        Box(
+            Modifier
+                .width(panelWidth)
+                .height(artHeight)
+                .clip(PanelShape)
+                .background(colors.panel),
+        ) {
+            Column(
+                Modifier
+                    .padding(start = s.dp(ArtflixScale.MARGIN), top = s.dp(62))
+                    .width(panelWidth * 0.78f - s.dp(ArtflixScale.MARGIN)),
+            ) {
+                icon(Modifier.size(s.dp(80)), colors.ink)
+                Spacer(Modifier.height(s.dp(10)))
+                Text(
+                    text = title.uppercase(),
+                    color = colors.ink,
+                    fontSize = s.sp(32),
+                    lineHeight = s.sp(34),
+                    fontWeight = FontWeight.Black,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(s.dp(6)))
+                Text(
+                    text = subtitle,
+                    color = colors.muted,
+                    fontSize = s.sp(12),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        row(s, artHeight)
+
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(
+                    start = s.dp(ArtflixScale.MARGIN),
+                    end = s.dp(ArtflixScale.MARGIN),
+                    bottom = s.dp(48),
+                ).fillMaxWidth()
+                .height(s.dp(3))
+                .background(colors.track),
+        ) {
+            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(colors.accent))
+        }
+
+        Row(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(s.dp(44))
+                .padding(horizontal = s.dp(ArtflixScale.MARGIN)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = count,
+                color = colors.ink,
+                fontSize = s.sp(12),
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(s.dp(16)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconHint(Icons.Filled.Settings, stringResource(R.string.launcher_key_settings), colors, s, onSettings)
+                Box {
+                    Row(
+                        Modifier.clickable(onClick = onMenu),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Filled.Menu,
+                            contentDescription = null,
+                            tint = colors.ink,
+                            modifier = Modifier.size(s.dp(18)),
+                        )
+                        Spacer(Modifier.width(s.dp(4)))
+                        Text(
+                            stringResource(R.string.launcher_key_menu),
+                            color = colors.ink,
+                            fontSize = s.sp(12),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    menuContent()
+                }
+                hints.forEach { HintItem(it, colors, s) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HintItem(
+    hint: ArtflixHint,
+    colors: ArtflixColors,
+    s: ArtflixScale,
+) {
+    Row(Modifier.clickable(onClick = hint.onClick), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(s.dp(20)).background(colors.ink, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                hint.badge,
+                color = colors.background,
+                fontWeight = FontWeight.Black,
+                style =
+                    TextStyle(
+                        fontSize = s.sp(12),
+                        lineHeight = s.sp(12),
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    ),
+            )
+        }
+        Spacer(Modifier.width(s.dp(4)))
+        Text(hint.label, color = colors.ink, fontSize = s.sp(12), fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun BigArt(
+    candidates: List<String>,
+    fallback: Color,
+    background: Color,
+    modifier: Modifier,
+) {
+    Box(modifier.background(Brush.horizontalGradient(listOf(fallback, lerp(fallback, Color.Black, 0.4f))))) {
+        FallbackImage(candidates, Modifier.fillMaxSize())
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(0.55f to Color.Transparent, 1f to background),
+            ),
+        )
+    }
+}
+
+/** Posição X animada de um item da fileira; salta sem animar quando dá a volta. */
+@Composable
+internal fun animatedSlotX(
+    target: Float,
+    step: Float,
+): Float {
+    var last by remember { mutableFloatStateOf(target) }
+    val jump = abs(target - last) > step * 1.5f
+    val x by animateFloatAsState(target, if (jump) snap() else tween(180), label = "slot")
+    SideEffect { last = target }
+    return x
+}
+
+/** Arrastar para os lados na fileira move a seleção um passo por vez. */
+@Composable
+internal fun Modifier.swipeSteps(
+    step: Float,
+    onStep: (Int) -> Unit,
+): Modifier {
+    val currentOnStep by rememberUpdatedState(onStep)
+    return pointerInput(step) {
+        var acc = 0f
+        detectHorizontalDragGestures(onDragEnd = { acc = 0f }) { _, dx ->
+            acc += dx
+            while (abs(acc) > step / 2) {
+                currentOnStep(if (acc < 0) 1 else -1)
+                acc += if (acc < 0) step else -step
+            }
+        }
+    }
+}
+
+/** Bloco da fileira de consoles: tela de jogo + cor do console + ícone. */
+@Composable
+internal fun SystemTile(
+    block: LauncherBlock,
+    art: List<String>,
+    selected: Boolean,
+    accent: Color,
+    s: ArtflixScale,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val color = blockColor(block)
+    val shape = RoundedCornerShape(s.dp(7))
+    Box(
+        modifier
+            .size(s.dp(190), s.dp(132))
+            .scale(if (selected) 1.08f else 1f)
+            .clip(shape)
+            .background(color)
+            .then(if (selected) Modifier.border(s.dp(4), accent, shape) else Modifier)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (art.isNotEmpty()) {
+            FallbackImage(art, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(color.copy(alpha = 0x99 / 255f)))
+        }
+        BlockIcon(block, Modifier.size(s.dp(78)), Color.White)
+    }
+}
+
+@Composable
+internal fun BlockIcon(
+    block: LauncherBlock?,
+    modifier: Modifier,
+    tint: Color,
+) {
+    when (block) {
+        is LauncherBlock.System ->
+            Image(
+                painter = painterResource(block.meta.imageResId),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(tint),
+                modifier = modifier,
+            )
+        else -> Icon(Icons.Filled.Star, contentDescription = null, tint = tint, modifier = modifier)
+    }
+}
+
+/** Tenta cada imagem em ordem; se todas falharem, não desenha nada (fica o fundo). */
+@Composable
+internal fun FallbackImage(
+    candidates: List<String>,
+    modifier: Modifier,
+) {
+    var index by remember(candidates) { mutableIntStateOf(0) }
+    val model = candidates.getOrNull(index) ?: return
+    AsyncImage(
+        model = model,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        filterQuality = FilterQuality.None,
+        modifier = modifier,
+        onError = { index++ },
+    )
+}
+
+@Composable
+private fun IconHint(
+    icon: ImageVector,
+    label: String,
+    colors: ArtflixColors,
+    s: ArtflixScale,
+    onClick: () -> Unit,
+) {
+    Row(Modifier.clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = colors.ink, modifier = Modifier.size(s.dp(18)))
+        Spacer(Modifier.width(s.dp(4)))
+        Text(label, color = colors.ink, fontSize = s.sp(12), fontWeight = FontWeight.Bold)
+    }
+}

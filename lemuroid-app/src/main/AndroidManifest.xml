@@ -38,13 +38,20 @@
         android:supportsRtl="true"
         android:theme="@style/LemuroidMaterialTheme">
         <activity
-            android:name="com.swordfish.lemuroid.app.mobile.feature.main.MainActivity"
-            android:exported="true">
+            android:name="com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"
+            android:exported="true"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/LemuroidMaterialTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name="com.swordfish.lemuroid.app.mobile.feature.main.MainActivity"
+            android:exported="true" />
 
         <activity
             android:name="com.swordfish.lemuroid.app.shared.game.ExternalGameLauncherActivity"

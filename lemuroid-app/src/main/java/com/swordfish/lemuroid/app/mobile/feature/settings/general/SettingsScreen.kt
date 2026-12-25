@@ -162,6 +162,16 @@ private fun GeneralSettings() {
     LemuroidSettingsGroup(
         title = { Text(text = stringResource(id = R.string.settings_category_general)) },
     ) {
+        LemuroidSettingsList(
+            state =
+                indexPreferenceState(
+                    R.string.pref_key_launcher_palette,
+                    "console",
+                    stringListResource(R.array.pref_key_launcher_palette_values),
+                ),
+            title = { Text(text = stringResource(id = R.string.settings_title_launcher_palette)) },
+            items = stringListResource(R.array.pref_key_launcher_palette_display_names),
+        )
         LemuroidSettingsSwitch(
             state = booleanPreferenceState(R.string.pref_key_autosave, true),
             title = { Text(text = stringResource(id = R.string.settings_title_enable_autosave)) },

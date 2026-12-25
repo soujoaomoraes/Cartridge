@@ -1,0 +1,137 @@
+package com.swordfish.lemuroid.app.mobile.feature.launcher
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
+import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
+import com.swordfish.lemuroid.lib.library.db.entity.Game
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.random.Random
+
+data class LauncherState(
+    val blocks: List<LauncherBlock> = emptyList(),
+    val selected: Int = 0,
+    val openBlockKey: String? = null,
+    val selectedGame: Int = 0,
+    val tick: Int = 0,
+    val palette: LauncherPalette = LauncherPalette.CONSOLE,
+    val loaded: Boolean = false,
+) {
+    val isEmpty: Boolean get() = loaded && blocks.isEmpty()
+
+    val openBlock: LauncherBlock? get() = openBlockKey?.let { key -> blocks.firstOrNull { it.key == key } }
+
+    val selectedBlock: LauncherBlock? get() = blocks.getOrNull(selected)
+}
+
+class LauncherViewModel(
+    db: RetrogradeDatabase,
+    prefs: SharedPreferencesProvider,
+    appContext: Context,
+) : ViewModel() {
+    private val ui = MutableStateFlow(LauncherState())
+    val state: StateFlow<LauncherState> = ui
+
+    init {
+        val paletteKey = appContext.getString(R.string.pref_key_launcher_palette)
+        val palettes: Flow<String> =
+            flow { emitAll(prefs.getFlow().getString(paletteKey, LauncherPalette.CONSOLE.key).asFlow()) }
+
+        viewModelScope.launch {
+            combine(db.gameDao().selectAllFlow(), palettes) { games, palette ->
+                buildBlocks(games) { appContext.getString(it.titleResId) } to LauncherPalette.parse(palette)
+            }.flowOn(Dispatchers.IO)
+                .collect { (blocks, palette) -> ui.update { it.withBlocks(blocks, palette) } }
+        }
+
+        viewModelScope.launch {
+            while (true) {
+                delay(ART_INTERVAL_MS)
+                ui.update { it.copy(tick = it.tick + 1) }
+            }
+        }
+    }
+
+    fun moveSystem(delta: Int) =
+        ui.update { if (it.blocks.isEmpty()) it else it.copy(selected = wrap(it.selected + delta, it.blocks.size)) }
+
+    fun selectSystem(index: Int) = ui.update { if (index !in it.blocks.indices) it else it.copy(selected = index) }
+
+    fun openSelected() =
+        ui.update { s -> s.selectedBlock?.let { s.copy(openBlockKey = it.key, selectedGame = 0) } ?: s }
+
+    fun closeBlock(): Boolean {
+        val wasOpen = ui.value.openBlock != null
+        ui.update { it.copy(openBlockKey = null, selectedGame = 0) }
+        return wasOpen
+    }
+
+    fun moveGame(delta: Int) =
+        ui.update { s ->
+            val size = s.openBlock?.games?.size ?: 0
+            if (size == 0) s else s.copy(selectedGame = wrap(s.selectedGame + delta, size))
+        }
+
+    fun selectGame(index: Int) =
+        ui.update { s ->
+            if (index !in
+                (s.openBlock?.games?.indices ?: IntRange.EMPTY)
+            ) {
+                s
+            } else {
+                s.copy(selectedGame = index)
+            }
+        }
+
+    fun selectedGame(): Game? = ui.value.let { s -> s.openBlock?.games?.getOrNull(s.selectedGame) }
+
+    /** Jogo sorteado do bloco aberto; sem bloco aberto, de toda a biblioteca. */
+    fun surpriseGame(): Game? {
+        val s = ui.value
+        val pool = s.openBlock?.games ?: s.blocks.filterIsInstance<LauncherBlock.System>().flatMap { it.games }
+        return surprise(pool, Random.Default)
+    }
+
+    class Factory(
+        private val db: RetrogradeDatabase,
+        private val prefs: SharedPreferencesProvider,
+        private val appContext: Context,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = LauncherViewModel(db, prefs, appContext) as T
+    }
+
+    companion object {
+        const val ART_INTERVAL_MS = 4000L
+    }
+}
+
+/** Aplica uma lista nova mantendo a seleção no mesmo bloco e fechando o bloco aberto se ele sumiu. */
+internal fun LauncherState.withBlocks(
+    blocks: List<LauncherBlock>,
+    palette: LauncherPalette,
+): LauncherState {
+    val openKey = openBlockKey?.takeIf { key -> blocks.any { it.key == key } }
+    val openSize = openKey?.let { key -> blocks.first { it.key == key }.games.size } ?: 0
+    return copy(
+        blocks = blocks,
+        selected = reselect(selectedBlock?.key, selected, blocks),
+        openBlockKey = openKey,
+        selectedGame = if (openSize == 0) 0 else selectedGame.coerceIn(0, openSize - 1),
+        palette = palette,
+        loaded = true,
+    )
+}

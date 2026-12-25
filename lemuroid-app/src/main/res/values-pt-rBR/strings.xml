@@ -171,6 +171,12 @@
     <string name="haptic_feedback_mode_names_none">Nenhuma</string>
     <string name="haptic_feedback_mode_names_press">Pressione</string>
     <string name="haptic_feedback_mode_names_press_release">Pressione &amp; liberar</string>
+    <string name="settings_title_launcher_palette">Paleta do launcher</string>
+    <string name="launcher_palette_claro">Claro</string>
+    <string name="launcher_palette_escuro">Escuro</string>
+    <string name="launcher_palette_noite">Noite</string>
+    <string name="launcher_palette_console">Cor do console</string>
+    <string name="launcher_palette_retro">Retrô</string>
     <string name="tilt_configuration_disabled">Desabilitado</string>
     <string name="tilt_configuration_cross">DPAD</string>
     <string name="tilt_configuration_analog_left">Analógico esquerdo</string>
@@ -182,4 +188,28 @@
         O Cartridge é um fork do <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, criado por Filippo Scognamiglio (Swordfish90), junto com o LibretroDroid e o RadialGamePad. Obrigado por construir tudo isso e compartilhar como software livre.<br/>
         Licença GNU GPLv3. Código-fonte: <a href="https://github.com/soujoaomoraes/Cartridge">github.com/soujoaomoraes/Cartridge</a>
     ]]></string>
+    <!-- Cartridge: launcher -->
+    <plurals name="launcher_games_count">
+        <item quantity="one">%d jogo</item>
+        <item quantity="other">%d jogos</item>
+    </plurals>
+    <plurals name="launcher_favorites_count">
+        <item quantity="one">%d favorito</item>
+        <item quantity="other">%d favoritos</item>
+    </plurals>
+    <string name="launcher_favorites">Favoritos</string>
+    <string name="launcher_favorites_subtitle">De todos os consoles</string>
+    <string name="launcher_key_menu">MENU</string>
+    <string name="launcher_key_open">ABRIR</string>
+    <string name="launcher_key_play">JOGAR</string>
+    <string name="launcher_key_surprise">SURPRESA</string>
+    <string name="launcher_key_favorite">FAVORITO</string>
+    <string name="launcher_key_settings">AJUSTES</string>
+    <string name="launcher_key_back">VOLTAR</string>
+    <string name="launcher_empty_title">Nenhum jogo ainda</string>
+    <string name="launcher_empty_action">Escolher pasta de jogos</string>
+    <string name="launcher_menu_library">Biblioteca</string>
+    <string name="launcher_menu_search">Pesquisar</string>
+    <string name="launcher_menu_settings">Configurações</string>
+    <string name="launcher_menu_about">Sobre</string>
 </resources>

@@ -11,7 +11,8 @@ Se você procura um emulador estável para o dia a dia, use o Lemuroid oficial (
 ## O que muda em relação ao Lemuroid
 
 - Nome e identificador próprios (`com.soujoaomoraes.cartridge`), para instalar lado a lado com o Lemuroid.
-- Em andamento: tela inicial em carrossel estilo EmulationStation.
+- Tela inicial em carrossel estilo EmulationStation (tema Artflix), deitada, com 5 paletas de cor, bloco ★ Favoritos e controle completo pelo gamepad. A biblioteca original continua no menu ☰. Como funciona: [`docs/arquitetura/launcher.md`](docs/arquitetura/launcher.md).
+- Planejado: temas PS5 e PS3 (vertical), artes estilizadas para baixar e modo em pé.
 - Planejado: núcleos de TIC-80 e PICO-8.
 
 Detalhes em [`docs/specs/`](docs/specs/). Para compilar, veja [`docs/referencias/ambiente-de-desenvolvimento.md`](docs/referencias/ambiente-de-desenvolvimento.md).

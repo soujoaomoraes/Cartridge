@@ -15,6 +15,10 @@ Tudo grátis e instalado na pasta do usuário, sem precisar de administrador. Ed
 
 O caminho do SDK fica em `local.properties` (ignorado pelo git).
 
+No emulador: idioma pt-BR (`adb root` + `setprop persist.sys.locale pt-BR` + reiniciar o zygote; a imagem sem Google permite root) e jogos em `/sdcard/ROMs/gba`, `/md`, `/snes` (nomes de pasta que o app recomenda). No primeiro uso do app, escolha a pasta `ROMs` em "Selecione o diretório". Renomear pasta só mudando maiúscula/minúscula falha no `/sdcard`: passe por um nome temporário.
+
+Pré-visualização: extensão Compose Preview no VS Code (`yuri-schimke.compose-preview`, requer AGP 8.13+; o projeto usa 9.1.1). Ela renderiza as funções `@Preview` sem emulador.
+
 ## Comandos
 
 ```powershell
@@ -48,3 +52,5 @@ MEGAcmd: no Git Bash, use `MSYS_NO_PATHCONV=1` para caminhos do MEGA (`/JOGOS`),
 - **Primeira inicialização do emulador:** pode aparecer "System UI isn't responding". Toque em "Wait".
 - **Internet instável:** downloads grandes (Adoptium, imagens do SDK) caíram no meio. Repita, ou use outro espelho (o JDK veio de `aka.ms/download-jdk`).
 - **Compilação:** a primeira leva ~15 min. As seguintes levam poucos minutos.
+- **Testes de unidade:** o projeto original não tinha nenhum. O plano do launcher adiciona JUnit 4 (`testImplementation`) e roda com `.\gradlew.bat :lemuroid-app:testFreeDynamicDebugUnitTest`.
+- **Fins de linha:** o git do Windows avisa "LF will be replaced by CRLF". Commite com `git -c core.autocrlf=input commit ...` para não sujar o diff com fins de linha.

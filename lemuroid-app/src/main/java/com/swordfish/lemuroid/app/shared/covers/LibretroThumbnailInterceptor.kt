@@ -43,7 +43,7 @@ class LibretroThumbnailInterceptor : Interceptor {
     private fun libretroMirrors(url: HttpUrl): List<HttpUrl>? {
         if (url.host != "thumbnails.libretro.com" || url.pathSegments.size != 3) return null
         val (system, category, filename) = url.pathSegments
-        if (system.isEmpty() || category != "Named_Boxarts" || filename.isEmpty()) return null
+        if (system.isEmpty() || category !in LIBRETRO_CATEGORIES || filename.isEmpty()) return null
 
         val repository = system.replace(' ', '_')
         val cdn = HttpUrl
@@ -67,5 +67,9 @@ class LibretroThumbnailInterceptor : Interceptor {
             .addPathSegment(filename)
             .build()
         return listOf(cdn, github)
+    }
+
+    companion object {
+        private val LIBRETRO_CATEGORIES = setOf("Named_Boxarts", "Named_Titles", "Named_Snaps")
     }
 }
