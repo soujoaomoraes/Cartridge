@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -131,7 +132,7 @@ private val PanelShape =
 @Composable
 internal fun ArtflixFrame(
     colors: ArtflixColors,
-    artUrl: String?,
+    art: List<String>,
     artFallback: Color,
     icon: @Composable (Modifier, Color) -> Unit,
     title: String,
@@ -154,7 +155,7 @@ internal fun ArtflixFrame(
         val panelWidth = maxWidth * 0.5f
 
         BigArt(
-            url = artUrl,
+            candidates = art,
             fallback = artFallback,
             background = colors.background,
             modifier = Modifier.padding(start = maxWidth * 0.34f).fillMaxWidth().height(artHeight),
@@ -286,21 +287,13 @@ private fun HintItem(
 
 @Composable
 private fun BigArt(
-    url: String?,
+    candidates: List<String>,
     fallback: Color,
     background: Color,
     modifier: Modifier,
 ) {
     Box(modifier.background(Brush.horizontalGradient(listOf(fallback, lerp(fallback, Color.Black, 0.4f))))) {
-        if (url != null) {
-            AsyncImage(
-                model = url,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                filterQuality = FilterQuality.None,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        FallbackImage(candidates, Modifier.fillMaxSize())
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(0.55f to Color.Transparent, 1f to background),
@@ -345,7 +338,7 @@ internal fun Modifier.swipeSteps(
 @Composable
 internal fun SystemTile(
     block: LauncherBlock,
-    snapUrl: String?,
+    art: List<String>,
     selected: Boolean,
     accent: Color,
     s: ArtflixScale,
@@ -364,14 +357,8 @@ internal fun SystemTile(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (snapUrl != null) {
-            AsyncImage(
-                model = snapUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                filterQuality = FilterQuality.None,
-                modifier = Modifier.fillMaxSize(),
-            )
+        if (art.isNotEmpty()) {
+            FallbackImage(art, Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(color.copy(alpha = 0x99 / 255f)))
         }
         BlockIcon(block, Modifier.size(s.dp(78)), Color.White)
@@ -394,4 +381,22 @@ internal fun BlockIcon(
             )
         else -> Icon(Icons.Filled.Star, contentDescription = null, tint = tint, modifier = modifier)
     }
+}
+
+/** Tenta cada imagem em ordem; se todas falharem, não desenha nada (fica o fundo). */
+@Composable
+internal fun FallbackImage(
+    candidates: List<String>,
+    modifier: Modifier,
+) {
+    var index by remember(candidates) { mutableIntStateOf(0) }
+    val model = candidates.getOrNull(index) ?: return
+    AsyncImage(
+        model = model,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        filterQuality = FilterQuality.None,
+        modifier = modifier,
+        onError = { index++ },
+    )
 }

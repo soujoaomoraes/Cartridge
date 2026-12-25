@@ -37,4 +37,17 @@ class LauncherArtTest {
 
     @Test
     fun blankIsNull() = assertNull(LauncherArt.title("  "))
+
+    @Test
+    fun bigArtFallsBackToCover() = assertEquals(listOf(LauncherArt.title(BOX), BOX), LauncherArt.bigArt(BOX))
+
+    @Test
+    fun tileArtFallsBackToCover() = assertEquals(listOf(LauncherArt.snap(BOX), BOX), LauncherArt.tileArt(BOX))
+
+    @Test
+    fun customCoverHasSingleCandidate() =
+        assertEquals(listOf("file:///capa.png"), LauncherArt.bigArt("file:///capa.png"))
+
+    @Test
+    fun nullCoverHasNoCandidates() = assertEquals(emptyList<String>(), LauncherArt.tileArt(null))
 }

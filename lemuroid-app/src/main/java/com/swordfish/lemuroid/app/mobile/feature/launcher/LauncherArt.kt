@@ -14,6 +14,12 @@ object LauncherArt {
 
     fun snap(url: String?): String? = swap(url, "/Named_Snaps/")
 
+    /** Arte grande: tela de título; se ela não existir (404), a própria capa. */
+    fun bigArt(url: String?): List<String> = listOfNotNull(title(url), cover(url)).distinct()
+
+    /** Bloco da fileira: tela de jogo; se ela não existir, a própria capa. */
+    fun tileArt(url: String?): List<String> = listOfNotNull(snap(url), cover(url)).distinct()
+
     private fun swap(
         url: String?,
         folder: String,

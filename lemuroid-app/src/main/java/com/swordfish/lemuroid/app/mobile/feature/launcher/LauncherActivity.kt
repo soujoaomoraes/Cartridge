@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.ArtflixTheme
 import com.swordfish.lemuroid.app.mobile.feature.main.MainActivity
@@ -34,6 +35,7 @@ import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidTheme
 import com.swordfish.lemuroid.app.shared.GameInteractor
 import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
 import com.swordfish.lemuroid.app.shared.game.GameLauncher
+import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.app.shared.main.BusyActivity
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.common.coroutines.safeLaunch
@@ -47,6 +49,7 @@ import dagger.Provides
 import de.charlex.compose.material3.HtmlText
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** Tela inicial do Cartridge: launcher deitado em carrossel. A biblioteca antiga abre pelo menu ☰. */
@@ -74,6 +77,10 @@ class LauncherActivity :
     private val menuOpen = mutableStateOf(false)
     private val aboutOpen = mutableStateOf(false)
 
+    /** Indexação, download de núcleos ou save sync em andamento: o GameInteractor não abre jogo. */
+    @Volatile
+    private var operationInProgress = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
@@ -86,6 +93,10 @@ class LauncherActivity :
                 override fun handleOnBackPressed() = handleBack()
             },
         )
+
+        lifecycleScope.launch {
+            PendingOperationsMonitor(applicationContext).anyOperationInProgress().collect { operationInProgress = it }
+        }
 
         setContent {
             LemuroidTheme {
@@ -202,7 +213,11 @@ class LauncherActivity :
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_R1 -> move(1)
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                 if (event.repeatCount > 0) return true
-                if (inGames) viewModel.selectedGame()?.let(::play) else viewModel.openSelected()
+                when {
+                    viewModel.state.value.isEmpty -> openLibrary(ROUTE_HOME)
+                    inGames -> viewModel.selectedGame()?.let(::play)
+                    else -> viewModel.openSelected()
+                }
             }
             KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_ESCAPE -> if (event.repeatCount == 0) handleBack()
             KeyEvent.KEYCODE_BUTTON_Y -> if (event.repeatCount == 0) viewModel.surpriseGame()?.let(::play)
@@ -220,7 +235,7 @@ class LauncherActivity :
 
     override fun activity(): Activity = this
 
-    override fun isBusy(): Boolean = false
+    override fun isBusy(): Boolean = operationInProgress
 
     @Deprecated("Usado pelo GameLauncher, igual ao MainActivity")
     override fun onActivityResult(

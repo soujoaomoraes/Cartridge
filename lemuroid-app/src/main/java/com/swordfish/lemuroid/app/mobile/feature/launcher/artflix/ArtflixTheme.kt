@@ -82,7 +82,7 @@ object ArtflixTheme : LauncherTheme {
 
         ArtflixFrame(
             colors = colors,
-            artUrl = LauncherArt.title(featured?.coverFrontUrl),
+            art = LauncherArt.bigArt(featured?.coverFrontUrl),
             artFallback = console,
             icon = { modifier, tint -> BlockIcon(block, modifier, tint) },
             title = blockTitle(block),
@@ -112,7 +112,8 @@ object ArtflixTheme : LauncherTheme {
                         val isSelected = blockIndex == state.selected
                         SystemTile(
                             block = tile,
-                            snapUrl = LauncherArt.snap(featuredGame(tile, state.tick)?.coverFrontUrl),
+                            // Fixa por bloco: só a arte grande alterna (menos imagens pela rede).
+                            art = LauncherArt.tileArt(featuredGame(tile, 0)?.coverFrontUrl),
                             selected = isSelected,
                             accent = colors.accent,
                             s = s,
@@ -147,7 +148,7 @@ object ArtflixTheme : LauncherTheme {
 
         ArtflixFrame(
             colors = colors,
-            artUrl = LauncherArt.title(game.coverFrontUrl),
+            art = LauncherArt.bigArt(game.coverFrontUrl),
             artFallback = console,
             icon = { modifier, tint -> MetaIcon(meta, modifier, tint) },
             title = game.title,

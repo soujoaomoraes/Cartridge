@@ -105,6 +105,7 @@ import dagger.Provides
 import de.charlex.compose.material3.HtmlText
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
@@ -175,15 +176,20 @@ class MainActivity :
             ) {
                 MainScreen(navController)
             }
-            LaunchedEffect(Unit) { openRouteFromLauncher(navController) }
+            // Só na primeira criação: ao girar a tela, a pessoa fica onde estava.
+            if (savedInstanceState == null) {
+                LaunchedEffect(Unit) { openRouteFromLauncher(navController) }
+            }
         }
     }
 
     /** Cartridge: o launcher abre a biblioteca já na aba pedida pelo menu ☰. */
-    private fun openRouteFromLauncher(navController: NavHostController) {
+    private suspend fun openRouteFromLauncher(navController: NavHostController) {
         val name = intent.getStringExtra(LauncherActivity.EXTRA_ROUTE) ?: return
         val route = MainRoute.entries.firstOrNull { it.name == name } ?: return
         if (route == MainRoute.HOME) return
+        // Espera o NavHost montar o grafo antes de navegar.
+        navController.currentBackStackEntryFlow.first()
         // Sem o Início na pilha: um "voltar" retorna direto ao launcher.
         navController.navigate(route.route) {
             popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
