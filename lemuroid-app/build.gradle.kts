@@ -129,6 +129,7 @@ android {
 
 dependencies {
     implementation(project(":retrograde-util"))
+    testImplementation(deps.libs.junit)
     implementation(project(":retrograde-app-shared"))
     implementation(project(":lemuroid-metadata-libretro-db"))
     implementation(project(":lemuroid-touchinput"))

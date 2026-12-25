@@ -33,6 +33,8 @@ object deps {
     }
 
     object libs {
+        const val junit = "junit:junit:4.13.2"
+
         object androidx {
             object appcompat {
                 const val appcompat = "androidx.appcompat:appcompat:1.4.2"
