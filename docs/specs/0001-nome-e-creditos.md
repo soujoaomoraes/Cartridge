@@ -1,6 +1,6 @@
 # Spec 0001: Fork com nome próprio (Cartridge) e créditos ao Lemuroid
 
-**Status:** em andamento. **Criada:** 2026-12-25. **Atualizada:** 2026-12-25.
+**Status:** concluída (no `master`). **Criada:** 2026-12-25. **Atualizada:** 2026-12-25.
 
 ## O que é
 Transformar o fork do Lemuroid num app próprio chamado **Cartridge**, que se instala ao lado do Lemuroid oficial e deixa claro, no app e no repositório, que é baseado no trabalho de Filippo Scognamiglio (Swordfish90). É a base para as próximas entregas (carrossel estilo EmulationStation e novos núcleos).
@@ -27,7 +27,7 @@ Transformar o fork do Lemuroid num app próprio chamado **Cartridge**, que se in
 - [x] Texto de créditos na janela de informações
 - [x] Compilar, instalar no emulador e conferir nome e créditos
 - [x] README com créditos e o que muda em relação ao Lemuroid
-- [ ] Commit e push
+- [x] Commit e push
 
 ## Histórico
 - 2026-12-25: nome escolhido pelo João: **Cartridge** (descartados House Game, Love Gamers, Save State e Cartridge Club).

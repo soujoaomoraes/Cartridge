@@ -1,6 +1,6 @@
 # Spec 0002: Launcher em carrossel (tema A "Artflix") com paletas e Favoritos
 
-**Status:** implementada, aguardando revisão final e merge (PR #1). **Criada:** 2026-12-25. **Atualizada:** 2026-12-25.
+**Status:** concluída (PR #1 no `master`). **Criada:** 2026-12-25. **Atualizada:** 2026-12-25.
 
 ## O que é
 A tela inicial do Cartridge passa a ser um launcher de console, deitado (paisagem), inspirado no tema Artflix do ES-DE: arte grande no topo, nome do console num painel diagonal, fileira de consoles embaixo e navegação completa pelo controle. É o motivo do fork: abrir o app e sentir que ligou um videogame, no celular ou espelhado na TV com controle. Mockups aprovados: `.superpowers/brainstorm/*/content/carrossel-v2.html` (opção A) e `tema-a-cores.html` (paletas e Favoritos), locais e fora do git.
@@ -85,3 +85,4 @@ Cinco paletas com estes tons (do mockup): Claro (`#f4f4f6`, destaque `#2ec4e6`),
 - 2026-12-25: decisões na execução: medidas do mockup escalam pela altura da tela (o emulador deitado tem ~360 dp, o mockup 540 dp); com até 6 blocos a fileira fica parada e só o destaque anda; teclas tratadas na Activity; tela cheia ocupando o recorte da câmera; a 1ª seta era engolida pelo Android ao sair do modo de toque (corrigido dando foco à tela); Configurações/Pesquisar abertas pelo menu voltam direto ao launcher; capas na tela de jogos com filtro suave (só telas de título e de jogo ficam sem suavização). Previews não renderizados por linha de comando: conferir no VS Code (Compose Preview).
 - 2026-12-25: revisão independente do branch inteiro. Corrigido: o launcher agora fica "ocupado" durante busca de jogos, download de núcleos e save sync (igual à biblioteca, evita abrir jogo sem núcleo); tela de título ou de jogo inexistente (404) cai na capa e depois no gradiente; girar a tela nas Configurações abertas pelo menu não volta mais à raiz; botão A na biblioteca vazia abre a escolha de pasta; a imagem de cada bloco da fileira ficou fixa (só a arte grande alterna), para gastar menos dados.
 - 2026-12-25: João testou no emulador e pediu: paleta padrão = Cor do console; tirar a sobra escura à esquerda (o painel agora vai até a borda, por baixo da câmera); um jeito visível de entrar nas Configurações (botão ⚙ AJUSTES no rodapé e botão Select do controle). Toque conferido: tocar seleciona, tocar de novo abre, arrastar troca.
+- 2026-12-25: João aprovou ("funcionou muito bem") e autorizou o merge do PR #1 no `master`. Spec concluída.
