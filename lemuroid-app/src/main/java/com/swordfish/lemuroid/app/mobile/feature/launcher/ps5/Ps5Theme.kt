@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -102,6 +104,9 @@ object Ps5Theme : LauncherTheme {
     private const val COVER_GROW = 1.15f
     private const val WALLPAPER_ASPECT = 1160f / 1080f
     private const val BAR_HEIGHT = 40
+    private const val PORTRAIT_ICONS_TOP = 70
+    private const val PORTRAIT_ART_TOP = 205
+    private const val GAME_ART_ASPECT = 4f / 3f
 
     @Composable
     override fun Systems(
@@ -140,22 +145,26 @@ object Ps5Theme : LauncherTheme {
         val game = if (focusOnGames) block.games.getOrNull(state.selectedGame) ?: block.games.first() else null
 
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-            val s = ArtflixScale(maxHeight.value / ArtflixScale.REFERENCE_HEIGHT)
+            val s = ArtflixScale.of(maxWidth.value, maxHeight.value)
+            // Em pé: relógio e botões numa linha só deles, ícones logo abaixo e a imagem numa faixa no alto.
+            val portrait = ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)
+            // A faixa da imagem começa abaixo dos ícones, que ficam abaixo do recorte da câmera.
+            val cutoutTop = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+            val artTop = cutoutTop + s.dp(PORTRAIT_ART_TOP)
             if (game == null) {
-                Wallpaper(state.wallpaperOf(block), console)
+                Wallpaper(state.wallpaperOf(block), console, portrait, artTop)
             } else {
-                GameArt(game, console)
+                GameArt(game, console, portrait, artTop)
             }
-            Shade()
-            val screenHeight = maxHeight.value
+            Shade(portrait)
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
-                // Largura disponível em dp do mockup (a altura de referência é 540).
-                val refWidth = maxWidth.value * ArtflixScale.REFERENCE_HEIGHT / screenHeight
-                IconRow(state, actions, focusOnGames, refWidth, s)
+                // Largura disponível em dp do mockup.
+                val refWidth = s.ref(maxWidth.value)
+                IconRow(state, actions, focusOnGames, refWidth, portrait, s)
                 TopRight(state, actions, s)
                 Info(block, game, actions, s)
                 Covers(state, actions, block, focusOnGames, console, refWidth, s)
-                Bar(state, block, focusOnGames, actions, s)
+                Bar(state, block, focusOnGames, portrait, actions, s)
             }
         }
     }
@@ -168,6 +177,8 @@ object Ps5Theme : LauncherTheme {
     private fun Wallpaper(
         art: ArtRef?,
         console: Color,
+        portrait: Boolean,
+        top: Dp,
     ) {
         if (art == null) {
             Box(
@@ -180,24 +191,15 @@ object Ps5Theme : LauncherTheme {
         // Formato do Epic Noir (1160×1080) até a imagem carregar; depois, o da própria imagem.
         var aspect by remember(art.cacheKey) { mutableFloatStateOf(WALLPAPER_ASPECT) }
         BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (portrait) {
+                PortraitBand(top, maxWidth / aspect) {
+                    WallpaperImage(art) { aspect = it }
+                }
+                return@BoxWithConstraints
+            }
             val width = minOf(maxWidth, maxHeight * aspect)
             Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(width)) {
-                AsyncImage(
-                    model =
-                        ImageRequest
-                            .Builder(LocalContext.current)
-                            .data(art.uri)
-                            .memoryCacheKey(art.cacheKey)
-                            .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    filterQuality = FilterQuality.Low,
-                    onSuccess = { result ->
-                        val size = result.painter.intrinsicSize
-                        if (size.width > 0 && size.height > 0) aspect = size.width / size.height
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                WallpaperImage(art) { aspect = it }
                 Box(
                     Modifier.fillMaxSize().background(
                         Brush.horizontalGradient(0f to Color.Black, 0.35f to Color.Transparent),
@@ -207,23 +209,87 @@ object Ps5Theme : LauncherTheme {
         }
     }
 
-    /** Tela de título do jogo (ou a capa) em tela cheia. */
+    @Composable
+    private fun WallpaperImage(
+        art: ArtRef,
+        onAspect: (Float) -> Unit,
+    ) {
+        AsyncImage(
+            model =
+                ImageRequest
+                    .Builder(LocalContext.current)
+                    .data(art.uri)
+                    .memoryCacheKey(art.cacheKey)
+                    .build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            filterQuality = FilterQuality.Low,
+            onSuccess = { result ->
+                val size = result.painter.intrinsicSize
+                if (size.width > 0 && size.height > 0) onAspect(size.width / size.height)
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+
+    /** Em pé: a imagem numa faixa com a largura toda, sumindo no preto em cima e embaixo. */
+    @Composable
+    private fun PortraitBand(
+        top: Dp,
+        height: Dp,
+        image: @Composable () -> Unit,
+    ) {
+        Box(Modifier.padding(top = top).fillMaxWidth().height(height)) {
+            image()
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to Color.Black,
+                        0.18f to Color.Transparent,
+                        0.7f to Color.Transparent,
+                        1f to Color.Black,
+                    ),
+                ),
+            )
+        }
+    }
+
+    /** Tela de título do jogo (ou a capa) em tela cheia; em pé, numa faixa no alto. */
     @Composable
     private fun GameArt(
         game: Game,
         console: Color,
+        portrait: Boolean,
+        top: Dp,
     ) {
         Box(
             Modifier.fillMaxSize().background(
-                Brush.linearGradient(listOf(console, Color.Black)),
+                Brush.linearGradient(listOf(if (portrait) Color.Black else console, Color.Black)),
             ),
         )
-        FallbackImage(LauncherArt.bigArt(game.coverFrontUrl), Modifier.fillMaxSize())
+        if (portrait) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                PortraitBand(top, maxWidth / GAME_ART_ASPECT) {
+                    FallbackImage(LauncherArt.bigArt(game.coverFrontUrl), Modifier.fillMaxSize())
+                }
+            }
+        } else {
+            FallbackImage(LauncherArt.bigArt(game.coverFrontUrl), Modifier.fillMaxSize())
+        }
     }
 
     /** Sombra da esquerda, de baixo e do alto, para o texto ficar legível sobre qualquer imagem. */
     @Composable
-    private fun Shade() {
+    private fun Shade(portrait: Boolean) {
+        // Em pé a imagem já some no preto nas bordas: basta escurecer embaixo, onde ficam o texto e as capas.
+        if (portrait) {
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f)),
+                ),
+            )
+            return
+        }
         Box(
             Modifier.fillMaxSize().background(
                 Brush.horizontalGradient(
@@ -251,16 +317,19 @@ object Ps5Theme : LauncherTheme {
         actions: LauncherActions,
         focusOnGames: Boolean,
         refWidth: Float,
+        portrait: Boolean,
         s: ArtflixScale,
     ) {
         val size = state.blocks.size
-        // Os ícones param antes do relógio e dos botões do canto.
-        val available = refWidth - (MARGIN - 4) - TOP_RIGHT_WIDTH - (ICON_BIG - ICON_SMALL)
+        // Os ícones param antes do relógio e dos botões do canto (em pé, eles ficam numa linha acima).
+        val corner = if (portrait) 0 else TOP_RIGHT_WIDTH
+        val available = refWidth - (MARGIN - 4) - corner - (ICON_BIG - ICON_SMALL)
         val visible = Ps5Layout.fitting(available, ICON_SMALL.toFloat(), ICON_GAP.toFloat())
         val first = Ps5Layout.firstIcon(state.selected, size, visible)
         val last = minOf(size, first + visible) - 1
         val density = LocalDensity.current
-        Box(Modifier.padding(start = s.dp(MARGIN - 4), top = s.dp(20)).height(s.dp(ICON_BIG + 30))) {
+        val top = if (portrait) PORTRAIT_ICONS_TOP else 20
+        Box(Modifier.padding(start = s.dp(MARGIN - 4), top = s.dp(top)).height(s.dp(ICON_BIG + 30))) {
             for (index in first..last) {
                 key(state.blocks[index].key) {
                     val selected = index == state.selected
@@ -585,10 +654,13 @@ object Ps5Theme : LauncherTheme {
         state: LauncherState,
         block: LauncherBlock,
         focusOnGames: Boolean,
+        portrait: Boolean,
         actions: LauncherActions,
         s: ArtflixScale,
     ) {
         val game = if (focusOnGames) block.games.getOrNull(state.selectedGame) else null
+        // Em pé, as quatro dicas dos jogos ocupam a barra inteira: o nome do console já está no alto.
+        val showTitle = !(portrait && game != null)
         val hints =
             if (game == null) {
                 listOf(
@@ -613,7 +685,7 @@ object Ps5Theme : LauncherTheme {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    blockTitle(block).uppercase(),
+                    if (showTitle) blockTitle(block).uppercase() else "",
                     color = Color.White.copy(alpha = 0.8f),
                     fontSize = s.sp(12),
                     fontWeight = FontWeight.Bold,

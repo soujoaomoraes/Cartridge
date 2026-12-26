@@ -4,7 +4,7 @@ Como a tela inicial do Cartridge funciona hoje. Decisões e histórico: [spec 00
 
 ## Visão geral
 
-A entrada do app (`MAIN/LAUNCHER`) é a `LauncherActivity`, travada em paisagem (`sensorLandscape`) e em tela cheia. Ela mostra duas telas:
+A entrada do app (`MAIN/LAUNCHER`) é a `LauncherActivity`, que segue a rotação do aparelho (`fullUser`: respeita a trava de rotação) e fica em tela cheia. Ela mostra duas telas:
 
 1. **Consoles:** carrossel de blocos, um por console com jogos (agrupados por `MetaSystemID`: Mega Drive inclui Sega CD; Arcade junta FBNeo e MAME), em ordem alfabética do nome exibido. O bloco **★ Favoritos** vem primeiro e só existe se houver favorito.
 2. **Jogos:** as capas do bloco aberto, em ordem alfabética.
@@ -92,16 +92,24 @@ Preferência launcher_palette ─┘                                   │
 
 O Android usa a primeira seta depois de um toque só para sair do modo de toque. Por isso a Activity dá foco à tela (`requestFocusFromTouch`) sempre que a janela ganha foco.
 
+## Modo em pé
+
+Decisões e histórico: [spec 0005](../specs/0005-modo-em-pe.md). A Activity não é recriada ao girar (`configChanges` inclui `orientation`); o Compose só refaz o layout.
+
+- `ArtflixScale.of(largura, altura)` usa o **lado menor** / 540 (altura deitado, largura em pé): os itens têm o mesmo tamanho físico nas duas posições. `ArtflixScale.isPortrait` = altura > largura. `ref(dp)` converte dp reais em unidades do mockup (os dois temas medem a largura disponível assim).
+- **Artflix em pé:** arte grande com a largura toda, do topo até 300 unidades acima da base; painel diagonal (210 de altura) sobre a base da arte; arte do console só acima do painel; fileira 40 abaixo da arte; rodapé em duas linhas (contagem + Ajustes/Menu; dicas do controle) e a barra de progresso sobe junto.
+- **PS5 em pé:** relógio e botões na linha do alto; ícones logo abaixo (a conta de quantos cabem não desconta o canto); wallpaper ou tela do jogo (4:3) numa faixa com a largura toda abaixo dos ícones, sumindo no preto em cima e embaixo; na barra dos jogos o nome do console some (as 4 dicas ocupam tudo).
+
 ## Como criar um tema novo (C...)
 
 1. Criar `feature/launcher/<nome>/<Nome>Theme.kt` com `object <Nome>Theme : LauncherTheme`, implementando `Systems(state, actions)` e `Games(state, actions)`. Use só `LauncherState` para ler e `LauncherActions` para agir; a lógica já está no ViewModel e nas funções puras.
 2. Reaproveitar `LauncherArt`, `LauncherSystems`, `visibleTiles` e `featuredGame`. As paletas podem ser as mesmas ou próprias do tema.
-3. Adicionar previews.
+3. Adicionar previews deitado (960×540) e em pé (411×891), e testar as duas posições (use `ArtflixScale.of`/`isPortrait`).
 4. Acrescentar o tema em `LauncherThemeChoice`, em `themeOf` da `LauncherActivity` e nos arrays `pref_key_launcher_theme_values`/`_display_names` (`keys.xml`), com o nome nas duas línguas.
 
 ## Testes
 
-`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest`, `ArtDownloadTest`, `WallpapersTest`, `LauncherThemeChoiceTest` e `ps5/Ps5LayoutTest` (JUnit 4, 75 testes). Rodar:
+`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest`, `ArtDownloadTest`, `WallpapersTest`, `LauncherThemeChoiceTest`, `ps5/Ps5LayoutTest` e `artflix/ArtflixScaleTest` (JUnit 4, 80 testes). Rodar:
 
 ```
 .\gradlew.bat :lemuroid-app:testFreeDynamicDebugUnitTest
