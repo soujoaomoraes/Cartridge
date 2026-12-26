@@ -77,15 +77,31 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherPalette
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import kotlin.math.abs
 
-/** Medidas do mockup (tela de 540 dp de altura), escaladas pela altura real. */
+/**
+ * Medidas do mockup (lado menor da tela = 540 dp), escaladas pelo lado menor real:
+ * a altura em paisagem, a largura em pé. Assim os itens têm o mesmo tamanho nas duas posições.
+ */
 internal class ArtflixScale(
-    private val factor: Float,
+    val factor: Float,
 ) {
     fun dp(value: Number): Dp = (value.toFloat() * factor).dp
 
     fun sp(value: Number): TextUnit = (value.toFloat() * factor).sp
 
+    /** Converte dp reais para dp do mockup. */
+    fun ref(value: Float): Float = value / factor
+
     companion object {
+        fun of(
+            width: Float,
+            height: Float,
+        ): ArtflixScale = ArtflixScale(minOf(width, height) / REFERENCE_HEIGHT)
+
+        fun isPortrait(
+            width: Float,
+            height: Float,
+        ): Boolean = height > width
+
         const val REFERENCE_HEIGHT = 540f
         const val ART_BOTTOM_GAP = 215
         const val MARGIN = 46
@@ -156,10 +172,12 @@ internal fun ArtflixFrame(
 ) {
     // Fundo e painel vão até a borda (por baixo do recorte da câmera); o conteúdo respeita o recorte.
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
-        val cutoutStart = WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(LayoutDirection.Ltr)
-        val panelHeight =
-            maxHeight - ArtflixScale(maxHeight.value / ArtflixScale.REFERENCE_HEIGHT).dp(ArtflixScale.ART_BOTTOM_GAP)
-        Box(Modifier.width(cutoutStart).height(panelHeight).background(colors.panel))
+        if (!ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)) {
+            val cutoutStart = WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(LayoutDirection.Ltr)
+            val panelHeight =
+                maxHeight - ArtflixScale.of(maxWidth.value, maxHeight.value).dp(ArtflixScale.ART_BOTTOM_GAP)
+            Box(Modifier.width(cutoutStart).height(panelHeight).background(colors.panel))
+        }
         ArtflixContent(
             colors,
             art,
@@ -197,15 +215,22 @@ private fun ArtflixContent(
     row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
-        val s = ArtflixScale(maxHeight.value / ArtflixScale.REFERENCE_HEIGHT)
-        val artHeight = maxHeight - s.dp(ArtflixScale.ART_BOTTOM_GAP)
-        val panelWidth = maxWidth * 0.5f
+        val s = ArtflixScale.of(maxWidth.value, maxHeight.value)
+        // Em pé: arte no alto, com a largura toda; painel sobre a parte de baixo da arte; fileira logo abaixo.
+        val portrait = ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)
+        val artHeight = maxHeight - s.dp(if (portrait) PORTRAIT_BOTTOM_GAP else ArtflixScale.ART_BOTTOM_GAP)
+        val panelWidth = if (portrait) maxWidth * 0.86f else maxWidth * 0.5f
+        val panelHeight = if (portrait) s.dp(PORTRAIT_PANEL_HEIGHT) else artHeight
 
         BigArt(
             candidates = artUrl,
             fallback = artFallback,
             background = colors.background,
-            modifier = Modifier.padding(start = maxWidth * 0.34f).fillMaxWidth().height(artHeight),
+            modifier =
+                Modifier
+                    .padding(start = if (portrait) 0.dp else maxWidth * 0.34f)
+                    .fillMaxWidth()
+                    .height(artHeight),
         )
 
         if (sideArt != null) {
@@ -229,24 +254,25 @@ private fun ArtflixContent(
                     Modifier
                         .align(Alignment.TopEnd)
                         .padding(end = s.dp(ArtflixScale.MARGIN))
-                        .height(artHeight)
+                        .height(if (portrait) artHeight - panelHeight else artHeight)
                         .aspectRatio(SIDE_ART_ASPECT),
             )
         }
 
         Box(
             Modifier
+                .padding(top = artHeight - panelHeight)
                 .width(panelWidth)
-                .height(artHeight)
+                .height(panelHeight)
                 .clip(PanelShape)
                 .background(colors.panel),
         ) {
             Column(
                 Modifier
-                    .padding(start = s.dp(ArtflixScale.MARGIN), top = s.dp(62))
+                    .padding(start = s.dp(ArtflixScale.MARGIN), top = s.dp(if (portrait) 22 else 62))
                     .width(panelWidth * 0.78f - s.dp(ArtflixScale.MARGIN)),
             ) {
-                icon(Modifier.size(s.dp(80)), colors.ink)
+                icon(Modifier.size(s.dp(if (portrait) 56 else 80)), colors.ink)
                 Spacer(Modifier.height(s.dp(10)))
                 Text(
                     text = title.uppercase(),
@@ -268,15 +294,17 @@ private fun ArtflixContent(
             }
         }
 
-        row(s, artHeight)
+        row(s, if (portrait) artHeight + s.dp(PORTRAIT_ROW_GAP) else artHeight)
 
+        // Em pé o rodapé tem duas linhas (contagem e botões; dicas do controle), então a barra sobe.
+        val barHeight = if (portrait) PORTRAIT_BAR_HEIGHT else 44
         Box(
             Modifier
                 .align(Alignment.BottomStart)
                 .padding(
                     start = s.dp(ArtflixScale.MARGIN),
                     end = s.dp(ArtflixScale.MARGIN),
-                    bottom = s.dp(48),
+                    bottom = s.dp(barHeight + 4),
                 ).fillMaxWidth()
                 .height(s.dp(3))
                 .background(colors.track),
@@ -284,50 +312,82 @@ private fun ArtflixContent(
             Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(colors.accent))
         }
 
-        Row(
+        Column(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .height(s.dp(44))
+                .height(s.dp(barHeight))
                 .padding(horizontal = s.dp(ArtflixScale.MARGIN)),
+            verticalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = count,
+                    color = colors.ink,
+                    fontSize = s.sp(12),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(s.dp(16)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconHint(
+                        Icons.Filled.Settings,
+                        stringResource(R.string.launcher_key_settings),
+                        colors,
+                        s,
+                        onSettings,
+                    )
+                    MenuHint(colors, s, onMenu, menuContent)
+                    if (!portrait) hints.forEach { HintItem(it, colors, s) }
+                }
+            }
+            if (portrait) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(s.dp(16)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    hints.forEach { HintItem(it, colors, s) }
+                }
+            }
+        }
+    }
+}
+
+/** Em pé, espaço abaixo da arte grande: fileira, barra de progresso e rodapé de duas linhas. */
+private const val PORTRAIT_BOTTOM_GAP = 300
+private const val PORTRAIT_PANEL_HEIGHT = 210
+private const val PORTRAIT_ROW_GAP = 40
+private const val PORTRAIT_BAR_HEIGHT = 84
+
+@Composable
+private fun MenuHint(
+    colors: ArtflixColors,
+    s: ArtflixScale,
+    onMenu: () -> Unit,
+    menuContent: @Composable () -> Unit,
+) {
+    Box {
+        Row(
+            Modifier.clickable(onClick = onMenu),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(
+                Icons.Filled.Menu,
+                contentDescription = null,
+                tint = colors.ink,
+                modifier = Modifier.size(s.dp(18)),
+            )
+            Spacer(Modifier.width(s.dp(4)))
             Text(
-                text = count,
+                stringResource(R.string.launcher_key_menu),
                 color = colors.ink,
                 fontSize = s.sp(12),
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(s.dp(16)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconHint(Icons.Filled.Settings, stringResource(R.string.launcher_key_settings), colors, s, onSettings)
-                Box {
-                    Row(
-                        Modifier.clickable(onClick = onMenu),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            Icons.Filled.Menu,
-                            contentDescription = null,
-                            tint = colors.ink,
-                            modifier = Modifier.size(s.dp(18)),
-                        )
-                        Spacer(Modifier.width(s.dp(4)))
-                        Text(
-                            stringResource(R.string.launcher_key_menu),
-                            color = colors.ink,
-                            fontSize = s.sp(12),
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    menuContent()
-                }
-                hints.forEach { HintItem(it, colors, s) }
-            }
         }
+        menuContent()
     }
 }
 

@@ -41,7 +41,7 @@
             android:name="com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"
             android:exported="true"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="fullUser"
             android:theme="@style/LemuroidMaterialTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

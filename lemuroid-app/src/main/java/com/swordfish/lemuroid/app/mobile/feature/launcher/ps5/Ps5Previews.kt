@@ -59,3 +59,12 @@ private fun PreviewGames() =
 @Preview(name = "PS5 · biblioteca vazia", widthDp = 960, heightDp = 540)
 @Composable
 private fun PreviewEmpty() = Ps5Theme.Systems(LauncherState(loaded = true), noActions)
+
+@Preview(name = "PS5 · em pé · consoles", widthDp = 411, heightDp = 891)
+@Composable
+private fun PreviewPortraitSystems() = Ps5Theme.Systems(fakeState, noActions)
+
+@Preview(name = "PS5 · em pé · jogos", widthDp = 411, heightDp = 891)
+@Composable
+private fun PreviewPortraitGames() =
+    Ps5Theme.Games(fakeState.copy(openBlockKey = fakeBlocks[3].key, selectedGame = 1), noActions)

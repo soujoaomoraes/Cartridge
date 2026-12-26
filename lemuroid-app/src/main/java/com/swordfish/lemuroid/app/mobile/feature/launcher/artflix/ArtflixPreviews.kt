@@ -79,3 +79,7 @@ private fun PreviewLongName() =
 @Preview(name = "Biblioteca vazia", widthDp = 960, heightDp = 540)
 @Composable
 private fun PreviewEmpty() = ArtflixTheme.Systems(LauncherState(loaded = true), noActions)
+
+@Preview(name = "Em pé", widthDp = 411, heightDp = 891)
+@Composable
+private fun PreviewPortrait() = SystemsPreview(LauncherPalette.CONSOLE)
