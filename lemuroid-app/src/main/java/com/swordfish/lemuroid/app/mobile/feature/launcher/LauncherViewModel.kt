@@ -14,9 +14,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -29,12 +31,16 @@ data class LauncherState(
     val tick: Int = 0,
     val palette: LauncherPalette = LauncherPalette.CONSOLE,
     val loaded: Boolean = false,
+    /** Arte estilizada de cada console, por nome do [ArtPack] (arquivo baixado ou da pasta `_arte`). */
+    val systemArt: Map<String, String> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = loaded && blocks.isEmpty()
 
     val openBlock: LauncherBlock? get() = openBlockKey?.let { key -> blocks.firstOrNull { it.key == key } }
 
     val selectedBlock: LauncherBlock? get() = blocks.getOrNull(selected)
+
+    fun artOf(block: LauncherBlock?): String? = block?.let(ArtPack::name)?.let(systemArt::get)
 }
 
 class LauncherViewModel(
@@ -44,6 +50,7 @@ class LauncherViewModel(
 ) : ViewModel() {
     private val ui = MutableStateFlow(LauncherState())
     private val favorites = FavoriteToggles()
+    private val artReloads = MutableStateFlow(0)
     val state: StateFlow<LauncherState> = ui
 
     init {
@@ -65,6 +72,30 @@ class LauncherViewModel(
                 }
         }
 
+        val artKey = appContext.getString(R.string.pref_key_launcher_art)
+        val styles: Flow<ArtStyle> =
+            flow { emitAll(prefs.getFlow().getString(artKey, ArtStyle.NONE.key).asFlow()) }
+                .map(ArtStyle::parse)
+                .distinctUntilChanged()
+
+        viewModelScope.launch(Dispatchers.IO) {
+            styles.collect { style ->
+                if (style != ArtStyle.NONE && ArtPackFiles.isIncomplete(appContext, style)) {
+                    ArtPackWork.enqueue(appContext, style)
+                } else {
+                    ArtPackFiles.keepOnly(appContext, style)
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            combine(styles, ArtPackWork.infos(appContext), artReloads) { style, _, _ -> style }
+                .map { style ->
+                    ArtPack.merge(ArtPackFiles.downloaded(appContext, style), ArtPackFiles.custom(appContext))
+                }.flowOn(Dispatchers.IO)
+                .collect { art -> ui.update { it.copy(systemArt = art) } }
+        }
+
         viewModelScope.launch {
             while (true) {
                 delay(ART_INTERVAL_MS)
@@ -72,6 +103,9 @@ class LauncherViewModel(
             }
         }
     }
+
+    /** Relê as artes (ex.: ao voltar para o app, a pasta `_arte` pode ter mudado). */
+    fun reloadArt() = artReloads.update { it + 1 }
 
     fun moveSystem(delta: Int) =
         ui.update { if (it.blocks.isEmpty()) it else it.copy(selected = wrap(it.selected + delta, it.blocks.size)) }

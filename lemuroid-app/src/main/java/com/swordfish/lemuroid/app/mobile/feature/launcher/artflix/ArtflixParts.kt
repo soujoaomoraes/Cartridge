@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -138,6 +139,7 @@ internal fun ArtflixFrame(
     colors: ArtflixColors,
     art: List<String>,
     artFallback: Color,
+    sideArt: String? = null,
     icon: @Composable (Modifier, Color) -> Unit,
     title: String,
     subtitle: String,
@@ -159,6 +161,7 @@ internal fun ArtflixFrame(
             colors,
             art,
             artFallback,
+            sideArt,
             icon,
             title,
             subtitle,
@@ -178,6 +181,7 @@ private fun ArtflixContent(
     colors: ArtflixColors,
     artUrl: List<String>,
     artFallback: Color,
+    sideArt: String?,
     icon: @Composable (Modifier, Color) -> Unit,
     title: String,
     subtitle: String,
@@ -200,6 +204,23 @@ private fun ArtflixContent(
             background = colors.background,
             modifier = Modifier.padding(start = maxWidth * 0.34f).fillMaxWidth().height(artHeight),
         )
+
+        if (sideArt != null) {
+            // Arte estilizada do console (Art Book Next ou pasta _arte): faixa alta, encostada à direita.
+            AsyncImage(
+                model = sideArt,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.TopEnd,
+                filterQuality = FilterQuality.None,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = s.dp(ArtflixScale.MARGIN))
+                        .height(artHeight)
+                        .aspectRatio(SIDE_ART_ASPECT),
+            )
+        }
 
         Box(
             Modifier
@@ -325,6 +346,9 @@ private fun HintItem(
         Text(hint.label, color = colors.ink, fontSize = s.sp(12), fontWeight = FontWeight.Bold)
     }
 }
+
+/** Formato das artes do Art Book Next (454×1080). */
+private const val SIDE_ART_ASPECT = 454f / 1080f
 
 @Composable
 private fun BigArt(

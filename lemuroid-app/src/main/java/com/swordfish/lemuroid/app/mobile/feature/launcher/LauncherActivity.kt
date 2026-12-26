@@ -108,6 +108,11 @@ class LauncherActivity :
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.reloadArt()
+    }
+
     private fun useCutoutArea() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         window.attributes =

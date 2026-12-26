@@ -83,6 +83,7 @@ object ArtflixTheme : LauncherTheme {
             colors = colors,
             art = LauncherArt.bigArt(featured?.coverFrontUrl),
             artFallback = console,
+            sideArt = state.artOf(block),
             icon = { modifier, tint -> BlockIcon(block, modifier, tint) },
             title = blockTitle(block),
             subtitle = blockSubtitle(block),
