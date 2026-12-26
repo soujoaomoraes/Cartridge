@@ -30,4 +30,4 @@ git status --short | awk '$1=="M"{print $2}' | grep "^lemuroid-app/src/main/java
 
 ## Ações fixadas por SHA
 
-As ações de terceiros ficam fixadas pelo SHA do commit, com a versão num comentário (por exemplo `actions/checkout@11bd719… # v4.2.2`). Assim, uma tag movida não muda o que roda. Para atualizar uma ação, busque o novo SHA com `gh api repos/<dono>/<ação>/git/ref/tags/<versão> --jq .object.sha`.
+As ações de terceiros ficam fixadas pelo SHA do commit, com a versão num comentário (por exemplo `actions/checkout@3d3c42e… # v7.0.1`). Assim, uma tag movida não muda o que roda. Para atualizar uma ação, busque o novo SHA com `gh api repos/<dono>/<ação>/git/ref/tags/<versão> --jq .object.sha`.
