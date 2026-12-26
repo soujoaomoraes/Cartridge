@@ -38,6 +38,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -69,6 +70,7 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherTheme
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.ArtflixScale
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.BlockIcon
@@ -87,7 +89,7 @@ import kotlin.math.sin
 
 /**
  * Tema C: estilo PS3 (a "cruz" do XMB). Consoles numa linha no alto e os jogos descendo numa coluna
- * logo abaixo do console escolhido, com a tela de título de cada um, sobre o fundo azul com a onda.
+ * logo abaixo do console escolhido, com a tela de título de cada um, sobre o fundo da Paleta do app com a onda.
  * [Systems] é o foco nos consoles; [Games], o foco na coluna de jogos. Medidas do mockup (lado menor
  * = 540). Spec: docs/specs/0006-tema-c-ps3.md.
  */
@@ -110,8 +112,6 @@ object Ps3Theme : LauncherTheme {
     private const val THUMB_ASPECT = 4f / 3f
     private const val ITEM_GAP = 12
     private const val BAR_HEIGHT = 40
-
-    private val Blue = listOf(Color(0xFF0A2A6B), Color(0xFF1A4AA8), Color(0xFF0B1D4D))
 
     @Composable
     override fun Systems(
@@ -146,16 +146,19 @@ object Ps3Theme : LauncherTheme {
         block: LauncherBlock,
         focusOnGames: Boolean,
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(Brush.linearGradient(Blue))) {
-            val s = ArtflixScale.of(maxWidth.value, maxHeight.value)
-            val portrait = ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)
-            Wave(Modifier.padding(top = s.dp(LIST_TOP - 40)).fillMaxWidth().height(s.dp(180)))
-            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
-                val anchor = if (portrait) PORTRAIT_ANCHOR_X else ANCHOR_X
-                Categories(state, actions, focusOnGames, anchor, s.ref(maxWidth.value), s)
-                TopRight(state, actions, s)
-                GameList(state, actions, block, focusOnGames, anchor, s.ref(maxHeight.value), s)
-                Bar(state, block, focusOnGames, actions, s)
+        val colors = animatedPs3Colors(ps3Colors(state.palette, blockColor(block)))
+        CompositionLocalProvider(LocalPs3Colors provides colors) {
+            BoxWithConstraints(Modifier.fillMaxSize().background(Brush.linearGradient(colors.gradient))) {
+                val s = ArtflixScale.of(maxWidth.value, maxHeight.value)
+                val portrait = ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)
+                Wave(Modifier.padding(top = s.dp(LIST_TOP - 40)).fillMaxWidth().height(s.dp(180)))
+                BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+                    val anchor = if (portrait) PORTRAIT_ANCHOR_X else ANCHOR_X
+                    Categories(state, actions, focusOnGames, anchor, s.ref(maxWidth.value), s)
+                    TopRight(state, actions, s)
+                    GameList(state, actions, block, focusOnGames, anchor, s.ref(maxHeight.value), s)
+                    Bar(state, block, focusOnGames, actions, s)
+                }
             }
         }
     }
@@ -170,6 +173,7 @@ object Ps3Theme : LauncherTheme {
             animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing)),
             label = "phase",
         )
+        val colors = LocalPs3Colors.current
         Canvas(modifier) {
             fun line(
                 amplitude: Float,
@@ -188,8 +192,8 @@ object Ps3Theme : LauncherTheme {
                 }
                 drawPath(path, color, style = Stroke(width = width))
             }
-            line(size.height * 0.22f, 3f, 0f, Color.White.copy(alpha = 0.35f), 2.dp.toPx())
-            line(size.height * 0.16f, 4f, 1.4f, Color(0xFF99CCFF).copy(alpha = 0.35f), 1.5.dp.toPx())
+            line(size.height * 0.22f, 3f, 0f, colors.ink.copy(alpha = 0.35f), 2.dp.toPx())
+            line(size.height * 0.16f, 4f, 1.4f, colors.waveAccent.copy(alpha = 0.45f), 1.5.dp.toPx())
         }
     }
 
@@ -266,13 +270,17 @@ object Ps3Theme : LauncherTheme {
                         ),
                     )
                 }
-                BlockIcon(block, Modifier.size(s.dp(icon)).alpha(if (selected) 1f else 0.7f), Color.White)
+                BlockIcon(
+                    block,
+                    Modifier.size(s.dp(icon)).alpha(if (selected) 1f else 0.7f),
+                    LocalPs3Colors.current.ink,
+                )
             }
             if (selected) {
                 Spacer(Modifier.height(s.dp(6)))
                 Text(
                     blockTitle(block),
-                    color = Color.White,
+                    color = LocalPs3Colors.current.ink,
                     fontSize = s.sp(13),
                     maxLines = 1,
                     softWrap = false,
@@ -396,7 +404,7 @@ object Ps3Theme : LauncherTheme {
             Column {
                 Text(
                     game.title,
-                    color = Color.White,
+                    color = LocalPs3Colors.current.ink,
                     fontSize = s.sp(if (selected) 19 else 15),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -413,7 +421,11 @@ object Ps3Theme : LauncherTheme {
                         } else {
                             ""
                         }
-                    Text(positionText + favorite, color = Color.White.copy(alpha = 0.7f), fontSize = s.sp(12))
+                    Text(
+                        positionText + favorite,
+                        color = LocalPs3Colors.current.ink.copy(alpha = 0.7f),
+                        fontSize = s.sp(12),
+                    )
                 }
             }
         }
@@ -433,7 +445,7 @@ object Ps3Theme : LauncherTheme {
                 horizontalArrangement = Arrangement.spacedBy(s.dp(14)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(time, color = Color.White.copy(alpha = 0.85f), fontSize = s.sp(14))
+                Text(time, color = LocalPs3Colors.current.ink.copy(alpha = 0.85f), fontSize = s.sp(14))
                 RoundButton(Icons.Filled.Settings, s, actions.onSettings)
                 Box {
                     RoundButton(Icons.Filled.Menu, s, actions.onMenu)
@@ -453,11 +465,11 @@ object Ps3Theme : LauncherTheme {
             Modifier
                 .size(s.dp(34))
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.13f))
+                .background(LocalPs3Colors.current.ink.copy(alpha = 0.13f))
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(s.dp(18)))
+            Icon(icon, contentDescription = null, tint = LocalPs3Colors.current.ink, modifier = Modifier.size(s.dp(18)))
         }
     }
 
@@ -495,7 +507,7 @@ object Ps3Theme : LauncherTheme {
             ) {
                 Text(
                     if (game == null) blockCount(block).uppercase() else "",
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = LocalPs3Colors.current.ink.copy(alpha = 0.8f),
                     fontSize = s.sp(12),
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
@@ -516,10 +528,13 @@ object Ps3Theme : LauncherTheme {
         onClick: () -> Unit,
     ) {
         Row(Modifier.clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(s.dp(20)).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(s.dp(20)).background(LocalPs3Colors.current.ink, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
                     badge,
-                    color = Blue[0],
+                    color = LocalPs3Colors.current.badgeText,
                     fontWeight = FontWeight.Black,
                     style =
                         TextStyle(
@@ -530,7 +545,12 @@ object Ps3Theme : LauncherTheme {
                 )
             }
             Spacer(Modifier.width(s.dp(5)))
-            Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = s.sp(12), fontWeight = FontWeight.SemiBold)
+            Text(
+                label,
+                color = LocalPs3Colors.current.ink.copy(alpha = 0.85f),
+                fontSize = s.sp(12),
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 
@@ -539,17 +559,18 @@ object Ps3Theme : LauncherTheme {
         state: LauncherState,
         actions: LauncherActions,
     ) {
+        val colors = ps3Colors(state.palette, Color(LauncherSystems.UNKNOWN_COLOR))
         Column(
-            Modifier.fillMaxSize().background(Brush.linearGradient(Blue)),
+            Modifier.fillMaxSize().background(Brush.linearGradient(colors.gradient)),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (!state.loaded) return@Column
-            Text(stringResource(R.string.launcher_empty_title), color = Color.White, fontSize = 26.sp)
+            Text(stringResource(R.string.launcher_empty_title), color = colors.ink, fontSize = 26.sp)
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = actions.onPickFolder,
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Blue[0]),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.badgeText),
             ) {
                 Text(stringResource(R.string.launcher_empty_action), fontWeight = FontWeight.Bold)
             }
