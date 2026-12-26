@@ -24,7 +24,7 @@ Segundo visual do launcher, escolhido em Configurações. Inspirado na tela inic
 - **Uma tela com dois andares.** Em cima, os ícones dos consoles (★ Favoritos primeiro, quando existe); o escolhido cresce e, com o foco em cima, ganha contorno e nome. Embaixo, as capas do console escolhido, no formato do console (`LauncherCovers`, um pouco menores).
 - **Foco nos consoles** (`LauncherTheme.Systems`): fundo = wallpaper do console; texto à esquerda = fabricante e ano, nome do console, quantidade de jogos; as capas ficam esmaecidas.
 - **Foco nos jogos** (`LauncherTheme.Games`, bloco aberto): fundo = tela de título do jogo (ou a capa, se não houver); texto = console, nome do jogo, "Jogo N de M"; botões **Jogar** e **Favorito** (tocáveis); a capa escolhida cresce e ganha contorno.
-- Sombra escura da esquerda e de baixo sobre o fundo para o texto ficar legível. A cor do console colore o contorno da seleção e o fundo de reserva (degradê da cor para preto, quando não há wallpaper).
+- Sombra escura da esquerda e de baixo sobre o fundo para o texto ficar legível. O contorno da seleção é branco, como no mockup aprovado; a cor do console aparece no fundo de reserva (degradê da cor para preto, quando não há wallpaper) e atrás das capas sem imagem.
 - No canto superior direito: relógio, ⚙ (Configurações) e ☰ (menu). Barra inferior com as teclas (A, B, X, Y), tocáveis.
 - Biblioteca vazia: tela escura com "Nenhum jogo ainda" e o botão de escolher a pasta.
 - Medidas do mockup em 960×540 dp, escaladas pela altura real (igual ao tema A).
@@ -50,14 +50,16 @@ Iguais aos do tema A, mais: **▼** nos consoles abre o console (desce para os j
 
 ## Passos
 - [x] Mockup aprovado pelo João (com wallpaper Epic Noir)
-- [ ] Preferência "Tema do launcher" + tema no estado + Activity escolhe o tema
-- [ ] Teclas ▼/▲ para abrir/voltar
-- [ ] Wallpapers: nomes, URLs, escolha (próprio › baixado › padrão), JPEG aceito, download no WorkManager
-- [ ] Tema PS5 em Compose (telas de consoles, jogos e vazia) + previews
-- [ ] Créditos do Epic Noir no Sobre
-- [ ] Testes unitários, build, teste no emulador
-- [ ] Revisão independente, correções
+- [x] Preferência "Tema do launcher" + tema no estado + Activity escolhe o tema
+- [x] Teclas ▼/▲ para abrir/voltar
+- [x] Wallpapers: nomes, URLs, escolha (próprio › baixado › padrão), JPEG aceito, download no WorkManager
+- [x] Tema PS5 em Compose (telas de consoles, jogos e vazia) + previews
+- [x] Créditos do Epic Noir no Sobre
+- [x] Testes unitários, build, teste no emulador
+- [x] Revisão independente, correções
 - [ ] Docs (arquitetura do launcher, CLAUDE.md), PR com OK do João
 
 ## Histórico
 - 2026-12-26: João aprovou o layout do mockup B; pediu que o fundo dos consoles não fosse a tela do jogo, e sim uma imagem estilizada e bonita. Testei Colorful e fundos do RetroArch (fotos/desenhos de console: ele não gostou), depois Epic Noir e AlekFull (wallpapers com personagens). Procurei colagens com vários jogos (ckau-book, TronkyFran): só fotos de console. Decidido: Epic Noir.
+- 2026-12-26: implementado (75 testes no launcher). No emulador: 24 wallpapers baixados ao escolher PS5; consoles, jogos, toque e teclas ▼/▲ ok. Ajustes do teste: nome do console sob o ícone empurrava os vizinhos; letras das teclas sumiam (padding da fonte); emenda na borda do wallpaper (agora some no preto e usa o formato da imagem); título de 2 linhas cobria os botões (informações ancoradas acima das capas); capa escolhida encostava na vizinha.
+- 2026-12-26: revisão independente (sem críticos). Corrigido: capa escolhida saía da tela com 6+ jogos (a fileira agora mostra só as capas que cabem e rola); tema A piscava ao abrir no tema PS5 (a tela espera a preferência); wallpapers só apareciam no fim do download (o trabalho avisa o progresso a cada arquivo); download continuava ao voltar ao tema A (agora é cancelado); ícones podiam passar por baixo do relógio em telas 4:3 (quantos ícones cabem depende da largura). Ficou como está: wallpaper próprio de outro formato "pula" de largura ao carregar (só visual).

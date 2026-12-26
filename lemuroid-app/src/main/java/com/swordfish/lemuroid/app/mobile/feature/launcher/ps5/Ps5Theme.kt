@@ -96,7 +96,7 @@ object Ps5Theme : LauncherTheme {
     private const val ICON_SMALL = 56
     private const val ICON_BIG = 92
     private const val ICON_GAP = 12
-    private const val ICONS_VISIBLE = 9
+    private const val TOP_RIGHT_WIDTH = 190
     private const val COVER_SCALE = 0.8f
     private const val COVER_GAP = 14
     private const val COVER_GROW = 1.15f
@@ -147,11 +147,14 @@ object Ps5Theme : LauncherTheme {
                 GameArt(game, console)
             }
             Shade()
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
-                IconRow(state, actions, focusOnGames, s)
+            val screenHeight = maxHeight.value
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+                // Largura disponível em dp do mockup (a altura de referência é 540).
+                val refWidth = maxWidth.value * ArtflixScale.REFERENCE_HEIGHT / screenHeight
+                IconRow(state, actions, focusOnGames, refWidth, s)
                 TopRight(state, actions, s)
                 Info(block, game, actions, s)
-                Covers(state, actions, block, focusOnGames, console, s)
+                Covers(state, actions, block, focusOnGames, console, refWidth, s)
                 Bar(state, block, focusOnGames, actions, s)
             }
         }
@@ -247,11 +250,15 @@ object Ps5Theme : LauncherTheme {
         state: LauncherState,
         actions: LauncherActions,
         focusOnGames: Boolean,
+        refWidth: Float,
         s: ArtflixScale,
     ) {
         val size = state.blocks.size
-        val first = Ps5Layout.firstIcon(state.selected, size, ICONS_VISIBLE)
-        val last = minOf(size, first + ICONS_VISIBLE) - 1
+        // Os ícones param antes do relógio e dos botões do canto.
+        val available = refWidth - (MARGIN - 4) - TOP_RIGHT_WIDTH - (ICON_BIG - ICON_SMALL)
+        val visible = Ps5Layout.fitting(available, ICON_SMALL.toFloat(), ICON_GAP.toFloat())
+        val first = Ps5Layout.firstIcon(state.selected, size, visible)
+        val last = minOf(size, first + visible) - 1
         val density = LocalDensity.current
         Box(Modifier.padding(start = s.dp(MARGIN - 4), top = s.dp(20)).height(s.dp(ICON_BIG + 30))) {
             for (index in first..last) {
@@ -466,6 +473,7 @@ object Ps5Theme : LauncherTheme {
         block: LauncherBlock,
         focusOnGames: Boolean,
         console: Color,
+        refWidth: Float,
         s: ArtflixScale,
     ) {
         val games = block.games
@@ -488,7 +496,10 @@ object Ps5Theme : LauncherTheme {
                         if (focusOnGames) actions.onSelectGame(wrap(state.selectedGame + delta, games.size))
                     },
             ) {
-                val tiles = visibleTiles(selected, games.size, before = if (focusOnGames) 1 else 0, after = 7)
+                // Só as capas que cabem: com mais jogos, a fileira rola mantendo a escolhida à vista.
+                val fit = Ps5Layout.fitting(refWidth - MARGIN - width * (COVER_GROW - 1f), width, COVER_GAP.toFloat())
+                val before = if (focusOnGames && fit > 1) 1 else 0
+                val tiles = visibleTiles(selected, games.size, before = before, after = maxOf(0, fit - 1 - before))
                 val selectedSlot = if (focusOnGames) tiles.indexOf(state.selectedGame) else -1
                 tiles.forEachIndexed { slot, index ->
                     key(games[index].id) {

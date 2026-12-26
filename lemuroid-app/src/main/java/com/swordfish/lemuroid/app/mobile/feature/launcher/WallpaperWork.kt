@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -41,12 +42,15 @@ class WallpaperWork(
             val dir = WallpaperFiles.dir(applicationContext).apply { mkdirs() }
             ArtPackFiles.deleteTempFiles(dir)
             var failed = 0
-            for ((name, url) in Wallpapers.downloads()) {
+            for ((index, item) in Wallpapers.downloads().withIndex()) {
+                val (name, url) = item
                 if (isStopped) return@withContext Result.failure()
                 val target = File(dir, "$name.jpg")
                 if (!target.exists() && !ArtDownloader.download(url, dir, target, listOf(ArtPack.JPEG)) { isStopped }) {
                     failed++
                 }
+                // Cada progresso gera um WorkInfo novo: o launcher relê e mostra os que já chegaram.
+                setProgress(workDataOf(KEY_DONE to index + 1))
             }
             when {
                 failed == 0 -> Result.success()
@@ -57,6 +61,7 @@ class WallpaperWork(
 
     companion object {
         private const val MAX_ATTEMPTS = 3
+        private const val KEY_DONE = "done"
 
         /** Agenda o download; se já houver um na fila, mantém aquele. */
         fun enqueue(context: Context) {
@@ -65,6 +70,11 @@ class WallpaperWork(
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .build()
             WorkManager.getInstance(context).enqueueUniqueWork(Wallpapers.WORK_NAME, ExistingWorkPolicy.KEEP, request)
+        }
+
+        /** Para o download (tema trocado para outro que não usa wallpaper); os arquivos baixados ficam. */
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(Wallpapers.WORK_NAME)
         }
 
         fun infos(context: Context): Flow<List<WorkInfo>> =

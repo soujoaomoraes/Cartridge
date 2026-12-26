@@ -37,6 +37,8 @@ data class LauncherState(
     /** Arte estilizada de cada console, por nome do [ArtPack] (arquivo baixado ou da pasta `_arte`). */
     val systemArt: Map<String, ArtRef> = emptyMap(),
     val theme: LauncherThemeChoice = LauncherThemeChoice.ARTFLIX,
+    /** Se a preferência de tema já foi lida (antes disso a tela não desenha nada, para não piscar o tema errado). */
+    val themeLoaded: Boolean = false,
     /** Wallpapers baixados do tema PS5, por nome do [ArtPack] (mais o padrão). */
     val wallpapers: Map<String, ArtRef> = emptyMap(),
 ) {
@@ -116,9 +118,10 @@ class LauncherViewModel(
 
         viewModelScope.launch(Dispatchers.IO) {
             themes.collect { theme ->
-                ui.update { it.copy(theme = theme) }
-                if (theme == LauncherThemeChoice.PS5 && WallpaperFiles.isIncomplete(appContext)) {
-                    WallpaperWork.enqueue(appContext)
+                ui.update { it.copy(theme = theme, themeLoaded = true) }
+                when {
+                    theme != LauncherThemeChoice.PS5 -> WallpaperWork.cancel(appContext)
+                    WallpaperFiles.isIncomplete(appContext) -> WallpaperWork.enqueue(appContext)
                 }
             }
         }

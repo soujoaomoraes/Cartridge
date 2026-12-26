@@ -25,4 +25,11 @@ class Ps5LayoutTest {
     @Test
     fun iconsStartAtTheFirstVisible() =
         assertEquals(0f, Ps5Layout.iconX(3, first = 3, selected = 5, small = 56f, big = 92f, gap = 12f))
+
+    @Test
+    fun fittingCountsWholeItemsAndAtLeastOne() {
+        assertEquals(6, Ps5Layout.fitting(available = 900f, item = 134f, gap = 14f))
+        assertEquals(7, Ps5Layout.fitting(available = 1022f, item = 134f, gap = 14f))
+        assertEquals(1, Ps5Layout.fitting(available = 50f, item = 134f, gap = 14f))
+    }
 }

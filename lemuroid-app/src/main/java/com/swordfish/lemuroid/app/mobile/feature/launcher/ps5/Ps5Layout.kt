@@ -12,6 +12,13 @@ object Ps5Layout {
         visible: Int,
     ): Int = if (size <= visible) 0 else (selected - LEAD).coerceIn(0, size - visible)
 
+    /** Quantos itens de largura [item], separados por [gap], cabem inteiros em [available] (pelo menos 1). */
+    fun fitting(
+        available: Float,
+        item: Float,
+        gap: Float,
+    ): Int = maxOf(1, ((available + gap) / (item + gap)).toInt())
+
     /** Posição X do ícone [index]: todos têm [small] de largura, menos o selecionado, que tem [big]. */
     fun iconX(
         index: Int,

@@ -102,6 +102,7 @@ class LauncherActivity :
             LemuroidTheme {
                 val state by viewModel.state.collectAsState()
                 val actions = remember { buildActions() }
+                if (!state.themeLoaded) return@LemuroidTheme
                 val theme = themeOf(state.theme)
                 if (state.openBlock != null) theme.Games(state, actions) else theme.Systems(state, actions)
                 AboutDialog()
