@@ -69,6 +69,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ArtRef
+import com.swordfish.lemuroid.app.mobile.feature.launcher.ConsoleFont
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
@@ -82,6 +83,7 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.FallbackImage
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.animatedSlotX
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.blockColor
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.swipeSteps
+import com.swordfish.lemuroid.app.mobile.feature.launcher.consoleNameSize
 import com.swordfish.lemuroid.app.mobile.feature.launcher.visibleTiles
 import com.swordfish.lemuroid.app.mobile.feature.launcher.wrap
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -102,6 +104,8 @@ object Ps5Theme : LauncherTheme {
     private const val COVER_SCALE = 0.8f
     private const val COVER_GAP = 14
     private const val COVER_GROW = 1.15f
+    private const val CONSOLE_NAME_SIZE = 64f
+    private const val INFO_WIDTH = 480
     private const val WALLPAPER_ASPECT = 1160f / 1080f
     private const val BAR_HEIGHT = 40
     private const val PORTRAIT_ICONS_TOP = 70
@@ -461,7 +465,7 @@ object Ps5Theme : LauncherTheme {
                 Modifier
                     .align(Alignment.BottomStart)
                     .padding(start = s.dp(MARGIN), bottom = s.dp(bottom))
-                    .widthIn(max = s.dp(480)),
+                    .widthIn(max = s.dp(INFO_WIDTH)),
             ) {
                 Text(
                     (if (game == null) blockSubtitle(block) else blockTitle(block)).uppercase(),
@@ -472,15 +476,32 @@ object Ps5Theme : LauncherTheme {
                     maxLines = 1,
                 )
                 Spacer(Modifier.height(s.dp(6)))
-                Text(
-                    game?.title ?: blockTitle(block),
-                    color = Color.White,
-                    fontSize = s.sp(34),
-                    lineHeight = s.sp(38),
-                    fontWeight = FontWeight.Light,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (game == null) {
+                    // Nome do console grande sobre o wallpaper, como no Epic Noir.
+                    // Uma linha que encolhe para caber, sem crescer com a fonte do sistema (não sobe nos ícones).
+                    val title = blockTitle(block).uppercase()
+                    val size =
+                        consoleNameSize(title, INFO_WIDTH.toFloat(), CONSOLE_NAME_SIZE) / LocalDensity.current.fontScale
+                    Text(
+                        title,
+                        color = Color.White,
+                        fontFamily = ConsoleFont,
+                        fontSize = s.sp(size),
+                        lineHeight = s.sp(size),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } else {
+                    Text(
+                        game.title,
+                        color = Color.White,
+                        fontSize = s.sp(34),
+                        lineHeight = s.sp(38),
+                        fontWeight = FontWeight.Light,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Spacer(Modifier.height(s.dp(8)))
                 val games = block.games
                 Text(

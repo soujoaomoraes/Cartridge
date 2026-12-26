@@ -62,6 +62,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -71,6 +72,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ArtRef
+import com.swordfish.lemuroid.app.mobile.feature.launcher.ConsoleFont
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
@@ -83,6 +85,7 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.FallbackImage
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.animatedSlotX
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.blockColor
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.swipeSteps
+import com.swordfish.lemuroid.app.mobile.feature.launcher.consoleNameSize
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ps5.Ps5Layout
 import com.swordfish.lemuroid.app.mobile.feature.launcher.wrap
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -109,15 +112,15 @@ object Ps3Theme : LauncherTheme {
     private const val CATEGORY_TOP = 84
     private const val CATEGORY_SMALL = 46
     private const val CATEGORY_BIG = 64
-    private const val LIST_TOP = 190
+    private const val LIST_TOP = Ps3Layout.LIST_TOP
 
     /** A coluna começa sob o ícone do console (coluna de 114, miniatura grande de 104). */
     private const val LIST_INDENT = 5
-    private const val THUMB_SMALL = 54
-    private const val THUMB_BIG = 78
+    private const val THUMB_SMALL = Ps3Layout.THUMB_SMALL
+    private const val THUMB_BIG = Ps3Layout.THUMB_BIG
     private const val THUMB_ASPECT = 4f / 3f
-    private const val ITEM_GAP = 12
-    private const val BAR_HEIGHT = 40
+    private const val ITEM_GAP = Ps3Layout.ITEM_GAP
+    private const val BAR_HEIGHT = Ps3Layout.BAR_HEIGHT
     private const val WALLPAPER_FADE_MILLIS = 450
 
     /** Véu sobre o wallpaper (no mínimo [Ps3Colors.veilAlpha]): mais forte na lista e no rodapé. */
@@ -172,7 +175,8 @@ object Ps3Theme : LauncherTheme {
                     val anchor = if (portrait) PORTRAIT_ANCHOR_X else ANCHOR_X
                     Categories(state, actions, focusOnGames, anchor, s.ref(maxWidth.value), s)
                     TopRight(state, actions, s)
-                    GameList(state, actions, block, focusOnGames, anchor, s.ref(maxHeight.value), s)
+                    GameList(state, actions, block, focusOnGames, anchor, s.ref(maxHeight.value), portrait, s)
+                    ConsoleName(block, portrait, s.ref(maxWidth.value), s)
                     Bar(state, block, focusOnGames, actions, s)
                 }
             }
@@ -351,13 +355,14 @@ object Ps3Theme : LauncherTheme {
         focusOnGames: Boolean,
         anchor: Int,
         refHeight: Float,
+        portrait: Boolean,
         s: ArtflixScale,
     ) {
         val games = block.games
         if (games.isEmpty()) return
         val selected = if (focusOnGames) state.selectedGame else -1
-        // Quantos jogos cabem entre a linha dos consoles e a barra de baixo.
-        val available = refHeight - LIST_TOP - BAR_HEIGHT - 12 - (THUMB_BIG - THUMB_SMALL)
+        // Quantos jogos cabem entre a linha dos consoles e o nome grande do console.
+        val available = Ps3Layout.listSpace(refHeight, portrait)
         val visible = Ps5Layout.fitting(available, THUMB_SMALL.toFloat(), ITEM_GAP.toFloat())
         val first = Ps5Layout.firstIcon(maxOf(selected, 0), games.size, visible)
         val last = minOf(games.size, first + visible) - 1
@@ -629,6 +634,56 @@ object Ps3Theme : LauncherTheme {
             }
         }
     }
+
+    /** Nome grande do console embaixo, como no Epic Noir: fabricante e ano, e o nome em Bebas Neue. */
+    @Composable
+    private fun ConsoleName(
+        block: LauncherBlock,
+        portrait: Boolean,
+        refWidth: Float,
+        s: ArtflixScale,
+    ) {
+        val colors = LocalPs3Colors.current
+        val title = blockTitle(block).uppercase()
+        val max = if (portrait) Ps3Layout.NAME_SIZE_PORTRAIT else Ps3Layout.NAME_SIZE_LANDSCAPE
+        // O nome é um título decorativo: não cresce com a fonte maior do sistema (passaria da reserva).
+        val size = consoleNameSize(title, refWidth - 2 * MARGIN, max.toFloat()) / LocalDensity.current.fontScale
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = s.dp(MARGIN - 12), end = s.dp(MARGIN), bottom = s.dp(BAR_HEIGHT + 4)),
+            ) {
+                Text(
+                    blockSubtitle(block).uppercase(),
+                    color = colors.ink.copy(alpha = 0.75f),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = s.sp(11),
+                    letterSpacing = 2.sp,
+                    maxLines = 1,
+                )
+                Text(
+                    title,
+                    color = colors.ink,
+                    fontFamily = ConsoleFont,
+                    fontSize = s.sp(size),
+                    lineHeight = s.sp(size),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun blockSubtitle(block: LauncherBlock): String =
+        when (block) {
+            is LauncherBlock.Favorites -> stringResource(R.string.launcher_favorites_subtitle)
+            is LauncherBlock.System -> {
+                val info = LauncherSystems.info(block.meta)
+                listOfNotNull(info?.manufacturer, info?.year?.toString()).joinToString(" · ")
+            }
+        }
 
     @Composable
     private fun blockTitle(block: LauncherBlock): String =
