@@ -33,4 +33,5 @@ enum class SystemID(
 
     // Cartridge (spec 0007)
     TIC80("tic80"),
+    PICO8("pico8"),
 }

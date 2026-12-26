@@ -22,7 +22,12 @@ class Tic80Test {
 
     @Test
     fun usesTheBundledTic80Core() {
-        val core = GameSystem.findById("tic80").systemCoreConfigs.single().coreID
+        val core =
+            GameSystem
+                .findById("tic80")
+                .systemCoreConfigs
+                .single()
+                .coreID
         assertEquals(CoreID.TIC80, core)
         // O Android só empacota bibliotecas com prefixo "lib"; o módulo cartridge-cores renomeia o arquivo do buildbot.
         assertEquals("libtic80_libretro_android.so", core.libretroFileName)

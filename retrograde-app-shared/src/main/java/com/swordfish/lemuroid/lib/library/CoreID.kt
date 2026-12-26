@@ -137,6 +137,11 @@ enum class CoreID(
         "TIC-80",
         "libtic80_libretro_android.so",
     ),
+    FAKE08(
+        "fake08",
+        "FAKE-08",
+        "libfake08_libretro_android.so",
+    ),
     ;
 
     companion object {

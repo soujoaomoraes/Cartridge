@@ -1,7 +1,14 @@
 # Núcleos que o Cartridge empacota no APK (spec 0007). Os .so não ficam no git: a tarefa
-# downloadCartridgeCores baixa cada linha na compilação e confere o SHA-256 do .so (não do zip).
-# Se a origem mudar, a compilação falha: confira a nova versão e atualize o hash aqui, de propósito.
-# Formato: <abi> <nome no APK> <sha256 do .so> <url do .so ou de um .zip com um único .so>
-# TIC-80 (MIT, github.com/nesbox/TIC-80), buildbot do libretro de 2026-12-26 (versão 1.2.50-dev).
-arm64-v8a libtic80_libretro_android.so 0437cd9d05897999804d26f9f0f047f61c2a093ffe8458524c104bea6c0e8edb https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/tic80_libretro_android.so.zip
-x86_64 libtic80_libretro_android.so 81fdd22e49d1d56bff45add1be4c06aba50a13561a82cbcbb661c18b11c4696d https://buildbot.libretro.com/nightly/android/latest/x86_64/tic80_libretro_android.so.zip
+# downloadCartridgeCores pega cada linha do cache (~/.gradle/caches/cartridge-cores/<sha256>.so) ou da URL
+# e confere o SHA-256 do .so (não do zip). Se a origem mudar, a compilação falha: atualize o hash de propósito.
+# Formato: <abi> <nome no APK> <sha256 do .so> <url do .so ou de um .zip com um único .so, ou "-">
+# "-": o núcleo é compilado pelo workflow "Núcleos (Cartridge)" (.github/workflows/nucleos.yml) e ainda não
+# tem endereço público; baixe o artefato com `gh run download <id>` e copie para o cache com o nome <sha256>.so.
+#
+# fake08 (PICO-8, MIT, github.com/jtothebell/fake-08 @ 814991a), workflow de 2026-12-26 (run 51972309245).
+arm64-v8a libfake08_libretro_android.so 3d4571558541b9b4c5afe98ca6dd0f3a2d4188fe2de1dd6586240935e6d31b8a -
+x86_64 libfake08_libretro_android.so f1dcdf854e949a5ec1e4bc8c8f81f1eec7cc9301897cd45d5ab413c44c50c62c -
+# TIC-80 (MIT, github.com/nesbox/TIC-80 @ 3f80fb3), mesmo workflow. O do buildbot do libretro (1.2.50-dev)
+# não abre jogos no LibretroDroid (exige o frame time callback).
+arm64-v8a libtic80_libretro_android.so b48481d06d5b07578450ca6b6c8345253e2de7dd4694bda01625f166fe054e23 -
+x86_64 libtic80_libretro_android.so 2bf709a3d6d54564db856dfda73689f46b0971cb1e8869b289856ec922d07f58 -

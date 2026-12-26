@@ -1,6 +1,6 @@
 # Spec 0007: Núcleos TIC-80 e PICO-8
 
-**Status:** em andamento (TIC-80 integrado; falta um núcleo que carregue no LibretroDroid). **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
+**Status:** pronta para revisão (TIC-80 e PICO-8 rodando no emulador; falta endereço público dos núcleos para a versão final). Como funciona: `docs/arquitetura/nucleos.md`. **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
 
 ## O que é
 Acrescentar dois "consoles de fantasia" ao Cartridge: TIC-80 (cartuchos `.tic`) e PICO-8 (cartuchos `.p8` e `.p8.png`). É o objetivo original do fork (`docs/referencias/plano-inicial.md`). O Art Book Next já tem as artes `tic80` e `pico8`.
@@ -26,13 +26,15 @@ Acrescentar dois "consoles de fantasia" ao Cartridge: TIC-80 (cartuchos `.tic`) 
 - Código: `SystemID`/`GameSystem`/`CoreID`/`MetaSystemID` novos (extensões `tic`; `p8` e `p8.png`, com cuidado para não pegar qualquer `.png`), preset de controle de 2 botões + direcional, cores e nomes em `LauncherSystems`, nomes no `ArtPack` (`tic80`, `pico8`).
 
 ## Passos
-- [ ] Confirmar a origem e fixar os hashes dos `.so` (tic80 do buildbot; fake08 ou retro8).
-- [ ] Módulo `cartridge-cores` com download verificado na compilação e `.gitignore`.
-- [ ] Sistemas novos no Lemuroid (mudanças pequenas) com testes do scanner para `.tic`, `.p8`, `.p8.png` e `.png` comum (ignorado).
-- [ ] Launcher: cores, ano/fabricante e artes dos dois.
-- [ ] Teste no emulador com cartuchos livres (licença que permita uso), fora do git.
+- [x] Origem e hashes: os dois compilados pelo workflow `nucleos.yml` (TIC-80 `nesbox` @ 3f80fb3, fake08 @ 814991a), hashes em `cartridge-cores/cores.txt`.
+- [x] Módulo `cartridge-cores` com conferência do SHA-256 na compilação; `.so` fora do git (cache do Gradle).
+- [x] Sistemas novos no Lemuroid (mudanças pequenas) com testes de `.tic`, `.p8`, `.p8.png` e `.png` comum (ignorado).
+- [x] Launcher: cores, ano/fabricante e artes dos dois.
+- [x] Teste no emulador com cartuchos livres, fora do git.
 - [ ] Revisão independente, PR e merge.
+- [ ] Versão final: endereço público para os `.so` (Release do GitHub do Cartridge, só com o OK do João) e teste no aparelho dele.
 
 ## Histórico
+- 2026-12-26 (PICO-8, branch `cartridge/nucleo-pico8`, que inclui a do TIC-80): o João decidiu que **todo teste é no emulador** até a versão final, e pausou o TIC-80. Como nenhum dos dois tinha núcleo x86_64 utilizável, criei o workflow `nucleos.yml`, que compila os dois no GitHub (grátis, sem Release pública; artefato baixado com `gh run download`). `cores.txt` aceita URL `-` (só cache). PICO-8: `SystemID.PICO8`, núcleo `fake08`, `.p8` e `.p8.png` (extensão composta em `CompoundExtensions`, para `.png` comum não virar jogo), controle de 2 botões, Lexaloffle · 2015 (só texto, sem logo), arte e wallpaper `pico8`. O TIC-80 compilado do `nesbox` abre jogos. No emulador: PICO-8 com o meu cartucho de teste, o `cartparsetest.p8.png` e o `ld45.p8` (Buzzsaw Cat, do repositório do fake-08) rodam; `time()` anda em tempo real (36→47 em 10,3 s), o "O" do PICO-8 é o B da tela e o "X" é o A; `foto.png` em `ROMs/pico8` foi ignorada; salvar estado ao sair funcionou. 121 testes.
 - 2026-12-26 (TIC-80, branch `cartridge/nucleo-tic80`): sistema, núcleo, ícone próprio, launcher (Nesbox · 2017, arte `tic80`; o Epic Noir não tem wallpaper `tic80`, usa o padrão) e módulo `cartridge-cores` (tarefa `downloadCartridgeCores` lê `cores.txt`, confere o SHA-256 do `.so`, guarda em `~/.gradle/caches/cartridge-cores/` e entrega os `jniLibs` pela API de variantes). 113 testes. No emulador o console aparece com os cartuchos, mas **o jogo não abre**: o núcleo do buildbot (fork `libretro/TIC-80`, 1.2.50-dev, parado desde 2026-09) exige `RETRO_ENVIRONMENT_SET_FRAME_TIME_CALLBACK` ("Failed to set frame time callback") e o LibretroDroid não oferece. O `nesbox/TIC-80` atual trata isso como opcional, mas ninguém publica o `.so` Android dele: é preciso compilar (NDK, não instalado). Não existe URL fixa pública para os núcleos do buildbot (só `latest`; a área `stable` só tem APKs do RetroArch). O núcleo só aceita `.tic` (`libretro-core-info`).
 - 2026-12-26: pesquisa (buildbot do libretro, repositórios do TIC-80, fake-08 e retro8, `libretro-core-info`, `CoreUpdaterImpl`). Fontes: https://buildbot.libretro.com/nightly/android/latest/ , https://github.com/nesbox/TIC-80 , https://github.com/jtothebell/fake-08 (LICENSE.MD, wiki "Android-Libretro-Instructions", issues #176, #200, #222, #271), https://github.com/Jakz/retro8 , https://github.com/libretro/libretro-core-info .

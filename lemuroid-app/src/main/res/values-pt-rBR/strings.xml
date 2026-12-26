@@ -198,7 +198,8 @@
         Licença GNU GPLv3. Código-fonte: <a href="https://github.com/soujoaomoraes/Cartridge">github.com/soujoaomoraes/Cartridge</a><br/>
         Artes dos consoles (download opcional): tema <a href="https://github.com/anthonycaccese/art-book-next-es-de">Art Book Next</a>, de Anthony Caccese e colaboradores (tenlevels, Joppa Fallston, theUnBurn), licença CC BY-NC-SA 2.0. Baixadas do GitHub do autor, nunca incluídas no app.<br/>
         Wallpapers dos consoles do tema PS5 (baixados quando o tema é escolhido): tema <a href="https://github.com/anthonycaccese/epic-noir-revisited-es-de">Epic Noir</a>, de c64-dev &amp; Chicuelo, adaptado por Anthony Caccese, licença CC BY-NC-SA 2.0. Baixados do GitHub do autor, nunca incluídos no app.<br/>
-        Fonte dos nomes dos consoles: <a href="https://github.com/dharmatype/Bebas-Neue">Bebas Neue</a>, de Dharma Type, licença SIL Open Font License 1.1.
+        Fonte dos nomes dos consoles: <a href="https://github.com/dharmatype/Bebas-Neue">Bebas Neue</a>, de Dharma Type, licença SIL Open Font License 1.1.<br/>
+        Núcleos incluídos no app: <a href="https://github.com/nesbox/TIC-80">TIC-80</a>, de Vadim Grigoruk (nesbox), licença MIT; <a href="https://github.com/jtothebell/fake-08">FAKE-08</a>, de jtothebell e colaboradores, licença MIT (inclui z8lua, zepto8, tac08 e outros; ver licenças no app), para cartuchos no formato PICO-8. O FAKE-08 não tem relação com a Lexaloffle; PICO-8 é marca da Lexaloffle Games e o app não inclui nada dela.
     ]]></string>
     <!-- Cartridge: launcher -->
     <plurals name="launcher_games_count">

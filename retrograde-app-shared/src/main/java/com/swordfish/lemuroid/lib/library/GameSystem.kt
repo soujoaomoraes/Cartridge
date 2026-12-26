@@ -1445,6 +1445,23 @@ data class GameSystem(
                     ),
                     uniqueExtensions = listOf("tic"),
                 ),
+                // Cartridge (spec 0007): formato PICO-8 pelo núcleo livre fake08 (MIT); nada da Lexaloffle.
+                GameSystem(
+                    SystemID.PICO8,
+                    "PICO-8",
+                    R.string.game_system_title_pico8,
+                    R.string.game_system_abbr_pico8,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.FAKE08,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.NES),
+                                ),
+                        ),
+                    ),
+                    uniqueExtensions = listOf("p8", "p8.png"),
+                ),
             )
 
         private val byIdCache by lazy { mapOf(*SYSTEMS.map { it.id.dbname to it }.toTypedArray()) }

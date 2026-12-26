@@ -44,6 +44,10 @@ abstract class DownloadCartridgeCores : DefaultTask() {
                 check(name.startsWith("lib") && name.endsWith(".so")) { "cores.txt: $name precisa ser lib*.so" }
                 val cached = File(cacheDir, "$sha.so")
                 if (!cached.isFile || sha256(cached.readBytes()) != sha) {
+                    check(url != "-") {
+                        "O núcleo $abi/$name ($sha) não está em $cacheDir. Ele vem do workflow " +
+                            "\"Núcleos (Cartridge)\": baixe o artefato com gh run download e copie como $sha.so."
+                    }
                     val bytes = fetch(url)
                     val actual = sha256(bytes)
                     check(actual == sha) {

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge (GPLv3): ícone próprio de um console de bolso (tela quadrada com pixels), sem logo da Lexaloffle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="360"
+    android:viewportHeight="360">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:fillType="evenOdd"
+      android:pathData="M124,60h112a20,20 0,0 1,20 20v200a20,20 0,0 1,-20 20H124a20,20 0,0 1,-20 -20V80a20,20 0,0 1,20 -20zM128,84v104h104v-104zM152,108h16v16h-16zM192,108h16v16h-16zM144,148h16v16h-16zM160,156h40v16h-40zM200,148h16v16h-16zM134,226h12v-12h12v12h12v12h-12v12h-12v-12h-12zM206,226a8,8 0,1 0,16 0a8,8 0,1 0,-16 0zM190,246a8,8 0,1 0,16 0a8,8 0,1 0,-16 0z" />
+</vector>
