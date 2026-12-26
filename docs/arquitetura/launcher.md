@@ -1,6 +1,6 @@
 # Launcher (tela inicial)
 
-Como a tela inicial do Cartridge funciona hoje. Decisões e histórico: [spec 0002](../specs/0002-launcher-tema-a.md).
+Como a tela inicial do Cartridge funciona hoje. Decisões e histórico: [spec 0002](../specs/0002-launcher-tema-a.md) (tema A), [0003](../specs/0003-artes-art-book-next.md) (artes) e [0004](../specs/0004-tema-b-ps5.md) (tema B).
 
 ## Visão geral
 
@@ -8,6 +8,8 @@ A entrada do app (`MAIN/LAUNCHER`) é a `LauncherActivity`, travada em paisagem 
 
 1. **Consoles:** carrossel de blocos, um por console com jogos (agrupados por `MetaSystemID`: Mega Drive inclui Sega CD; Arcade junta FBNeo e MAME), em ordem alfabética do nome exibido. O bloco **★ Favoritos** vem primeiro e só existe se houver favorito.
 2. **Jogos:** as capas do bloco aberto, em ordem alfabética.
+
+Há dois temas, escolhidos em Configurações › Geral › **Tema do launcher** (`launcher_theme`): **Artflix** (A, padrão) e **Estilo PS5** (B). Os dois usam o mesmo estado e as mesmas teclas; só muda o desenho.
 
 A biblioteca original do Lemuroid (`MainActivity`) continua existindo e abre pelo menu ☰ (Biblioteca, Pesquisar, Configurações). O menu também tem "Sobre", com a ajuda e os créditos.
 
@@ -27,13 +29,20 @@ Tudo em `lemuroid-app/src/main/java/com/swordfish/lemuroid/app/mobile/feature/la
 | `ArtPack.kt` | Artes do Art Book Next: estilos (`ArtStyle`), nome por console, URLs, cópia segura (só PNG inteiro, até 8 MB). |
 | `ArtPackFiles.kt` | Artes baixadas (`filesDir/artbook/<estilo>`) e pasta própria `_arte` (2 consultas ao provedor). |
 | `ArtPackWork.kt` | Download no WorkManager, um trabalho por estilo; para ao ser cancelado. |
+| `ArtDownloader.kt` | Baixa uma imagem para um temporário único e só renomeia se vier inteira e com a assinatura certa (PNG ou JPEG). Usado pelas artes e pelos wallpapers. |
+| `LauncherThemeChoice.kt` | Os temas (Artflix, PS5) e a leitura da preferência. |
+| `Wallpapers.kt` | Wallpapers do tema PS5 (Epic Noir): nomes, URLs e a escolha próprio › baixado › padrão. |
+| `WallpaperWork.kt` | `WallpaperFiles` (`filesDir/wallpapers`) e o download no WorkManager. |
 | `LauncherPalette.kt` | As 5 paletas (Claro, Escuro, Noite, Cor do console, Retrô). Padrão: Cor do console. |
 | `LauncherTheme.kt` | Interface de tema + `LauncherActions` (o que a tela pode pedir à Activity). |
 | `artflix/ArtflixTheme.kt` | Tema A: telas de consoles, jogos e biblioteca vazia. |
 | `artflix/ArtflixParts.kt` | Peças do tema: moldura (arte grande, painel diagonal, barra, rodapé), blocos, ícones, gesto de arrastar. |
 | `artflix/ArtflixPreviews.kt` | 7 previews (5 paletas, nome longo, biblioteca vazia) para o Compose Preview do VS Code. |
+| `ps5/Ps5Theme.kt` | Tema B: ícones dos consoles em cima, informações à esquerda, capas embaixo; fundo = wallpaper (consoles) ou tela do jogo (jogos). Reaproveita `ArtflixScale`, `BlockIcon`, `FallbackImage`, `animatedSlotX` e `swipeSteps`. |
+| `ps5/Ps5Layout.kt` | Contas da fileira de ícones (primeiro visível, posição de cada um). |
+| `ps5/Ps5Previews.kt` | 3 previews (consoles, jogos, vazia). |
 
-Fora da pasta: `GameDao.selectAllFlow()` (consulta só de leitura, sem migração), `LibretroThumbnailInterceptor` (espelhos para as 3 pastas do libretro), itens "Paleta do launcher" e "Artes dos consoles" em Configurações > Geral (`pref_key_launcher_palette`, `pref_key_launcher_art`), e o extra `cartridge.route` lido no `MainActivity`.
+Fora da pasta: `GameDao.selectAllFlow()` (consulta só de leitura, sem migração), `LibretroThumbnailInterceptor` (espelhos para as 3 pastas do libretro), itens "Tema do launcher", "Paleta do launcher" e "Artes dos consoles" em Configurações > Geral (`pref_key_launcher_theme`, `pref_key_launcher_palette`, `pref_key_launcher_art`), e o extra `cartridge.route` lido no `MainActivity`.
 
 ## Artes dos consoles (Art Book Next)
 
@@ -43,6 +52,14 @@ Decisões e histórico: [spec 0003](../specs/0003-artes-art-book-next.md). As ar
 - `LauncherState.systemArt` (nome → `ArtRef`) junta as baixadas com a pasta `_arte` (que tem prioridade). É relido quando o estilo muda, quando o trabalho do estilo muda de estado e no `onResume`.
 - Na tela de consoles, a arte é uma faixa alta (454×1080) desenhada por cima da arte grande, encostada à direita (`sideArt` em `ArtflixFrame`). A tela de jogos não usa.
 - Nomes dos arquivos (para a pasta `_arte` também): ver a tabela em `ArtPack.kt` (ex.: `snes`, `genesis`, `gba`, `auto-favorites` para ★ Favoritos).
+
+## Tema B e wallpapers (Epic Noir)
+
+Decisões e histórico: [spec 0004](../specs/0004-tema-b-ps5.md). Os wallpapers são CC BY-NC-SA 2.0 (Epic Noir, de c64-dev & Chicuelo, adaptado por Anthony Caccese): **nunca** entram no repo nem no APK; o app baixa do GitHub do autor quando o tema PS5 é escolhido, e os créditos estão no Sobre.
+
+- O `LauncherViewModel` lê `launcher_theme`, põe em `LauncherState.theme` e, no PS5, agenda `WallpaperWork` se faltar arquivo (único, KEEP, só com internet). Os arquivos ficam se o tema voltar a ser o A.
+- `LauncherState.wallpapers` (nome → `ArtRef`) tem os baixados; `wallpaperOf(block)` escolhe o próprio (`_arte/<nome>-fundo.<ext>`, que já vem em `systemArt`) › o baixado › `_default`. DOS usa o `_default` (o Epic Noir não tem).
+- `LauncherTheme.Systems` = foco nos consoles (wallpaper com altura toda, à direita, sombra à esquerda); `Games` = foco nos jogos (tela de título do jogo em tela cheia, botões Jogar e Favorito).
 
 ## Fluxo de dados
 
@@ -65,6 +82,7 @@ Preferência launcher_palette ─┘                                   │
 | Tecla | Consoles | Jogos |
 |---|---|---|
 | ◀ ▶, L1/R1, arrastar | troca o console | troca o jogo |
+| ▼ / ▲ | ▼ abre o console | ▲ volta aos consoles |
 | A, Enter, toque no selecionado | abre o bloco | joga |
 | B, Esc, voltar | fecha o app | volta aos consoles |
 | Y | jogo surpresa da biblioteca | jogo surpresa do bloco |
@@ -74,16 +92,16 @@ Preferência launcher_palette ─┘                                   │
 
 O Android usa a primeira seta depois de um toque só para sair do modo de toque. Por isso a Activity dá foco à tela (`requestFocusFromTouch`) sempre que a janela ganha foco.
 
-## Como criar um tema novo (B, C...)
+## Como criar um tema novo (C...)
 
 1. Criar `feature/launcher/<nome>/<Nome>Theme.kt` com `object <Nome>Theme : LauncherTheme`, implementando `Systems(state, actions)` e `Games(state, actions)`. Use só `LauncherState` para ler e `LauncherActions` para agir; a lógica já está no ViewModel e nas funções puras.
 2. Reaproveitar `LauncherArt`, `LauncherSystems`, `visibleTiles` e `featuredGame`. As paletas podem ser as mesmas ou próprias do tema.
 3. Adicionar previews.
-4. Hoje a Activity usa `ArtflixTheme` fixo (`private val theme`). Quando houver mais de um tema, entra uma preferência "Tema do launcher" em Configurações > Geral, no mesmo padrão da paleta, e a Activity escolhe o tema por ela.
+4. Acrescentar o tema em `LauncherThemeChoice`, em `themeOf` da `LauncherActivity` e nos arrays `pref_key_launcher_theme_values`/`_display_names` (`keys.xml`), com o nome nas duas línguas.
 
 ## Testes
 
-`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest` e `ArtDownloadTest` (JUnit 4, 60 testes). Rodar:
+`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest`, `ArtDownloadTest`, `WallpapersTest`, `LauncherThemeChoiceTest` e `ps5/Ps5LayoutTest` (JUnit 4, 75 testes). Rodar:
 
 ```
 .\gradlew.bat :lemuroid-app:testFreeDynamicDebugUnitTest

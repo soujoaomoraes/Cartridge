@@ -239,6 +239,9 @@
     <string name="haptic_feedback_mode_names_none">None</string>
     <string name="haptic_feedback_mode_names_press">Press</string>
     <string name="haptic_feedback_mode_names_press_release">Press &amp; release</string>
+    <string name="settings_title_launcher_theme">Launcher theme</string>
+    <string name="launcher_theme_artflix">Artflix</string>
+    <string name="launcher_theme_ps5">PS5 style</string>
     <string name="settings_title_launcher_palette">Launcher palette</string>
     <string name="launcher_palette_claro">Light</string>
     <string name="launcher_palette_escuro">Dark</string>
@@ -274,7 +277,8 @@
     <string name="cartridge_credits"><![CDATA[<br/><br/><b>&#8226;Credits</b><br/>
         Cartridge is a fork of <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, created by Filippo Scognamiglio (Swordfish90), together with LibretroDroid and RadialGamePad. Thank you for building all of this and sharing it as free software.<br/>
         Licensed under GNU GPLv3. Source code: <a href="https://github.com/soujoaomoraes/Cartridge">github.com/soujoaomoraes/Cartridge</a><br/>
-        Console art (optional download): <a href="https://github.com/anthonycaccese/art-book-next-es-de">Art Book Next</a> theme by Anthony Caccese and contributors (tenlevels, Joppa Fallston, theUnBurn), licensed under CC BY-NC-SA 2.0. Downloaded from the author\'s GitHub, never bundled with the app.
+        Console art (optional download): <a href="https://github.com/anthonycaccese/art-book-next-es-de">Art Book Next</a> theme by Anthony Caccese and contributors (tenlevels, Joppa Fallston, theUnBurn), licensed under CC BY-NC-SA 2.0. Downloaded from the author\'s GitHub, never bundled with the app.<br/>
+        Console wallpapers of the PS5 theme (downloaded when the theme is chosen): <a href="https://github.com/anthonycaccese/epic-noir-revisited-es-de">Epic Noir</a> theme by c64-dev &amp; Chicuelo, adapted by Anthony Caccese, licensed under CC BY-NC-SA 2.0. Downloaded from the author\'s GitHub, never bundled with the app.
     ]]></string>
     <!-- Cartridge: launcher -->
     <plurals name="launcher_games_count">
@@ -294,6 +298,11 @@
     <string name="launcher_key_favorite">FAVORITE</string>
     <string name="launcher_key_settings">SETTINGS</string>
     <string name="launcher_key_back">BACK</string>
+    <string name="launcher_ps5_games_hint">%1$s · ▼ to choose</string>
+    <string name="launcher_ps5_game_position">Game %1$d of %2$d</string>
+    <string name="launcher_ps5_play">Play</string>
+    <string name="launcher_ps5_favorite">Favorite</string>
+    <string name="launcher_ps5_favorited">Favorited</string>
     <string name="launcher_empty_title">No games yet</string>
     <string name="launcher_empty_action">Choose games folder</string>
     <string name="launcher_menu_library">Library</string>

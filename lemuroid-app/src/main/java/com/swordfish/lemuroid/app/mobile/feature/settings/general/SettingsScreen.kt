@@ -165,6 +165,16 @@ private fun GeneralSettings() {
         LemuroidSettingsList(
             state =
                 indexPreferenceState(
+                    R.string.pref_key_launcher_theme,
+                    "artflix",
+                    stringListResource(R.array.pref_key_launcher_theme_values),
+                ),
+            title = { Text(text = stringResource(id = R.string.settings_title_launcher_theme)) },
+            items = stringListResource(R.array.pref_key_launcher_theme_display_names),
+        )
+        LemuroidSettingsList(
+            state =
+                indexPreferenceState(
                     R.string.pref_key_launcher_palette,
                     "console",
                     stringListResource(R.array.pref_key_launcher_palette_values),

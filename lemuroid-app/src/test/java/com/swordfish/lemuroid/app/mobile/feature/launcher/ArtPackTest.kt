@@ -80,9 +80,28 @@ class ArtDownloadTest {
         stopped: () -> Boolean = { false },
     ): Pair<Boolean, ByteArray> {
         val out = java.io.ByteArrayOutputStream()
-        val ok = ArtPack.copyImage(java.io.ByteArrayInputStream(bytes), out, max, stopped)
+        val ok = ArtPack.copyImage(java.io.ByteArrayInputStream(bytes), out, max, isStopped = stopped)
         return ok to out.toByteArray()
     }
+
+    private val jpeg =
+        byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0, 0x10, 0x4A, 0x46, 1, 2)
+
+    private fun copyJpeg(bytes: ByteArray): Boolean =
+        ArtPack.copyImage(
+            java.io.ByteArrayInputStream(bytes),
+            java.io.ByteArrayOutputStream(),
+            signatures = listOf(ArtPack.JPEG),
+        ) { false }
+
+    @Test
+    fun acceptsJpegWhenAsked() = assertEquals(true, copyJpeg(jpeg))
+
+    @Test
+    fun jpegModeRejectsPng() = assertEquals(false, copyJpeg(png))
+
+    @Test
+    fun pngModeRejectsJpeg() = assertEquals(false, copy(jpeg).first)
 
     @Test
     fun copiesPng() {

@@ -171,6 +171,9 @@
     <string name="haptic_feedback_mode_names_none">Nenhuma</string>
     <string name="haptic_feedback_mode_names_press">Pressione</string>
     <string name="haptic_feedback_mode_names_press_release">Pressione &amp; liberar</string>
+    <string name="settings_title_launcher_theme">Tema do launcher</string>
+    <string name="launcher_theme_artflix">Artflix</string>
+    <string name="launcher_theme_ps5">Estilo PS5</string>
     <string name="settings_title_launcher_palette">Paleta do launcher</string>
     <string name="launcher_palette_claro">Claro</string>
     <string name="launcher_palette_escuro">Escuro</string>
@@ -192,7 +195,8 @@
     <string name="cartridge_credits"><![CDATA[<br/><br/><b>&#8226;Créditos</b><br/>
         O Cartridge é um fork do <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, criado por Filippo Scognamiglio (Swordfish90), junto com o LibretroDroid e o RadialGamePad. Obrigado por construir tudo isso e compartilhar como software livre.<br/>
         Licença GNU GPLv3. Código-fonte: <a href="https://github.com/soujoaomoraes/Cartridge">github.com/soujoaomoraes/Cartridge</a><br/>
-        Artes dos consoles (download opcional): tema <a href="https://github.com/anthonycaccese/art-book-next-es-de">Art Book Next</a>, de Anthony Caccese e colaboradores (tenlevels, Joppa Fallston, theUnBurn), licença CC BY-NC-SA 2.0. Baixadas do GitHub do autor, nunca incluídas no app.
+        Artes dos consoles (download opcional): tema <a href="https://github.com/anthonycaccese/art-book-next-es-de">Art Book Next</a>, de Anthony Caccese e colaboradores (tenlevels, Joppa Fallston, theUnBurn), licença CC BY-NC-SA 2.0. Baixadas do GitHub do autor, nunca incluídas no app.<br/>
+        Wallpapers dos consoles do tema PS5 (baixados quando o tema é escolhido): tema <a href="https://github.com/anthonycaccese/epic-noir-revisited-es-de">Epic Noir</a>, de c64-dev &amp; Chicuelo, adaptado por Anthony Caccese, licença CC BY-NC-SA 2.0. Baixados do GitHub do autor, nunca incluídos no app.
     ]]></string>
     <!-- Cartridge: launcher -->
     <plurals name="launcher_games_count">
@@ -212,6 +216,11 @@
     <string name="launcher_key_favorite">FAVORITO</string>
     <string name="launcher_key_settings">AJUSTES</string>
     <string name="launcher_key_back">VOLTAR</string>
+    <string name="launcher_ps5_games_hint">%1$s · ▼ para escolher</string>
+    <string name="launcher_ps5_game_position">Jogo %1$d de %2$d</string>
+    <string name="launcher_ps5_play">Jogar</string>
+    <string name="launcher_ps5_favorite">Favoritar</string>
+    <string name="launcher_ps5_favorited">Favorito</string>
     <string name="launcher_empty_title">Nenhum jogo ainda</string>
     <string name="launcher_empty_action">Escolher pasta de jogos</string>
     <string name="launcher_menu_library">Biblioteca</string>

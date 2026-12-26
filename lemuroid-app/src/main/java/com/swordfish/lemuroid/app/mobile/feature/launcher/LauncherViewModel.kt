@@ -36,6 +36,11 @@ data class LauncherState(
     val loaded: Boolean = false,
     /** Arte estilizada de cada console, por nome do [ArtPack] (arquivo baixado ou da pasta `_arte`). */
     val systemArt: Map<String, ArtRef> = emptyMap(),
+    val theme: LauncherThemeChoice = LauncherThemeChoice.ARTFLIX,
+    /** Se a preferência de tema já foi lida (antes disso a tela não desenha nada, para não piscar o tema errado). */
+    val themeLoaded: Boolean = false,
+    /** Wallpapers baixados do tema PS5, por nome do [ArtPack] (mais o padrão). */
+    val wallpapers: Map<String, ArtRef> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = loaded && blocks.isEmpty()
 
@@ -44,6 +49,9 @@ data class LauncherState(
     val selectedBlock: LauncherBlock? get() = blocks.getOrNull(selected)
 
     fun artOf(block: LauncherBlock?): ArtRef? = block?.let(ArtPack::name)?.let(systemArt::get)
+
+    /** Wallpaper do tema PS5: o próprio da pasta `_arte` (que está em [systemArt]) › o baixado › o padrão. */
+    fun wallpaperOf(block: LauncherBlock?): ArtRef? = Wallpapers.pick(block?.let(ArtPack::name), wallpapers, systemArt)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -100,6 +108,30 @@ class LauncherViewModel(
                     ArtPack.merge(ArtPackFiles.downloaded(appContext, style), ArtPackFiles.custom(appContext))
                 }.flowOn(Dispatchers.IO)
                 .collect { art -> ui.update { it.copy(systemArt = art) } }
+        }
+
+        val themeKey = appContext.getString(R.string.pref_key_launcher_theme)
+        val themes: Flow<LauncherThemeChoice> =
+            flow { emitAll(prefs.getFlow().getString(themeKey, LauncherThemeChoice.ARTFLIX.key).asFlow()) }
+                .map(LauncherThemeChoice::parse)
+                .distinctUntilChanged()
+
+        viewModelScope.launch(Dispatchers.IO) {
+            themes.collect { theme ->
+                ui.update { it.copy(theme = theme, themeLoaded = true) }
+                when {
+                    theme != LauncherThemeChoice.PS5 -> WallpaperWork.cancel(appContext)
+                    WallpaperFiles.isIncomplete(appContext) -> WallpaperWork.enqueue(appContext)
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            combine(themes, WallpaperWork.infos(appContext), artReloads) { theme, _, _ -> theme }
+                .mapLatest { theme ->
+                    if (theme == LauncherThemeChoice.PS5) WallpaperFiles.downloaded(appContext) else emptyMap()
+                }.flowOn(Dispatchers.IO)
+                .collect { walls -> ui.update { it.copy(wallpapers = walls) } }
         }
 
         viewModelScope.launch {
