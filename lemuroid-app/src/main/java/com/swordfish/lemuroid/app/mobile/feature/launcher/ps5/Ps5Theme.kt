@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,8 +35,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,6 +54,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +99,8 @@ object Ps5Theme : LauncherTheme {
     private const val ICONS_VISIBLE = 9
     private const val COVER_SCALE = 0.8f
     private const val COVER_GAP = 14
+    private const val COVER_GROW = 1.15f
+    private const val WALLPAPER_ASPECT = 1160f / 1080f
     private const val BAR_HEIGHT = 40
 
     @Composable
@@ -148,31 +157,51 @@ object Ps5Theme : LauncherTheme {
         }
     }
 
-    /** Wallpaper do console: altura toda, encostado à direita; sem wallpaper, degradê da cor do console. */
+    /**
+     * Wallpaper do console: altura toda, encostado à direita, com a borda esquerda sumindo no preto.
+     * Sem wallpaper, degradê da cor do console.
+     */
     @Composable
     private fun Wallpaper(
         art: ArtRef?,
         console: Color,
     ) {
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.radialGradient(listOf(lerp(console, Color.Black, 0.2f), Color.Black)),
-            ),
-        )
-        if (art == null) return
-        AsyncImage(
-            model =
-                ImageRequest
-                    .Builder(LocalContext.current)
-                    .data(art.uri)
-                    .memoryCacheKey(art.cacheKey)
-                    .build(),
-            contentDescription = null,
-            contentScale = ContentScale.FillHeight,
-            alignment = Alignment.CenterEnd,
-            filterQuality = FilterQuality.Low,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (art == null) {
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.radialGradient(listOf(lerp(console, Color.Black, 0.2f), Color.Black)),
+                ),
+            )
+            return
+        }
+        // Formato do Epic Noir (1160×1080) até a imagem carregar; depois, o da própria imagem.
+        var aspect by remember(art.cacheKey) { mutableFloatStateOf(WALLPAPER_ASPECT) }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val width = minOf(maxWidth, maxHeight * aspect)
+            Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(width)) {
+                AsyncImage(
+                    model =
+                        ImageRequest
+                            .Builder(LocalContext.current)
+                            .data(art.uri)
+                            .memoryCacheKey(art.cacheKey)
+                            .build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    filterQuality = FilterQuality.Low,
+                    onSuccess = { result ->
+                        val size = result.painter.intrinsicSize
+                        if (size.width > 0 && size.height > 0) aspect = size.width / size.height
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.horizontalGradient(0f to Color.Black, 0.35f to Color.Transparent),
+                    ),
+                )
+            }
+        }
     }
 
     /** Tela de título do jogo (ou a capa) em tela cheia. */
@@ -272,7 +301,7 @@ object Ps5Theme : LauncherTheme {
     ) {
         val box = if (selected) ICON_BIG else ICON_SMALL
         val shape = RoundedCornerShape(s.dp(if (selected) 18 else 14))
-        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier.width(s.dp(box)), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 Modifier
                     .size(s.dp(box))
@@ -292,6 +321,8 @@ object Ps5Theme : LauncherTheme {
                     fontSize = s.sp(13),
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.wrapContentWidth(unbounded = true),
                 )
             }
         }
@@ -347,48 +378,57 @@ object Ps5Theme : LauncherTheme {
         actions: LauncherActions,
         s: ArtflixScale,
     ) {
-        Column(Modifier.padding(start = s.dp(MARGIN), top = s.dp(168)).widthIn(max = s.dp(480))) {
-            Text(
-                (if (game == null) blockSubtitle(block) else blockTitle(block)).uppercase(),
-                color = Color.White.copy(alpha = 0.68f),
-                fontSize = s.sp(13),
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.6.sp,
-                maxLines = 1,
-            )
-            Spacer(Modifier.height(s.dp(6)))
-            Text(
-                game?.title ?: blockTitle(block),
-                color = Color.White,
-                fontSize = s.sp(40),
-                lineHeight = s.sp(44),
-                fontWeight = FontWeight.Light,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(s.dp(8)))
-            val games = block.games
-            Text(
-                if (game == null) {
-                    stringResource(R.string.launcher_ps5_games_hint, blockCount(block))
-                } else {
-                    stringResource(R.string.launcher_ps5_game_position, games.indexOf(game) + 1, games.size)
-                },
-                color = Color.White.copy(alpha = 0.8f),
-                fontSize = s.sp(14),
-            )
-            if (game != null) {
-                Spacer(Modifier.height(s.dp(18)))
-                Row(horizontalArrangement = Arrangement.spacedBy(s.dp(10))) {
-                    Pill(stringResource(R.string.launcher_ps5_play), null, true, s) { actions.onPlay(game) }
-                    Pill(
-                        stringResource(
-                            if (game.isFavorite) R.string.launcher_ps5_favorited else R.string.launcher_ps5_favorite,
-                        ),
-                        if (game.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
-                        false,
-                        s,
-                    ) { actions.onFavorite(game) }
+        // Ancorada logo acima das capas: um título de duas linhas cresce para cima, nunca por cima das capas.
+        val bottom = BAR_HEIGHT + 12 + LauncherCovers.MAX_HEIGHT * COVER_SCALE * COVER_GROW + 16
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = s.dp(MARGIN), bottom = s.dp(bottom))
+                    .widthIn(max = s.dp(480)),
+            ) {
+                Text(
+                    (if (game == null) blockSubtitle(block) else blockTitle(block)).uppercase(),
+                    color = Color.White.copy(alpha = 0.68f),
+                    fontSize = s.sp(13),
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.6.sp,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(s.dp(6)))
+                Text(
+                    game?.title ?: blockTitle(block),
+                    color = Color.White,
+                    fontSize = s.sp(34),
+                    lineHeight = s.sp(38),
+                    fontWeight = FontWeight.Light,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(s.dp(8)))
+                val games = block.games
+                Text(
+                    if (game == null) {
+                        stringResource(R.string.launcher_ps5_games_hint, blockCount(block))
+                    } else {
+                        stringResource(R.string.launcher_ps5_game_position, games.indexOf(game) + 1, games.size)
+                    },
+                    color = Color.White.copy(alpha = 0.8f),
+                    fontSize = s.sp(14),
+                )
+                if (game != null) {
+                    Spacer(Modifier.height(s.dp(14)))
+                    Row(horizontalArrangement = Arrangement.spacedBy(s.dp(10))) {
+                        Pill(stringResource(R.string.launcher_ps5_play), null, true, s) { actions.onPlay(game) }
+                        Pill(
+                            stringResource(
+                                if (game.isFavorite) R.string.launcher_ps5_favorited else R.string.launcher_ps5_favorite,
+                            ),
+                            if (game.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                            false,
+                            s,
+                        ) { actions.onFavorite(game) }
+                    }
                 }
             }
         }
@@ -435,6 +475,7 @@ object Ps5Theme : LauncherTheme {
         val height = h * COVER_SCALE
         val selected = if (focusOnGames) state.selectedGame else 0
         val stepPx = with(LocalDensity.current) { s.dp(width + COVER_GAP).toPx() }
+        val growPx = with(LocalDensity.current) { s.dp(width * (COVER_GROW - 1f)).toPx() }
         Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier
@@ -447,35 +488,37 @@ object Ps5Theme : LauncherTheme {
                         if (focusOnGames) actions.onSelectGame(wrap(state.selectedGame + delta, games.size))
                     },
             ) {
-                visibleTiles(selected, games.size, before = if (focusOnGames) 1 else 0, after = 7)
-                    .forEachIndexed { slot, index ->
-                        key(games[index].id) {
-                            val isSelected = focusOnGames && index == state.selectedGame
-                            val x = animatedSlotX(slot * stepPx, stepPx)
-                            Cover(
-                                game = games[index],
-                                fallback = console,
-                                selected = isSelected,
-                                width = width,
-                                height = height,
-                                s = s,
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.BottomStart)
-                                        .zIndex(if (isSelected) 1f else 0f)
-                                        .offset { IntOffset(x.roundToInt(), 0) },
-                            ) {
-                                when {
-                                    isSelected -> actions.onPlay(games[index])
-                                    focusOnGames -> actions.onSelectGame(index)
-                                    else -> {
-                                        actions.onOpen()
-                                        actions.onSelectGame(index)
-                                    }
+                val tiles = visibleTiles(selected, games.size, before = if (focusOnGames) 1 else 0, after = 7)
+                val selectedSlot = if (focusOnGames) tiles.indexOf(state.selectedGame) else -1
+                tiles.forEachIndexed { slot, index ->
+                    key(games[index].id) {
+                        val isSelected = focusOnGames && index == state.selectedGame
+                        val shift = if (selectedSlot in 0 until slot) growPx else 0f
+                        val x = animatedSlotX(slot * stepPx + shift, stepPx)
+                        Cover(
+                            game = games[index],
+                            fallback = console,
+                            selected = isSelected,
+                            width = width,
+                            height = height,
+                            s = s,
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomStart)
+                                    .zIndex(if (isSelected) 1f else 0f)
+                                    .offset { IntOffset(x.roundToInt(), 0) },
+                        ) {
+                            when {
+                                isSelected -> actions.onPlay(games[index])
+                                focusOnGames -> actions.onSelectGame(index)
+                                else -> {
+                                    actions.onOpen()
+                                    actions.onSelectGame(index)
                                 }
                             }
                         }
                     }
+                }
             }
         }
     }
@@ -491,7 +534,7 @@ object Ps5Theme : LauncherTheme {
         modifier: Modifier,
         onClick: () -> Unit,
     ) {
-        val grow = if (selected) 1.15f else 1f
+        val grow = if (selected) COVER_GROW else 1f
         val shape = RoundedCornerShape(s.dp(7))
         val cover = LauncherArt.cover(game.coverFrontUrl)
         Box(
@@ -581,8 +624,18 @@ object Ps5Theme : LauncherTheme {
         onClick: () -> Unit,
     ) {
         Row(Modifier.clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(s.dp(18)).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                Text(badge, color = Color(0xFF111111), fontSize = s.sp(10), fontWeight = FontWeight.Black)
+            Box(Modifier.size(s.dp(20)).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                Text(
+                    badge,
+                    color = Color(0xFF111111),
+                    fontWeight = FontWeight.Black,
+                    style =
+                        TextStyle(
+                            fontSize = s.sp(12),
+                            lineHeight = s.sp(12),
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        ),
+                )
             }
             Spacer(Modifier.width(s.dp(5)))
             Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = s.sp(12), fontWeight = FontWeight.SemiBold)
