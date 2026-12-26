@@ -24,8 +24,9 @@ class ChosenWallpapersTest {
     fun savingAgainReplacesAndChangesTheVersion() {
         val dir = tmp.root
         ChosenWallpapers.save(dir, "snes", "um".byteInputStream())
-        val first = ChosenWallpapers.load(dir).getValue("snes")
+        // Envelhece o primeiro antes de ler: duas gravações no mesmo milissegundo teriam a mesma data.
         File(dir, "snes.jpg").setLastModified(1_000)
+        val first = ChosenWallpapers.load(dir).getValue("snes")
         ChosenWallpapers.save(dir, "snes", "dois".byteInputStream())
         val second = ChosenWallpapers.load(dir).getValue("snes")
         assertEquals("dois", File(java.net.URI(second.uri)).readText())

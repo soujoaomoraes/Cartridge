@@ -34,7 +34,10 @@ abstract class DownloadCartridgeCores : DefaultTask() {
         val out = output.get().asFile
         out.deleteRecursively()
         val cacheDir = cache.get().asFile.apply { mkdirs() }
-        list.get().asFile.readLines()
+        list
+            .get()
+            .asFile
+            .readLines()
             .map { it.trim() }
             .filter { it.isNotEmpty() && !it.startsWith("#") }
             .forEach { line ->
@@ -67,17 +70,19 @@ abstract class DownloadCartridgeCores : DefaultTask() {
     }
 
     private fun fetch(url: String): ByteArray {
-        val connection = URI(url).toURL().openConnection().apply {
-            connectTimeout = 30_000
-            readTimeout = 120_000
-        }
+        val connection =
+            URI(url).toURL().openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 120_000
+            }
         val raw = connection.getInputStream().use { it.readBytes() }
         if (!url.endsWith(".zip")) return raw
         ZipInputStream(raw.inputStream()).use { zip ->
-            val libs = generateSequence { zip.nextEntry }
-                .filter { !it.isDirectory && it.name.endsWith(".so") }
-                .map { zip.readBytes() }
-                .toList()
+            val libs =
+                generateSequence { zip.nextEntry }
+                    .filter { !it.isDirectory && it.name.endsWith(".so") }
+                    .map { zip.readBytes() }
+                    .toList()
             check(libs.size == 1) { "$url deveria ter um único .so; tem ${libs.size}" }
             return libs.single()
         }
