@@ -1,0 +1,39 @@
+# Spec 0006: Tema C (estilo PS3)
+
+**Status:** pronta. **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
+
+## O que é
+Terceiro visual do launcher, escolhido em Configurações › Tema do launcher: a "cruz" do XMB do PS3. Os consoles ficam numa linha no alto e os jogos descem numa coluna logo abaixo do console escolhido, sobre o fundo azul com a onda animada. É o tema C combinado com o João desde o início ("PS3 com consoles na vertical"), no mockup `carrossel-v2.html` aprovado em 2026-12-25.
+
+## Casos de uso
+- Como João, quero uma lista de jogos em coluna, rápida de percorrer com ▲ ▼, como no PS3.
+- Como João, quero trocar de console com ◀ ▶ mesmo de dentro da lista.
+- Funciona deitado (TV) e em pé (celular).
+
+## Fora do escopo
+- Cor do fundo por mês ou por console (o PS3 mudava a cor; aqui fica o azul clássico do mockup).
+- Ícones de categoria do PS3 (Fotos, Música etc.) e sons.
+- Paletas e "Artes dos consoles": o tema usa só o azul e os ícones dos consoles; as duas opções continuam nas Configurações, mas não mudam o PS3.
+
+## Como vai funcionar
+Decisões minhas (o João liberou as decisões e pediu para não pedir confirmação, 2026-12-26), seguindo o mockup aprovado:
+- `ps3/Ps3Theme.kt`: fundo `#0A2A6B → #1A4AA8 → #0B1D4D`; duas ondas senoidais animadas (9 s por volta) num `Canvas`, desenhadas a cada quadro sem recompor a tela.
+- **Consoles:** linha no alto (84 unidades), o escolhido parado numa âncora (200 deitado, 60 em pé), passo de 120; ícone 64 com brilho branco suave quando o foco está nos consoles, 46 nos outros; nome embaixo do escolhido.
+- **Jogos:** coluna sob o ícone do console (a partir de 190 unidades), tela de título 4:3 (altura 54, a escolhida 78) e nome; a escolhida mostra "Jogo N de M" e "★ Favorito". Cabem quantos a altura permitir; a lista rola mantendo a escolhida à vista (mesmas contas do PS5, `Ps5Layout`, no eixo vertical). Com o foco nos consoles a coluna aparece mais apagada.
+- **Setas:** nova função pura `LauncherNavigation.move` (com testes) e `LauncherTheme.verticalGames`. Na coluna: ▲ ▼ andam, ▲ no primeiro volta aos consoles, ◀ ▶ trocam de console. Nos outros temas nada muda.
+- **Toque:** tocar no console escolhido abre; em outro, troca. Tocar no jogo escolhido joga; em outro, escolhe. Arrastar na linha troca de console; arrastar na coluna troca de jogo.
+- Relógio, ⚙ e ☰ no canto, barra com as dicas A/B/X/Y como no PS5.
+- Sem custo, sem rede nova, sem arte de terceiros.
+
+## Passos
+- [x] Testes de `LauncherNavigation` (5) e do `parse("ps3")` falhando, depois passando.
+- [x] Opção "Estilo PS3" nas Configurações (chaves e textos em pt-BR e inglês).
+- [x] `Ps3Theme` e previews (deitado e em pé).
+- [x] Teste no emulador: em pé e deitado, ▼ abre, ▲ ▼ andam, ◀ ▶ trocam de console, X favorita.
+- [x] Revisão independente e correções.
+- [x] PR e merge.
+
+## Histórico
+- 2026-12-26: criado depois do merge do modo em pé (PR #4). No emulador, o brilho do console com `Modifier.shadow` saiu como uma mancha escura: trocado por um degradê radial branco.
+- 2026-12-26: a revisão independente achou um problema **importante**: na coluna, um arraste rápido para baixo no primeiro jogo chamava "voltar" duas vezes no mesmo evento, e o segundo fechava o launcher. Reproduzido no emulador (`adb shell input swipe 400 520 400 1400 100` → foi para a tela inicial do Android). Correção: ação nova `LauncherActions.onClose` (só fecha a lista, nunca sai), usada nos toques e arrastes do PS3; o arraste vertical soma os passos e avisa uma vez só, e para no último jogo. Depois: três arrastes iguais e o launcher continua aberto. Também: brilho do console com `requiredSize` (antes saía cortado) e nome de variável repetido.
+- 2026-12-26: menores adiados: ▼ segurado dá a volta na lista (o ▲ para no primeiro); nome de console muito longo passa da borda em pé; a onda cria dois `Path` por quadro; o arraste lateral nos consoles (peça comum aos três temas) ainda pode perder um passo num arraste muito rápido.

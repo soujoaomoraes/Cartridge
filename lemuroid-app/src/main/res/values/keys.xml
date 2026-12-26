@@ -50,10 +50,12 @@
     <string-array translatable="false" name="pref_key_launcher_theme_values">
         <item>artflix</item>
         <item>ps5</item>
+        <item>ps3</item>
     </string-array>
     <string-array translatable="false" name="pref_key_launcher_theme_display_names">
         <item>@string/launcher_theme_artflix</item>
         <item>@string/launcher_theme_ps5</item>
+        <item>@string/launcher_theme_ps3</item>
     </string-array>
     <string-array translatable="false" name="pref_key_launcher_art_values">
         <item>none</item>

@@ -1,0 +1,596 @@
+package com.swordfish.lemuroid.app.mobile.feature.launcher.ps3
+
+import android.text.format.DateFormat
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherTheme
+import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.ArtflixScale
+import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.BlockIcon
+import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.FallbackImage
+import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.animatedSlotX
+import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.blockColor
+import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.swipeSteps
+import com.swordfish.lemuroid.app.mobile.feature.launcher.ps5.Ps5Layout
+import com.swordfish.lemuroid.app.mobile.feature.launcher.wrap
+import com.swordfish.lemuroid.lib.library.db.entity.Game
+import java.util.Date
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Tema C: estilo PS3 (a "cruz" do XMB). Consoles numa linha no alto e os jogos descendo numa coluna
+ * logo abaixo do console escolhido, com a tela de título de cada um, sobre o fundo azul com a onda.
+ * [Systems] é o foco nos consoles; [Games], o foco na coluna de jogos. Medidas do mockup (lado menor
+ * = 540). Spec: docs/specs/0006-tema-c-ps3.md.
+ */
+object Ps3Theme : LauncherTheme {
+    override val verticalGames: Boolean = true
+
+    private const val MARGIN = 38
+    private const val ANCHOR_X = 200
+    private const val PORTRAIT_ANCHOR_X = 60
+    private const val CATEGORY_STEP = 120
+    private const val CATEGORY_TOP = 84
+    private const val CATEGORY_SMALL = 46
+    private const val CATEGORY_BIG = 64
+    private const val LIST_TOP = 190
+
+    /** A coluna começa sob o ícone do console (coluna de 114, miniatura grande de 104). */
+    private const val LIST_INDENT = 5
+    private const val THUMB_SMALL = 54
+    private const val THUMB_BIG = 78
+    private const val THUMB_ASPECT = 4f / 3f
+    private const val ITEM_GAP = 12
+    private const val BAR_HEIGHT = 40
+
+    private val Blue = listOf(Color(0xFF0A2A6B), Color(0xFF1A4AA8), Color(0xFF0B1D4D))
+
+    @Composable
+    override fun Systems(
+        state: LauncherState,
+        actions: LauncherActions,
+    ) {
+        if (state.isEmpty || state.blocks.isEmpty()) {
+            EmptyLibrary(state, actions)
+            return
+        }
+        val block = state.selectedBlock ?: return
+        Screen(state, actions, block, focusOnGames = false)
+    }
+
+    @Composable
+    override fun Games(
+        state: LauncherState,
+        actions: LauncherActions,
+    ) {
+        val block = state.openBlock
+        if (block == null || block.games.isEmpty()) {
+            Systems(state, actions)
+            return
+        }
+        Screen(state, actions, block, focusOnGames = true)
+    }
+
+    @Composable
+    private fun Screen(
+        state: LauncherState,
+        actions: LauncherActions,
+        block: LauncherBlock,
+        focusOnGames: Boolean,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Brush.linearGradient(Blue))) {
+            val s = ArtflixScale.of(maxWidth.value, maxHeight.value)
+            val portrait = ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)
+            Wave(Modifier.padding(top = s.dp(LIST_TOP - 40)).fillMaxWidth().height(s.dp(180)))
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+                val anchor = if (portrait) PORTRAIT_ANCHOR_X else ANCHOR_X
+                Categories(state, actions, focusOnGames, anchor, s.ref(maxWidth.value), s)
+                TopRight(state, actions, s)
+                GameList(state, actions, block, focusOnGames, anchor, s.ref(maxHeight.value), s)
+                Bar(state, block, focusOnGames, actions, s)
+            }
+        }
+    }
+
+    /** As duas ondas do XMB, desenhadas a cada quadro sem recompor a tela. */
+    @Composable
+    private fun Wave(modifier: Modifier) {
+        val transition = rememberInfiniteTransition(label = "wave")
+        val phase by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2 * PI).toFloat(),
+            animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing)),
+            label = "phase",
+        )
+        Canvas(modifier) {
+            fun line(
+                amplitude: Float,
+                frequency: Float,
+                offset: Float,
+                color: Color,
+                width: Float,
+            ) {
+                val path = Path()
+                val mid = size.height / 2
+                var x = 0f
+                while (x <= size.width) {
+                    val y = mid + sin(x / size.width * PI.toFloat() * frequency + phase + offset) * amplitude
+                    if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
+                    x += 12f
+                }
+                drawPath(path, color, style = Stroke(width = width))
+            }
+            line(size.height * 0.22f, 3f, 0f, Color.White.copy(alpha = 0.35f), 2.dp.toPx())
+            line(size.height * 0.16f, 4f, 1.4f, Color(0xFF99CCFF).copy(alpha = 0.35f), 1.5.dp.toPx())
+        }
+    }
+
+    @Composable
+    private fun Categories(
+        state: LauncherState,
+        actions: LauncherActions,
+        focusOnGames: Boolean,
+        anchor: Int,
+        refWidth: Float,
+        s: ArtflixScale,
+    ) {
+        val size = state.blocks.size
+        val density = LocalDensity.current
+        val stepPx = with(density) { s.dp(CATEGORY_STEP).toPx() }
+        // O console escolhido fica parado na âncora; os outros andam. Só desenha os que aparecem.
+        val after = ((refWidth - anchor) / CATEGORY_STEP).toInt() + 1
+        Box(
+            Modifier
+                .padding(top = s.dp(CATEGORY_TOP))
+                .fillMaxWidth()
+                .height(s.dp(CATEGORY_BIG + 30))
+                .swipeSteps(stepPx) { delta ->
+                    if (focusOnGames) actions.onClose()
+                    actions.onSelectSystem(wrap(state.selected + delta, size))
+                },
+        ) {
+            for (index in maxOf(0, state.selected - 2)..minOf(size - 1, state.selected + after)) {
+                key(state.blocks[index].key) {
+                    val selected = index == state.selected
+                    val targetPx = with(density) { s.dp(anchor + (index - state.selected) * CATEGORY_STEP).toPx() }
+                    val x = animatedSlotX(targetPx, stepPx * 3)
+                    Category(
+                        block = state.blocks[index],
+                        selected = selected,
+                        focused = selected && !focusOnGames,
+                        s = s,
+                        modifier = Modifier.offset { IntOffset(x.roundToInt(), 0) },
+                    ) {
+                        when {
+                            selected && !focusOnGames -> actions.onOpen()
+                            selected -> actions.onClose()
+                            else -> {
+                                if (focusOnGames) actions.onClose()
+                                actions.onSelectSystem(index)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Category(
+        block: LauncherBlock,
+        selected: Boolean,
+        focused: Boolean,
+        s: ArtflixScale,
+        modifier: Modifier,
+        onClick: () -> Unit,
+    ) {
+        val icon = if (selected) CATEGORY_BIG else CATEGORY_SMALL
+        Column(
+            modifier.width(s.dp(CATEGORY_STEP - 6)).clickable(onClick = onClick),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.height(s.dp(CATEGORY_BIG)), contentAlignment = Alignment.Center) {
+                if (focused) {
+                    // Brilho branco suave atrás do console com o foco.
+                    Box(
+                        Modifier.requiredSize(s.dp(CATEGORY_BIG + 36)).background(
+                            Brush.radialGradient(listOf(Color.White.copy(alpha = 0.3f), Color.Transparent)),
+                        ),
+                    )
+                }
+                BlockIcon(block, Modifier.size(s.dp(icon)).alpha(if (selected) 1f else 0.7f), Color.White)
+            }
+            if (selected) {
+                Spacer(Modifier.height(s.dp(6)))
+                Text(
+                    blockTitle(block),
+                    color = Color.White,
+                    fontSize = s.sp(13),
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.wrapContentWidth(unbounded = true),
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun GameList(
+        state: LauncherState,
+        actions: LauncherActions,
+        block: LauncherBlock,
+        focusOnGames: Boolean,
+        anchor: Int,
+        refHeight: Float,
+        s: ArtflixScale,
+    ) {
+        val games = block.games
+        if (games.isEmpty()) return
+        val selected = if (focusOnGames) state.selectedGame else -1
+        // Quantos jogos cabem entre a linha dos consoles e a barra de baixo.
+        val available = refHeight - LIST_TOP - BAR_HEIGHT - 12 - (THUMB_BIG - THUMB_SMALL)
+        val visible = Ps5Layout.fitting(available, THUMB_SMALL.toFloat(), ITEM_GAP.toFloat())
+        val first = Ps5Layout.firstIcon(maxOf(selected, 0), games.size, visible)
+        val last = minOf(games.size, first + visible) - 1
+        val density = LocalDensity.current
+        val stepPx = with(density) { s.dp(THUMB_SMALL + ITEM_GAP).toPx() }
+        Box(
+            Modifier
+                .padding(start = s.dp(anchor + LIST_INDENT), top = s.dp(LIST_TOP), end = s.dp(MARGIN))
+                .fillMaxWidth()
+                .height(s.dp(available + THUMB_BIG - THUMB_SMALL))
+                .verticalSwipeSteps(stepPx) { delta ->
+                    val target = state.selectedGame + delta
+                    when {
+                        !focusOnGames -> if (delta > 0) actions.onOpen()
+                        // Puxar para baixo no primeiro jogo fecha a lista (nunca sai do launcher).
+                        target < 0 -> actions.onClose()
+                        else -> actions.onSelectGame(minOf(target, games.size - 1))
+                    }
+                },
+        ) {
+            for (index in first..last) {
+                key(games[index].id) {
+                    val isSelected = index == selected
+                    // A seleção usa a posição de "item grande" do mesmo cálculo dos ícones do PS5.
+                    val y =
+                        Ps5Layout.iconX(
+                            index,
+                            first,
+                            // Sem jogo escolhido (foco nos consoles), nenhum item cresce.
+                            if (selected >= 0) selected else games.size,
+                            THUMB_SMALL.toFloat(),
+                            THUMB_BIG.toFloat(),
+                            ITEM_GAP.toFloat(),
+                        )
+                    val yPx = animatedSlotX(with(density) { s.dp(y).toPx() }, stepPx)
+                    Item(
+                        game = games[index],
+                        position = index,
+                        total = games.size,
+                        console = blockColor(block),
+                        selected = isSelected,
+                        dimmed = !focusOnGames,
+                        s = s,
+                        modifier = Modifier.offset { IntOffset(0, yPx.roundToInt()) },
+                    ) {
+                        when {
+                            isSelected -> actions.onPlay(games[index])
+                            focusOnGames -> actions.onSelectGame(index)
+                            else -> {
+                                actions.onOpen()
+                                actions.onSelectGame(index)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Item(
+        game: Game,
+        position: Int,
+        total: Int,
+        console: Color,
+        selected: Boolean,
+        dimmed: Boolean,
+        s: ArtflixScale,
+        modifier: Modifier,
+        onClick: () -> Unit,
+    ) {
+        val height = if (selected) THUMB_BIG else THUMB_SMALL
+        val shape = RoundedCornerShape(s.dp(3))
+        Row(
+            modifier
+                .alpha(
+                    if (selected) {
+                        1f
+                    } else if (dimmed) {
+                        0.5f
+                    } else {
+                        0.65f
+                    },
+                ).clickable(onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .size(s.dp(height * THUMB_ASPECT), s.dp(height))
+                    .then(if (selected) Modifier.shadow(s.dp(12), shape, ambientColor = Color.White) else Modifier)
+                    .clip(shape)
+                    .background(console),
+            ) {
+                FallbackImage(LauncherArt.bigArt(game.coverFrontUrl), Modifier.fillMaxSize())
+            }
+            Spacer(Modifier.width(s.dp(16)))
+            Column {
+                Text(
+                    game.title,
+                    color = Color.White,
+                    fontSize = s.sp(if (selected) 19 else 15),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (selected) {
+                    Spacer(Modifier.height(s.dp(4)))
+                    val positionText = stringResource(R.string.launcher_ps5_game_position, position + 1, total)
+                    val favorite =
+                        if (game.isFavorite) {
+                            " · ★ " +
+                                stringResource(
+                                    R.string.launcher_ps5_favorited,
+                                )
+                        } else {
+                            ""
+                        }
+                    Text(positionText + favorite, color = Color.White.copy(alpha = 0.7f), fontSize = s.sp(12))
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun TopRight(
+        state: LauncherState,
+        actions: LauncherActions,
+        s: ArtflixScale,
+    ) {
+        val context = LocalContext.current
+        val time = remember(state.tick) { DateFormat.getTimeFormat(context).format(Date()) }
+        Box(Modifier.fillMaxWidth().padding(top = s.dp(22), end = s.dp(26))) {
+            Row(
+                Modifier.align(Alignment.TopEnd),
+                horizontalArrangement = Arrangement.spacedBy(s.dp(14)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(time, color = Color.White.copy(alpha = 0.85f), fontSize = s.sp(14))
+                RoundButton(Icons.Filled.Settings, s, actions.onSettings)
+                Box {
+                    RoundButton(Icons.Filled.Menu, s, actions.onMenu)
+                    actions.menuContent()
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun RoundButton(
+        icon: ImageVector,
+        s: ArtflixScale,
+        onClick: () -> Unit,
+    ) {
+        Box(
+            Modifier
+                .size(s.dp(34))
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.13f))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(s.dp(18)))
+        }
+    }
+
+    @Composable
+    private fun Bar(
+        state: LauncherState,
+        block: LauncherBlock,
+        focusOnGames: Boolean,
+        actions: LauncherActions,
+        s: ArtflixScale,
+    ) {
+        val game = if (focusOnGames) block.games.getOrNull(state.selectedGame) else null
+        val hints =
+            if (game == null) {
+                listOf(
+                    Triple("A", stringResource(R.string.launcher_key_open), actions.onOpen),
+                    Triple("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
+                )
+            } else {
+                listOf(
+                    Triple("A", stringResource(R.string.launcher_key_play)) { actions.onPlay(game) },
+                    Triple("B", stringResource(R.string.launcher_key_back), actions.onBack),
+                    Triple("X", stringResource(R.string.launcher_key_favorite)) { actions.onFavorite(game) },
+                    Triple("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
+                )
+            }
+        Box(Modifier.fillMaxSize()) {
+            Row(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .height(s.dp(BAR_HEIGHT))
+                    .padding(horizontal = s.dp(26)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    if (game == null) blockCount(block).uppercase() else "",
+                    color = Color.White.copy(alpha = 0.8f),
+                    fontSize = s.sp(12),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(s.dp(16))) {
+                    hints.forEach { (badge, label, onClick) -> Hint(badge, label, s, onClick) }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Hint(
+        badge: String,
+        label: String,
+        s: ArtflixScale,
+        onClick: () -> Unit,
+    ) {
+        Row(Modifier.clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(s.dp(20)).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                Text(
+                    badge,
+                    color = Blue[0],
+                    fontWeight = FontWeight.Black,
+                    style =
+                        TextStyle(
+                            fontSize = s.sp(12),
+                            lineHeight = s.sp(12),
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        ),
+                )
+            }
+            Spacer(Modifier.width(s.dp(5)))
+            Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = s.sp(12), fontWeight = FontWeight.SemiBold)
+        }
+    }
+
+    @Composable
+    private fun EmptyLibrary(
+        state: LauncherState,
+        actions: LauncherActions,
+    ) {
+        Column(
+            Modifier.fillMaxSize().background(Brush.linearGradient(Blue)),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (!state.loaded) return@Column
+            Text(stringResource(R.string.launcher_empty_title), color = Color.White, fontSize = 26.sp)
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = actions.onPickFolder,
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Blue[0]),
+            ) {
+                Text(stringResource(R.string.launcher_empty_action), fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+
+    @Composable
+    private fun blockTitle(block: LauncherBlock): String =
+        when (block) {
+            is LauncherBlock.Favorites -> stringResource(R.string.launcher_favorites)
+            is LauncherBlock.System -> block.title
+        }
+
+    @Composable
+    private fun blockCount(block: LauncherBlock): String {
+        val n = block.games.size
+        return when (block) {
+            is LauncherBlock.Favorites -> pluralStringResource(R.plurals.launcher_favorites_count, n, n)
+            is LauncherBlock.System -> pluralStringResource(R.plurals.launcher_games_count, n, n)
+        }
+    }
+}
+
+/** Arrastar para cima ou para baixo na coluna move a seleção um passo por vez. */
+@Composable
+private fun Modifier.verticalSwipeSteps(
+    step: Float,
+    onStep: (Int) -> Unit,
+): Modifier {
+    val currentOnStep by rememberUpdatedState(onStep)
+    return pointerInput(step) {
+        var acc = 0f
+        detectVerticalDragGestures(onDragEnd = { acc = 0f }) { _, dy ->
+            acc += dy
+            // Soma os passos e avisa uma vez só: duas chamadas no mesmo evento usariam o estado velho.
+            var steps = 0
+            while (abs(acc) > step / 2) {
+                steps += if (acc < 0) 1 else -1
+                acc += if (acc < 0) step else -step
+            }
+            if (steps != 0) currentOnStep(steps)
+        }
+    }
+}
