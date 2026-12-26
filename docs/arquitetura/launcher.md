@@ -96,7 +96,7 @@ O Android usa a primeira seta depois de um toque só para sair do modo de toque.
 
 ## Tema C (estilo PS3)
 
-Decisões e histórico: [spec 0006](../specs/0006-tema-c-ps3.md). `ps3/Ps3Theme.kt`: fundo em degradê da Paleta do app (`ps3Colors`; em "Cor do console", a cor do console escurecida, com transição suave ao trocar de console) com duas ondas animadas (desenhadas num `Canvas`, sem recompor a tela); consoles numa linha no alto com o escolhido parado numa âncora (200 unidades deitado, 60 em pé); jogos numa coluna logo abaixo, com a tela de título (4:3) de cada um. O jogo escolhido cresce e mostra "Jogo N de M" e "★ Favorito". Sem rede e sem arte nova. A janela de jogos visíveis reaproveita `Ps5Layout` (`fitting`, `firstIcon`, `iconX`, agora no eixo vertical).
+Decisões e histórico: [spec 0006](../specs/0006-tema-c-ps3.md). `ps3/Ps3Theme.kt`: fundo com o wallpaper do console (o mesmo do PS5; `LauncherThemeChoice.usesWallpapers`), recorte central, coberto por um véu nas cores da Paleta (`ps3Colors`, opacidade mínima `veilAlpha` para o texto ler); sem wallpaper, degradê da paleta com duas ondas animadas (desenhadas num `Canvas`, sem recompor a tela); consoles numa linha no alto com o escolhido parado numa âncora (200 unidades deitado, 60 em pé); jogos numa coluna logo abaixo, com a tela de título (4:3) de cada um. O jogo escolhido cresce e mostra "Jogo N de M" e "★ Favorito". Sem rede e sem arte nova. A janela de jogos visíveis reaproveita `Ps5Layout` (`fitting`, `firstIcon`, `iconX`, agora no eixo vertical).
 
 - `LauncherTheme.verticalGames` = `true` só no PS3. As setas passam por `LauncherNavigation.move(nav, inGames, verticalGames, selectedGame)`, que devolve um `LauncherMove` (`System`, `Game`, `Open`, `Close`, `CloseAndSystem`, `None`); a `LauncherActivity` só executa. Na coluna: ▲ ▼ andam nos jogos, ▲ no primeiro volta aos consoles, ◀ ▶ saem da coluna e trocam de console.
 
@@ -117,7 +117,7 @@ Decisões e histórico: [spec 0005](../specs/0005-modo-em-pe.md). A Activity nã
 
 ## Testes
 
-`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest`, `ArtDownloadTest`, `WallpapersTest`, `LauncherThemeChoiceTest`, `ps5/Ps5LayoutTest` e `artflix/ArtflixScaleTest` e `LauncherNavigationTest` e `ps3/Ps3ColorsTest` (JUnit 4, 90 testes). Rodar:
+`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest`, `ArtDownloadTest`, `WallpapersTest`, `LauncherThemeChoiceTest`, `ps5/Ps5LayoutTest` e `artflix/ArtflixScaleTest` e `LauncherNavigationTest` e `ps3/Ps3ColorsTest` (JUnit 4, 92 testes). Rodar:
 
 ```
 .\gradlew.bat :lemuroid-app:testFreeDynamicDebugUnitTest

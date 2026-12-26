@@ -9,6 +9,9 @@ enum class LauncherThemeChoice(
     PS3("ps3"),
     ;
 
+    /** Temas que mostram o wallpaper do console (baixado do Epic Noir ou o próprio da pasta `_arte`). */
+    val usesWallpapers: Boolean get() = this == PS5 || this == PS3
+
     companion object {
         fun parse(key: String?): LauncherThemeChoice = entries.firstOrNull { it.key == key } ?: ARTFLIX
     }

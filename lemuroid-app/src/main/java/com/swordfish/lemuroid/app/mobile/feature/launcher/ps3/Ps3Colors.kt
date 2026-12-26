@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherPalette
@@ -24,7 +25,33 @@ internal data class Ps3Colors(
 ) {
     /** Letra dentro do círculo do atalho e do botão da biblioteca vazia. */
     val badgeText: Color get() = gradient.first()
+
+    /**
+     * Opacidade mínima do véu sobre o wallpaper para o texto ter contraste 4,5:1 no pior caso: wallpaper
+     * preto sob texto escuro (Claro, Retrô) ou cinza médio sob texto claro (os do Epic Noir são escuros).
+     */
+    val veilAlpha: Float get() {
+        val worst = if (ink.luminance() < 0.5f) Color.Black else Color(WORST_WALLPAPER_UNDER_LIGHT_TEXT)
+        var alpha = MIN_VEIL
+        while (alpha < 1f && contrast(ink, badgeText.copy(alpha = alpha).compositeOver(worst)) < VEIL_CONTRAST) {
+            alpha += 0.05f
+        }
+        return minOf(alpha, 1f)
+    }
 }
+
+private fun contrast(
+    a: Color,
+    b: Color,
+): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+}
+
+private const val MIN_VEIL = 0.55f
+private const val VEIL_CONTRAST = 4.6f
+private const val WORST_WALLPAPER_UNDER_LIGHT_TEXT = 0xFF808080
 
 internal fun ps3Colors(
     palette: LauncherPalette,

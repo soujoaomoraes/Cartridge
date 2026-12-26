@@ -71,6 +71,13 @@ class LauncherThemeChoiceTest {
     }
 
     @Test
+    fun ps5AndPs3UseWallpapersArtflixDoesNot() {
+        assertEquals(true, LauncherThemeChoice.PS5.usesWallpapers)
+        assertEquals(true, LauncherThemeChoice.PS3.usesWallpapers)
+        assertEquals(false, LauncherThemeChoice.ARTFLIX.usesWallpapers)
+    }
+
+    @Test
     fun unknownIsArtflix() {
         assertEquals(LauncherThemeChoice.ARTFLIX, LauncherThemeChoice.parse(null))
         assertEquals(LauncherThemeChoice.ARTFLIX, LauncherThemeChoice.parse("x"))
