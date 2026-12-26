@@ -1441,6 +1441,8 @@ data class GameSystem(
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.SNES),
                                 ),
+                            // Só há .so destas ABIs em cartridge-cores.
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
                         ),
                     ),
                     uniqueExtensions = listOf("tic"),
@@ -1458,6 +1460,8 @@ data class GameSystem(
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.NES),
                                 ),
+                            // Só há .so destas ABIs em cartridge-cores.
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
                         ),
                     ),
                     uniqueExtensions = listOf("p8", "p8.png"),

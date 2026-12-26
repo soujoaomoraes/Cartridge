@@ -54,14 +54,24 @@ abstract class DownloadCartridgeCores : DefaultTask() {
                         "O núcleo $abi/$name de $url mudou (SHA-256 $actual, esperado $sha). " +
                             "Confira a nova versão e atualize cartridge-cores/cores.txt."
                     }
-                    cached.writeBytes(bytes)
+                    // Grava num temporário e renomeia: um download interrompido não deixa .so truncado no cache.
+                    val partial = File(cacheDir, "$sha.so.part")
+                    partial.writeBytes(bytes)
+                    cached.delete()
+                    check(partial.renameTo(cached)) {
+                        "Não consegui gravar $cached"
+                    }
                 }
                 cached.copyTo(File(out, "$abi/$name"), overwrite = true)
             }
     }
 
     private fun fetch(url: String): ByteArray {
-        val raw = URI(url).toURL().openStream().use { it.readBytes() }
+        val connection = URI(url).toURL().openConnection().apply {
+            connectTimeout = 30_000
+            readTimeout = 120_000
+        }
+        val raw = connection.getInputStream().use { it.readBytes() }
         if (!url.endsWith(".zip")) return raw
         ZipInputStream(raw.inputStream()).use { zip ->
             val libs = generateSequence { zip.nextEntry }

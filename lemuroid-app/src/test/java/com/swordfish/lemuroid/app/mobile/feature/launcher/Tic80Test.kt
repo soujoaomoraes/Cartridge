@@ -34,6 +34,17 @@ class Tic80Test {
     }
 
     @Test
+    fun onlyOnArchitecturesWithACore() =
+        assertEquals(
+            setOf("arm64-v8a", "x86_64"),
+            GameSystem
+                .findById("tic80")
+                .systemCoreConfigs
+                .single()
+                .supportedOnlyArchitectures,
+        )
+
+    @Test
     fun appearsAsItsOwnConsole() = assertEquals(MetaSystemID.TIC80, MetaSystemID.fromSystemID(SystemID.TIC80))
 
     @Test

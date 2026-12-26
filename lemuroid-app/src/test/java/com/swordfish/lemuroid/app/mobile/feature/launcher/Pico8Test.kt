@@ -54,12 +54,24 @@ class Pico8Test {
     }
 
     @Test
+    fun onlyOnArchitecturesWithACore() =
+        assertEquals(
+            setOf("arm64-v8a", "x86_64"),
+            GameSystem
+                .findById("pico8")
+                .systemCoreConfigs
+                .single()
+                .supportedOnlyArchitectures,
+        )
+
+    @Test
     fun appearsAsItsOwnConsole() = assertEquals(MetaSystemID.PICO8, MetaSystemID.fromSystemID(SystemID.PICO8))
 
     @Test
     fun launcherKnowsMakerAndYear() {
         val info = LauncherSystems.info(MetaSystemID.PICO8)!!
-        assertEquals("Lexaloffle", info.manufacturer)
+        // Sem o nome da Lexaloffle no launcher: o núcleo é livre e não tem ligação com ela (spec 0007).
+        assertEquals("Console de fantasia", info.manufacturer)
         assertEquals(2015, info.year)
     }
 
