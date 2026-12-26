@@ -7,17 +7,19 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LauncherStateTest {
-    private fun game(id: Int) =
-        Game(
-            id = id,
-            fileName = "f",
-            fileUri = "u",
-            title = "T$id",
-            systemId = "snes",
-            developer = null,
-            coverFrontUrl = null,
-            lastIndexedAt = 0,
-        )
+    private fun game(
+        id: Int,
+        title: String = "T$id",
+    ) = Game(
+        id = id,
+        fileName = "f",
+        fileUri = "u",
+        title = title,
+        systemId = "snes",
+        developer = null,
+        coverFrontUrl = null,
+        lastIndexedAt = 0,
+    )
 
     private val snes = LauncherBlock.System(MetaSystemID.SNES, "Super Nintendo", listOf(game(1), game(2)))
     private val gba = LauncherBlock.System(MetaSystemID.GBA, "Game Boy Advance", listOf(game(3)))
@@ -53,5 +55,13 @@ class LauncherStateTest {
             )
         assertEquals("SNES", after.selectedBlock?.key)
         assertEquals(LauncherPalette.NOITE, after.palette)
+    }
+
+    @Test
+    fun selectedGameFollowsIdWhenGameInsertedBefore() {
+        val before = LauncherState(blocks = listOf(snes), openBlockKey = "SNES", selectedGame = 1)
+        val grown = snes.copy(games = listOf(game(9, "A"), game(1), game(2)))
+        val after = before.withBlocks(listOf(grown), LauncherPalette.CLARO)
+        assertEquals(2, after.selectedGame)
     }
 }

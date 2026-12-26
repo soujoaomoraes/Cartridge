@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
@@ -67,7 +69,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.launcher.ArtRef
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherPalette
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
@@ -138,6 +142,7 @@ internal fun ArtflixFrame(
     colors: ArtflixColors,
     art: List<String>,
     artFallback: Color,
+    sideArt: ArtRef? = null,
     icon: @Composable (Modifier, Color) -> Unit,
     title: String,
     subtitle: String,
@@ -159,6 +164,7 @@ internal fun ArtflixFrame(
             colors,
             art,
             artFallback,
+            sideArt,
             icon,
             title,
             subtitle,
@@ -178,6 +184,7 @@ private fun ArtflixContent(
     colors: ArtflixColors,
     artUrl: List<String>,
     artFallback: Color,
+    sideArt: ArtRef?,
     icon: @Composable (Modifier, Color) -> Unit,
     title: String,
     subtitle: String,
@@ -200,6 +207,32 @@ private fun ArtflixContent(
             background = colors.background,
             modifier = Modifier.padding(start = maxWidth * 0.34f).fillMaxWidth().height(artHeight),
         )
+
+        if (sideArt != null) {
+            // Arte estilizada do console (Art Book Next ou pasta _arte): faixa alta, encostada à direita.
+            val context = LocalContext.current
+            val request =
+                remember(sideArt) {
+                    ImageRequest
+                        .Builder(context)
+                        .data(sideArt.uri)
+                        .memoryCacheKey(sideArt.cacheKey)
+                        .build()
+                }
+            AsyncImage(
+                model = request,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.TopEnd,
+                filterQuality = FilterQuality.Low,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = s.dp(ArtflixScale.MARGIN))
+                        .height(artHeight)
+                        .aspectRatio(SIDE_ART_ASPECT),
+            )
+        }
 
         Box(
             Modifier
@@ -325,6 +358,9 @@ private fun HintItem(
         Text(hint.label, color = colors.ink, fontSize = s.sp(12), fontWeight = FontWeight.Bold)
     }
 }
+
+/** Formato das artes do Art Book Next (454×1080). */
+private const val SIDE_ART_ASPECT = 454f / 1080f
 
 @Composable
 private fun BigArt(

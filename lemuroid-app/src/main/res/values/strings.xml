@@ -245,6 +245,11 @@
     <string name="launcher_palette_noite">Night</string>
     <string name="launcher_palette_console">Console color</string>
     <string name="launcher_palette_retro">Retro</string>
+    <string name="settings_title_launcher_art">Console art (Art Book Next)</string>
+    <string name="launcher_art_none">None</string>
+    <string name="launcher_art_pixel">Pixel</string>
+    <string name="launcher_art_outline">Outline</string>
+    <string name="launcher_art_noir">Noir</string>
 
     <string name="tilt_configuration_disabled">Disabled</string>
     <string name="tilt_configuration_cross">DPAD</string>
@@ -268,7 +273,8 @@
     <string name="background_open_play">Open Google Play</string>
     <string name="cartridge_credits"><![CDATA[<br/><br/><b>&#8226;Credits</b><br/>
         Cartridge is a fork of <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, created by Filippo Scognamiglio (Swordfish90), together with LibretroDroid and RadialGamePad. Thank you for building all of this and sharing it as free software.<br/>
-        Licensed under GNU GPLv3. Source code: <a href="https://github.com/soujoaomoraes/Cartridge">github.com/soujoaomoraes/Cartridge</a>
+        Licensed under GNU GPLv3. Source code: <a href="https://github.com/soujoaomoraes/Cartridge">github.com/soujoaomoraes/Cartridge</a><br/>
+        Console art (optional download): <a href="https://github.com/anthonycaccese/art-book-next-es-de">Art Book Next</a> theme by Anthony Caccese and contributors (tenlevels, Joppa Fallston, theUnBurn), licensed under CC BY-NC-SA 2.0. Downloaded from the author\'s GitHub, never bundled with the app.
     ]]></string>
     <!-- Cartridge: launcher -->
     <plurals name="launcher_games_count">

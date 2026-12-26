@@ -9,14 +9,19 @@ import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -29,20 +34,27 @@ data class LauncherState(
     val tick: Int = 0,
     val palette: LauncherPalette = LauncherPalette.CONSOLE,
     val loaded: Boolean = false,
+    /** Arte estilizada de cada console, por nome do [ArtPack] (arquivo baixado ou da pasta `_arte`). */
+    val systemArt: Map<String, ArtRef> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = loaded && blocks.isEmpty()
 
     val openBlock: LauncherBlock? get() = openBlockKey?.let { key -> blocks.firstOrNull { it.key == key } }
 
     val selectedBlock: LauncherBlock? get() = blocks.getOrNull(selected)
+
+    fun artOf(block: LauncherBlock?): ArtRef? = block?.let(ArtPack::name)?.let(systemArt::get)
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(
     db: RetrogradeDatabase,
     prefs: SharedPreferencesProvider,
     appContext: Context,
 ) : ViewModel() {
     private val ui = MutableStateFlow(LauncherState())
+    private val favorites = FavoriteToggles()
+    private val artReloads = MutableStateFlow(0)
     val state: StateFlow<LauncherState> = ui
 
     init {
@@ -52,9 +64,42 @@ class LauncherViewModel(
 
         viewModelScope.launch {
             combine(db.gameDao().selectAllFlow(), palettes) { games, palette ->
-                buildBlocks(games) { appContext.getString(it.titleResId) } to LauncherPalette.parse(palette)
+                Triple(
+                    games,
+                    buildBlocks(games) { appContext.getString(it.titleResId) },
+                    LauncherPalette.parse(palette),
+                )
             }.flowOn(Dispatchers.IO)
-                .collect { (blocks, palette) -> ui.update { it.withBlocks(blocks, palette) } }
+                .collect { (games, blocks, palette) ->
+                    favorites.sync(games)
+                    ui.update { it.withBlocks(blocks, palette) }
+                }
+        }
+
+        val artKey = appContext.getString(R.string.pref_key_launcher_art)
+        val styles: Flow<ArtStyle> =
+            flow { emitAll(prefs.getFlow().getString(artKey, ArtStyle.NONE.key).asFlow()) }
+                .map(ArtStyle::parse)
+                .distinctUntilChanged()
+
+        viewModelScope.launch(Dispatchers.IO) {
+            styles.collect { style ->
+                ArtPackWork.cancelOthers(appContext, style)
+                if (style != ArtStyle.NONE && ArtPackFiles.isIncomplete(appContext, style)) {
+                    ArtPackWork.enqueue(appContext, style)
+                } else {
+                    ArtPackFiles.keepOnly(appContext, style)
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            val workChanges = styles.flatMapLatest { ArtPackWork.infos(appContext, it) }
+            combine(styles, workChanges, artReloads) { style, _, _ -> style }
+                .mapLatest { style ->
+                    ArtPack.merge(ArtPackFiles.downloaded(appContext, style), ArtPackFiles.custom(appContext))
+                }.flowOn(Dispatchers.IO)
+                .collect { art -> ui.update { it.copy(systemArt = art) } }
         }
 
         viewModelScope.launch {
@@ -64,6 +109,9 @@ class LauncherViewModel(
             }
         }
     }
+
+    /** Relê as artes (ex.: ao voltar para o app, a pasta `_arte` pode ter mudado). */
+    fun reloadArt() = artReloads.update { it + 1 }
 
     fun moveSystem(delta: Int) =
         ui.update { if (it.blocks.isEmpty()) it else it.copy(selected = wrap(it.selected + delta, it.blocks.size)) }
@@ -96,6 +144,9 @@ class LauncherViewModel(
             }
         }
 
+    /** Valor de favorito a gravar ao apertar X, mesmo que a lista ainda não tenha atualizado. */
+    fun nextFavorite(game: Game): Boolean = favorites.next(game)
+
     fun selectedGame(): Game? = ui.value.let { s -> s.openBlock?.games?.getOrNull(s.selectedGame) }
 
     /** Jogo sorteado do bloco aberto; sem bloco aberto, de toda a biblioteca. */
@@ -119,18 +170,28 @@ class LauncherViewModel(
     }
 }
 
-/** Aplica uma lista nova mantendo a seleção no mesmo bloco e fechando o bloco aberto se ele sumiu. */
+/**
+ * Aplica uma lista nova mantendo a seleção no mesmo bloco e no mesmo jogo,
+ * e fechando o bloco aberto se ele sumiu.
+ */
 internal fun LauncherState.withBlocks(
     blocks: List<LauncherBlock>,
     palette: LauncherPalette,
 ): LauncherState {
     val openKey = openBlockKey?.takeIf { key -> blocks.any { it.key == key } }
-    val openSize = openKey?.let { key -> blocks.first { it.key == key }.games.size } ?: 0
+    val openGames = openKey?.let { key -> blocks.first { it.key == key }.games }.orEmpty()
+    val gameId = openBlock?.games?.getOrNull(selectedGame)?.id
+    val sameGame = openGames.indexOfFirst { it.id == gameId }
     return copy(
         blocks = blocks,
         selected = reselect(selectedBlock?.key, selected, blocks),
         openBlockKey = openKey,
-        selectedGame = if (openSize == 0) 0 else selectedGame.coerceIn(0, openSize - 1),
+        selectedGame =
+            when {
+                openGames.isEmpty() -> 0
+                sameGame >= 0 -> sameGame
+                else -> selectedGame.coerceIn(0, openGames.size - 1)
+            },
         palette = palette,
         loaded = true,
     )
