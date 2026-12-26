@@ -1,0 +1,33 @@
+# CI do Cartridge (GitHub Actions)
+
+Três workflows em `.github/workflows/`, todos grátis (repo público, cota do GitHub Actions).
+
+| Workflow | Quando roda | O que faz |
+|---|---|---|
+| `checkstyle.yml` ("Checkstyle") | push e PR para o `master` | ktlint do `cartridge-cores`, testes de unidade e APK `freeDynamicDebug` |
+| `nucleos.yml` ("Núcleos (Cartridge)") | manual, ou push que mexa no próprio arquivo | compila os núcleos TIC-80 e FAKE-08 (ver `nucleos.md`) |
+| `publish.yml` (herdado do Lemuroid) | tag (menos `nucleos-*`) | APK de release; ainda precisa da chave de assinatura (passo 7 do `CLAUDE.md`) |
+
+## Por que o Checkstyle não roda o ktlint do projeto todo
+
+O Checkstyle veio do Lemuroid e rodava `./gradlew assembleDebug ktlintCheck`. No Cartridge ele falhou desde o primeiro PR (#11), por dois motivos:
+
+1. **ktlint:** o código herdado do Lemuroid não passa no ktlint da versão atual do plugin. Exemplos: `SettingsManager.kt`, `CoreUpdaterImpl.kt` e `FileKt.kt`, que o Cartridge nunca alterou. Reformatar esses arquivos geraria conflitos a cada atualização vinda do Lemuroid.
+2. **`assembleDebug`:** monta todos os flavors, inclusive o `playBundle`, que o Cartridge não usa. Ele quebrava em `packagePlayBundleDebug`.
+
+Por isso, desde 2026-12-26, o CI faz o seguinte:
+- roda o ktlint só no `cartridge-cores`, o único módulo que é todo do Cartridge;
+- compila e testa só o `freeDynamicDebug`, que é a variante do Cartridge.
+
+O código novo dentro dos módulos do Lemuroid continua sendo formatado antes do commit, assim:
+
+```bash
+./gradlew.bat -q --continue :lemuroid-app:ktlintMainSourceSetFormat :lemuroid-app:ktlintTestSourceSetFormat
+# desfaz o que o ktlint mudou em arquivos do Lemuroid (mantém só os do Cartridge):
+git status --short | awk '$1=="M"{print $2}' | grep "^lemuroid-app/src/main/java" \
+  | grep -v "feature/launcher/\|ShaderChooser.kt" | xargs -r git checkout --
+```
+
+## Ações fixadas por SHA
+
+As ações de terceiros ficam fixadas pelo SHA do commit, com a versão num comentário (por exemplo `actions/checkout@11bd719… # v4.2.2`). Assim, uma tag movida não muda o que roda. Para atualizar uma ação, busque o novo SHA com `gh api repos/<dono>/<ação>/git/ref/tags/<versão> --jq .object.sha`.

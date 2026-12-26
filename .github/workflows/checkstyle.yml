@@ -1,10 +1,18 @@
 name: Checkstyle
 
+# Cartridge: compila e testa só o APK que o Cartridge publica (freeDynamic).
+# O ktlint roda só no módulo que é todo do Cartridge (cartridge-cores): o
+# código herdado do Lemuroid não passa no ktlint atual, e reformatá-lo
+# atrapalharia trazer atualizações do Lemuroid. Ver docs/arquitetura/ci.md.
+
 on:
   push:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -12,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       with:
         submodules: recursive
 
@@ -25,5 +33,9 @@ jobs:
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
-    - name: Run ktlint tests
-      run: ./gradlew assembleDebug ktlintCheck
+    - name: ktlint, testes e APK (freeDynamicDebug)
+      run: >-
+        ./gradlew
+        :cartridge-cores:ktlintCheck
+        :lemuroid-app:testFreeDynamicDebugUnitTest
+        :lemuroid-app:assembleFreeDynamicDebug
