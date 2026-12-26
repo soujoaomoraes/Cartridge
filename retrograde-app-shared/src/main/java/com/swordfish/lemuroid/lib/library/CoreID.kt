@@ -130,6 +130,18 @@ enum class CoreID(
         "DosBox Pure",
         "libdosbox_pure_libretro_android.so",
     ),
+
+    // Cartridge: empacotado pelo módulo cartridge-cores (spec 0007).
+    TIC80(
+        "tic80",
+        "TIC-80",
+        "libtic80_libretro_android.so",
+    ),
+    FAKE08(
+        "fake08",
+        "FAKE-08",
+        "libfake08_libretro_android.so",
+    ),
     ;
 
     companion object {

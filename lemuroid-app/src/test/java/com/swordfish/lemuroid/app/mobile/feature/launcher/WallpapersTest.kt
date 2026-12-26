@@ -11,12 +11,13 @@ class WallpapersTest {
     private val c = ArtRef("content://x/snes-fundo.jpg", 1)
 
     @Test
-    fun downloadsEveryNameButDosPlusDefault() {
+    fun downloadsEveryNameButDosAndTic80PlusDefault() {
         val names = Wallpapers.downloads().map { it.first }
         assertEquals(names.distinct(), names)
         assertEquals(true, "snes" in names && "auto-favorites" in names && "_default" in names)
-        assertEquals(false, "dos" in names)
-        assertEquals(ArtPack.allNames().size, names.size)
+        assertEquals(false, "dos" in names || "tic80" in names)
+        // Todos os nomes, menos os dois sem wallpaper no Epic Noir, mais o padrão.
+        assertEquals(ArtPack.allNames().size - 1, names.size)
     }
 
     @Test

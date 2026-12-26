@@ -1,0 +1,89 @@
+# Cartridge (GPLv3): compila os núcleos extras (spec 0007) a partir do código-fonte, em versões fixas.
+# Os .so saem como artefato do workflow; os que vão para o app são publicados numa Release "nucleos-*"
+# (só núcleos, sem APK) e o módulo cartridge-cores confere o SHA-256 de cada arquivo.
+# NDK e commits fixos: a mesma entrada gera os mesmos bytes (conferido em 2026-12-26).
+name: Núcleos (Cartridge)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths:
+      - ".github/workflows/nucleos.yml"
+
+permissions:
+  contents: read
+
+env:
+  FAKE08_COMMIT: 814991a2571ad3970e386cef48f3b148aa1c27b9
+  TIC80_COMMIT: 3f80fb39cdb07e1d4d71ec631edae0b6dc94dd21
+  NDK_VERSION: 30.0.16248370
+
+jobs:
+  fake08:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Baixar o fake-08 (MIT)
+        run: |
+          git clone https://github.com/jtothebell/fake-08.git src
+          git -C src checkout "$FAKE08_COMMIT"
+          git -C src submodule update --init --recursive
+      - name: NDK fixo
+        run: |
+          NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          [ -d "$NDK" ] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          echo "NDK=$NDK" >> "$GITHUB_ENV"
+      - name: Compilar (arm64-v8a e x86_64)
+        run: |
+          "$NDK/ndk-build" -j4 -C src/platform/libretro/jni \
+            APP_ABI="arm64-v8a x86_64" APP_PLATFORM=android-21
+          for abi in arm64-v8a x86_64; do
+            mkdir -p "out/$abi"
+            cp "src/platform/libretro/libs/$abi/libfake08.so" "out/$abi/libfake08_libretro_android.so"
+          done
+          cp src/LICENSE.MD out/fake08-LICENSE.md
+          (cd out && sha256sum */*.so | tee SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: fake08
+          path: out
+          retention-days: 90
+
+  tic80:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - name: Baixar o TIC-80 (MIT)
+        run: |
+          git clone https://github.com/nesbox/TIC-80.git src
+          git -C src checkout "$TIC80_COMMIT"
+          git -C src submodule update --init --recursive
+      - name: NDK fixo
+        run: |
+          NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          [ -d "$NDK" ] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          echo "NDK=$NDK" >> "$GITHUB_ENV"
+      - name: Compilar
+        run: |
+          cmake -S src -B build -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=${{ matrix.abi }} -DANDROID_PLATFORM=android-21 \
+            -DCMAKE_BUILD_TYPE=MinSizeRel -DBUILD_LIBRETRO=ON \
+            -DBUILD_SDL=OFF -DBUILD_SOKOL=OFF -DBUILD_PLAYER=OFF
+          cmake --build build --target tic80_libretro -j4
+          mkdir -p "out/${{ matrix.abi }}"
+          cp "$(find build -name 'tic80_libretro_android.so' | head -1)" "out/${{ matrix.abi }}/libtic80_libretro_android.so"
+          cp src/LICENSE out/tic80-LICENSE.txt
+          # Bibliotecas de vendor/ ficam dentro do .so: os avisos delas vão junto.
+          for f in $(find src/vendor -maxdepth 2 -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' \) | sort); do
+            printf '\n===== %s =====\n\n' "${f#src/}" >> out/tic80-THIRD-PARTY.txt
+            cat "$f" >> out/tic80-THIRD-PARTY.txt
+          done
+          (cd out && sha256sum */*.so | tee SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tic80-${{ matrix.abi }}
+          path: out
+          retention-days: 90

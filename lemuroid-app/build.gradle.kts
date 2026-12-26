@@ -138,6 +138,7 @@ dependencies {
     implementation(deps.libs.androidx.profileInstaller)
 
     "bundleImplementation"(project(":bundled-cores"))
+    implementation(project(":cartridge-cores")) // Cartridge: TIC-80 (spec 0007)
 
     "freeImplementation"(project(":lemuroid-app-ext-free"))
     "playImplementation"(project(":lemuroid-app-ext-play"))

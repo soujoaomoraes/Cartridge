@@ -30,4 +30,8 @@ enum class SystemID(
     WSC("wsc"),
     DOS("dos"),
     NINTENDO_3DS("3ds"),
+
+    // Cartridge (spec 0007)
+    TIC80("tic80"),
+    PICO8("pico8"),
 }

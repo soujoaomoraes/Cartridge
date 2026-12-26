@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "*"
+      # Cartridge: tags de núcleos (Release só com os .so, spec 0007) não geram APK.
+      - "!nucleos-*"
 
 jobs:
 
