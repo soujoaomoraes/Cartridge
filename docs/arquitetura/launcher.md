@@ -25,7 +25,7 @@ Tudo em `lemuroid-app/src/main/java/com/swordfish/lemuroid/app/mobile/feature/la
 | `LauncherSystems.kt` | Fabricante, ano e cor de cada `MetaSystemID`. |
 | `LauncherArt.kt` | Deriva tela de título (`Named_Titles`) e tela de jogo (`Named_Snaps`) da URL da capa do libretro. Capa da pessoa (`file:`/`content:`) fica igual. |
 | `LauncherNavigation.kt` | O que cada seta faz conforme o tema (jogos em fileira ou em coluna) e o foco. |
-| `ps3/Ps3Theme.kt`, `ps3/Ps3Previews.kt` | Tema C (estilo PS3/XMB). |
+| `ps3/Ps3Theme.kt`, `ps3/Ps3Colors.kt`, `ps3/Ps3Previews.kt` | Tema C (estilo PS3/XMB); `Ps3Colors` tira as cores da Paleta do app. |
 | `LauncherCovers.kt` | Formato da capa por console (SNES/N64 largas, GB/GBA/PS1/DS quadradas, PSP alta, resto em pé) para a fileira de jogos. |
 | `FavoriteToggles.kt` | Lembra o favorito pedido até o banco mostrar a mudança (X duas vezes rápido desfaz). |
 | `ArtPack.kt` | Artes do Art Book Next: estilos (`ArtStyle`), nome por console, URLs, cópia segura (só PNG inteiro, até 8 MB). |
@@ -96,7 +96,7 @@ O Android usa a primeira seta depois de um toque só para sair do modo de toque.
 
 ## Tema C (estilo PS3)
 
-Decisões e histórico: [spec 0006](../specs/0006-tema-c-ps3.md). `ps3/Ps3Theme.kt`: fundo azul do XMB com duas ondas animadas (desenhadas num `Canvas`, sem recompor a tela); consoles numa linha no alto com o escolhido parado numa âncora (200 unidades deitado, 60 em pé); jogos numa coluna logo abaixo, com a tela de título (4:3) de cada um. O jogo escolhido cresce e mostra "Jogo N de M" e "★ Favorito". Sem rede e sem arte nova. A janela de jogos visíveis reaproveita `Ps5Layout` (`fitting`, `firstIcon`, `iconX`, agora no eixo vertical).
+Decisões e histórico: [spec 0006](../specs/0006-tema-c-ps3.md). `ps3/Ps3Theme.kt`: fundo em degradê da Paleta do app (`ps3Colors`; em "Cor do console", a cor do console escurecida, com transição suave ao trocar de console) com duas ondas animadas (desenhadas num `Canvas`, sem recompor a tela); consoles numa linha no alto com o escolhido parado numa âncora (200 unidades deitado, 60 em pé); jogos numa coluna logo abaixo, com a tela de título (4:3) de cada um. O jogo escolhido cresce e mostra "Jogo N de M" e "★ Favorito". Sem rede e sem arte nova. A janela de jogos visíveis reaproveita `Ps5Layout` (`fitting`, `firstIcon`, `iconX`, agora no eixo vertical).
 
 - `LauncherTheme.verticalGames` = `true` só no PS3. As setas passam por `LauncherNavigation.move(nav, inGames, verticalGames, selectedGame)`, que devolve um `LauncherMove` (`System`, `Game`, `Open`, `Close`, `CloseAndSystem`, `None`); a `LauncherActivity` só executa. Na coluna: ▲ ▼ andam nos jogos, ▲ no primeiro volta aos consoles, ◀ ▶ saem da coluna e trocam de console.
 
@@ -117,7 +117,7 @@ Decisões e histórico: [spec 0005](../specs/0005-modo-em-pe.md). A Activity nã
 
 ## Testes
 
-`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest`, `ArtDownloadTest`, `WallpapersTest`, `LauncherThemeChoiceTest`, `ps5/Ps5LayoutTest` e `artflix/ArtflixScaleTest` e `LauncherNavigationTest` (JUnit 4, 86 testes). Rodar:
+`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest`, `ArtDownloadTest`, `WallpapersTest`, `LauncherThemeChoiceTest`, `ps5/Ps5LayoutTest` e `artflix/ArtflixScaleTest` e `LauncherNavigationTest` e `ps3/Ps3ColorsTest` (JUnit 4, 90 testes). Rodar:
 
 ```
 .\gradlew.bat :lemuroid-app:testFreeDynamicDebugUnitTest

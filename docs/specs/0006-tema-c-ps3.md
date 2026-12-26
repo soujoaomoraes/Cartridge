@@ -3,7 +3,7 @@
 **Status:** pronta. **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
 
 ## O que é
-Terceiro visual do launcher, escolhido em Configurações › Tema do launcher: a "cruz" do XMB do PS3. Os consoles ficam numa linha no alto e os jogos descem numa coluna logo abaixo do console escolhido, sobre o fundo azul com a onda animada. É o tema C combinado com o João desde o início ("PS3 com consoles na vertical"), no mockup `carrossel-v2.html` aprovado em 2026-12-25.
+Terceiro visual do launcher, escolhido em Configurações › Tema do launcher: a "cruz" do XMB do PS3. Os consoles ficam numa linha no alto e os jogos descem numa coluna logo abaixo do console escolhido, sobre o fundo da Paleta do app com a onda animada. É o tema C combinado com o João desde o início ("PS3 com consoles na vertical"), no mockup `carrossel-v2.html` aprovado em 2026-12-25.
 
 ## Casos de uso
 - Como João, quero uma lista de jogos em coluna, rápida de percorrer com ▲ ▼, como no PS3.
@@ -11,9 +11,9 @@ Terceiro visual do launcher, escolhido em Configurações › Tema do launcher: 
 - Funciona deitado (TV) e em pé (celular).
 
 ## Fora do escopo
-- Cor do fundo por mês ou por console (o PS3 mudava a cor; aqui fica o azul clássico do mockup).
+- Cor do fundo por mês (o PS3 mudava a cor com o mês; aqui a cor vem da Paleta do app).
 - Ícones de categoria do PS3 (Fotos, Música etc.) e sons.
-- Paletas e "Artes dos consoles": o tema usa só o azul e os ícones dos consoles; as duas opções continuam nas Configurações, mas não mudam o PS3.
+- "Artes dos consoles": o tema usa só os ícones dos consoles; a opção continua nas Configurações, mas não muda o PS3.
 
 ## Como vai funcionar
 Decisões minhas (o João liberou as decisões e pediu para não pedir confirmação, 2026-12-26), seguindo o mockup aprovado:
@@ -38,3 +38,5 @@ Decisões minhas (o João liberou as decisões e pediu para não pedir confirma�
 - 2026-12-26: a revisão independente achou um problema **importante**: na coluna, um arraste rápido para baixo no primeiro jogo chamava "voltar" duas vezes no mesmo evento, e o segundo fechava o launcher. Reproduzido no emulador (`adb shell input swipe 400 520 400 1400 100` → foi para a tela inicial do Android). Correção: ação nova `LauncherActions.onClose` (só fecha a lista, nunca sai), usada nos toques e arrastes do PS3; o arraste vertical soma os passos e avisa uma vez só, e para no último jogo. Depois: três arrastes iguais e o launcher continua aberto. Também: brilho do console com `requiredSize` (antes saía cortado) e nome de variável repetido.
 - 2026-12-26: menores adiados: ▼ segurado dá a volta na lista (o ▲ para no primeiro); nome de console muito longo passa da borda em pé; a onda cria dois `Path` por quadro; o arraste lateral nos consoles (peça comum aos três temas) ainda pode perder um passo num arraste muito rápido.
 - 2026-12-26: o João testou: "ficou muito bom e fluido", mas quer o fundo próprio do Cartridge em vez do azul do PS3. Decisão minha: o fundo passa a seguir a Paleta do app (padrão "Cor do console", muda com o console), com a onda por cima. A fazer em seguida.
+- 2026-12-26: feito (branch `cartridge/ps3-paleta`). `ps3/Ps3Colors.kt`: função pura `ps3Colors(paleta, cor do console)` dá o degradê de três paradas, a cor do texto (`ink`) e a cor da segunda onda. Em "Cor do console", a cor do console escurecida (55%, 25%, 70% para o preto) e texto branco; nas outras paletas, fundo e texto da própria paleta (assim Claro e Retrô têm texto escuro) e a onda na cor de destaque. A troca de console ou de paleta anima as cores em 450 ms (`animatedPs3Colors`), e elas chegam às partes da tela por `LocalPs3Colors`. O brilho do console usa a cor do texto (some nas paletas claras se fosse branco); a sombra da capa continua branca. Testado no emulador, em pé, nas 5 paletas.
+- 2026-12-26: revisão independente: um **importante**: em "Cor do console", consoles claros (dourado dos Favoritos, Arcade, PC Engine) deixavam o meio do degradê claro demais para o texto branco (~4:1, abaixo de 3:1 nos textos com transparência). Correção: cada parada escurece até o branco ter contraste 5,5:1, com teste que passa por todas as cores de `LauncherSystems` mais Favoritos, desconhecido e branco puro. 5 testes novos (90 no total). Menor adiado: a troca de cor recompõe a tela inteira a cada quadro por 450 ms (só pesa em aparelho fraco).
