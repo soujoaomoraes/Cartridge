@@ -1,6 +1,6 @@
 # Spec 0003: Artes estilizadas dos consoles (Art Book Next)
 
-**Status:** pronta, aguardando OK do João para PR e merge (branch `cartridge/artes-art-book-next`). **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
+**Status:** pronta, PR #2 aberto, aguardando OK do João para o merge (branch `cartridge/artes-art-book-next`). **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
 
 ## O que é
 O tema A mostra hoje, na tela de consoles, a tela de título de um jogo. O João quer o visual "arte estilizada" dos temas de console portátil (R36S, ES-DE): um desenho próprio para cada console. O tema **Art Book Next**, de Anthony Caccese, tem essas artes, mas a licença é CC BY-NC-SA 2.0, diferente da GPL do app. Por isso as artes **não entram no repositório nem no APK**: o app as baixa do GitHub do autor quando o usuário pede, e mostra os créditos. Desenho combinado com o João em 2026-12-25 (antes da spec 0002) e retomado aqui porque ele deixou a escolha do próximo passo comigo.
@@ -59,7 +59,8 @@ O tema A mostra hoje, na tela de consoles, a tela de título de um jogo. O João
 - [x] Pasta própria `_arte`.
 - [x] Testar no emulador (baixar, trocar estilo, Nenhuma apaga, sem internet não quebra, trocas rápidas, troca de imagem na `_arte`).
 - [x] Revisão independente e correções.
-- [ ] PR e OK do João para o merge.
+- [x] PR #2 aberto (com OK do João, 2026-12-26).
+- [ ] OK do João para o merge.
 
 ## Histórico
 - 2026-12-25: desenho combinado com o João (botão nas Configurações, créditos no app, pasta própria `ROMs/_arte/`).
