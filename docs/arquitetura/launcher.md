@@ -117,7 +117,7 @@ Decisões e histórico: [spec 0005](../specs/0005-modo-em-pe.md). A Activity nã
 
 ## Testes
 
-`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest`, `ArtDownloadTest`, `WallpapersTest`, `LauncherThemeChoiceTest`, `ps5/Ps5LayoutTest` e `artflix/ArtflixScaleTest` e `LauncherNavigationTest` e `ps3/Ps3ColorsTest` (JUnit 4, 89 testes). Rodar:
+`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest`, `ArtDownloadTest`, `WallpapersTest`, `LauncherThemeChoiceTest`, `ps5/Ps5LayoutTest` e `artflix/ArtflixScaleTest` e `LauncherNavigationTest` e `ps3/Ps3ColorsTest` (JUnit 4, 90 testes). Rodar:
 
 ```
 .\gradlew.bat :lemuroid-app:testFreeDynamicDebugUnitTest

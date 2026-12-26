@@ -7,6 +7,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherPalette
 
 /**
@@ -35,9 +36,9 @@ internal fun ps3Colors(
         return Ps3Colors(
             gradient =
                 listOf(
-                    lerp(console, Color.Black, 0.55f),
-                    lerp(console, Color.Black, 0.25f),
-                    lerp(console, Color.Black, 0.7f),
+                    darkened(console, 0.55f),
+                    darkened(console, 0.25f),
+                    darkened(console, 0.7f),
                 ),
             ink = Color.White,
             waveAccent = lerp(console, Color.White, 0.5f),
@@ -50,6 +51,28 @@ internal fun ps3Colors(
         waveAccent = accent,
     )
 }
+
+/**
+ * Escurece a cor do console pelo menos [fraction] e, se ainda faltar, até o texto branco ter
+ * contraste [MIN_WHITE_CONTRAST] (consoles claros, como o dourado dos Favoritos).
+ */
+private fun darkened(
+    console: Color,
+    fraction: Float,
+): Color {
+    var amount = fraction
+    var color = lerp(console, Color.Black, amount)
+    while (whiteContrast(color) < MIN_WHITE_CONTRAST && amount < 1f) {
+        amount = minOf(1f, amount + 0.05f)
+        color = lerp(console, Color.Black, amount)
+    }
+    return color
+}
+
+private fun whiteContrast(background: Color): Float = 1.05f / (background.luminance() + 0.05f)
+
+/** Acima dos 4,5 da WCAG para sobrar contraste nos textos com transparência. */
+private const val MIN_WHITE_CONTRAST = 5.5f
 
 /** Troca de console ou de paleta com transição suave. */
 @Composable

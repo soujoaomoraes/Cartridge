@@ -3,6 +3,8 @@ package com.swordfish.lemuroid.app.mobile.feature.launcher.ps3
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherPalette
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
+import com.swordfish.lemuroid.lib.library.MetaSystemID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -42,6 +44,20 @@ class Ps3ColorsTest {
             val colors = ps3Colors(palette, red)
             val gap = kotlin.math.abs(colors.ink.luminance() - colors.badgeText.luminance())
             assertTrue("${palette.key}: $gap", gap > 0.4f)
+        }
+    }
+
+    @Test
+    fun whiteTextReadsOnEveryConsoleColor() {
+        val consoles =
+            MetaSystemID.entries.mapNotNull { LauncherSystems.info(it)?.color } +
+                listOf(LauncherSystems.FAVORITES_COLOR, LauncherSystems.UNKNOWN_COLOR, 0xFFFFFFFF)
+        consoles.forEach { console ->
+            val colors = ps3Colors(LauncherPalette.CONSOLE, Color(console))
+            colors.gradient.forEach { stop ->
+                val ratio = (colors.ink.luminance() + 0.05f) / (stop.luminance() + 0.05f)
+                assertTrue("${console.toString(16)}: $ratio", ratio >= 4.5f)
+            }
         }
     }
 }

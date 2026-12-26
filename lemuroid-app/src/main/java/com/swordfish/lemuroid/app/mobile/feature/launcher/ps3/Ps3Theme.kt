@@ -266,7 +266,9 @@ object Ps3Theme : LauncherTheme {
                     // Brilho branco suave atrás do console com o foco.
                     Box(
                         Modifier.requiredSize(s.dp(CATEGORY_BIG + 36)).background(
-                            Brush.radialGradient(listOf(Color.White.copy(alpha = 0.3f), Color.Transparent)),
+                            Brush.radialGradient(
+                                listOf(LocalPs3Colors.current.ink.copy(alpha = 0.25f), Color.Transparent),
+                            ),
                         ),
                     )
                 }
