@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.app.mobile.feature.launcher.ps3
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherPalette
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
@@ -57,6 +58,25 @@ class Ps3ColorsTest {
             colors.gradient.forEach { stop ->
                 val ratio = (colors.ink.luminance() + 0.05f) / (stop.luminance() + 0.05f)
                 assertTrue("${console.toString(16)}: $ratio", ratio >= 4.5f)
+            }
+        }
+    }
+
+    @Test
+    fun veilKeepsInkReadableOverTheWorstWallpaper() {
+        val consoles = listOf(red, green, Color(LauncherSystems.FAVORITES_COLOR), Color(LauncherSystems.UNKNOWN_COLOR))
+        LauncherPalette.entries.forEach { palette ->
+            consoles.forEach { console ->
+                val colors = ps3Colors(palette, console)
+                val darkInk = colors.ink.luminance() < 0.5f
+                // Wallpapers do Epic Noir são escuros: pior caso preto para texto escuro, cinza médio para texto claro.
+                val wallpaper = if (darkInk) Color.Black else Color(0xFF808080)
+                val veil = colors.gradient.first().copy(alpha = colors.veilAlpha)
+                val shown = veil.compositeOver(wallpaper)
+                val light = maxOf(colors.ink.luminance(), shown.luminance())
+                val dark = minOf(colors.ink.luminance(), shown.luminance())
+                val ratio = (light + 0.05f) / (dark + 0.05f)
+                assertTrue("${palette.key}: $ratio", ratio >= 4.5f)
             }
         }
     }

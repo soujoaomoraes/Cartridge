@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.app.mobile.feature.launcher.ps3
 
 import android.text.format.DateFormat
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -54,6 +55,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -65,7 +67,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.launcher.ArtRef
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
@@ -89,7 +94,8 @@ import kotlin.math.sin
 
 /**
  * Tema C: estilo PS3 (a "cruz" do XMB). Consoles numa linha no alto e os jogos descendo numa coluna
- * logo abaixo do console escolhido, com a tela de título de cada um, sobre o fundo da Paleta do app com a onda.
+ * logo abaixo do console escolhido, com a tela de título de cada um, sobre o wallpaper do console tingido com a Paleta do app (sem
+ * wallpaper ainda, o degradê da paleta com a onda).
  * [Systems] é o foco nos consoles; [Games], o foco na coluna de jogos. Medidas do mockup (lado menor
  * = 540). Spec: docs/specs/0006-tema-c-ps3.md.
  */
@@ -112,6 +118,11 @@ object Ps3Theme : LauncherTheme {
     private const val THUMB_ASPECT = 4f / 3f
     private const val ITEM_GAP = 12
     private const val BAR_HEIGHT = 40
+    private const val WALLPAPER_FADE_MILLIS = 450
+
+    /** Véu sobre o wallpaper (no mínimo [Ps3Colors.veilAlpha]): mais forte na lista e no rodapé. */
+    private const val VEIL_MIDDLE = 0.72f
+    private const val VEIL_BOTTOM = 0.85f
 
     @Composable
     override fun Systems(
@@ -147,11 +158,16 @@ object Ps3Theme : LauncherTheme {
         focusOnGames: Boolean,
     ) {
         val colors = animatedPs3Colors(ps3Colors(state.palette, blockColor(block)))
+        val wallpaper = state.wallpaperOf(block)
         CompositionLocalProvider(LocalPs3Colors provides colors) {
             BoxWithConstraints(Modifier.fillMaxSize().background(Brush.linearGradient(colors.gradient))) {
                 val s = ArtflixScale.of(maxWidth.value, maxHeight.value)
                 val portrait = ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)
-                Wave(Modifier.padding(top = s.dp(LIST_TOP - 40)).fillMaxWidth().height(s.dp(180)))
+                if (wallpaper != null) {
+                    Backdrop(wallpaper, colors)
+                } else {
+                    Wave(Modifier.padding(top = s.dp(LIST_TOP - 40)).fillMaxWidth().height(s.dp(180)))
+                }
                 BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
                     val anchor = if (portrait) PORTRAIT_ANCHOR_X else ANCHOR_X
                     Categories(state, actions, focusOnGames, anchor, s.ref(maxWidth.value), s)
@@ -161,6 +177,41 @@ object Ps3Theme : LauncherTheme {
                 }
             }
         }
+    }
+
+    /**
+     * Wallpaper do console na tela toda, com troca suave entre consoles, coberto por um véu nas cores
+     * da paleta (escuro em "Cor do console", claro em Claro e Retrô) para o texto continuar legível.
+     */
+    @Composable
+    private fun Backdrop(
+        art: ArtRef,
+        colors: Ps3Colors,
+    ) {
+        Crossfade(targetState = art, animationSpec = tween(WALLPAPER_FADE_MILLIS), label = "ps3Wallpaper") { current ->
+            AsyncImage(
+                model =
+                    ImageRequest
+                        .Builder(LocalContext.current)
+                        .data(current.uri)
+                        .memoryCacheKey(current.cacheKey)
+                        .build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                // Centro, não à direita como no PS5: à direita aparece o título do jogo impresso no
+                // wallpaper, atrás do relógio, e a arte vira um pedaço ampliado (visto no emulador).
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to colors.gradient[0].copy(alpha = colors.veilAlpha),
+                    0.5f to colors.gradient[0].copy(alpha = maxOf(colors.veilAlpha, VEIL_MIDDLE)),
+                    1f to colors.gradient[2].copy(alpha = maxOf(colors.veilAlpha, VEIL_BOTTOM)),
+                ),
+            ),
+        )
     }
 
     /** As duas ondas do XMB, desenhadas a cada quadro sem recompor a tela. */
