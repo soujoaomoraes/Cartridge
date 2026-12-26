@@ -47,6 +47,7 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherCovers
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherTheme
@@ -62,8 +63,6 @@ import kotlin.math.roundToInt
 object ArtflixTheme : LauncherTheme {
     private const val TILE_WIDTH = 190
     private const val TILE_HEIGHT = 132
-    private const val COVER_WIDTH = 112
-    private const val COVER_HEIGHT = 150
 
     @Composable
     override fun Systems(
@@ -167,12 +166,13 @@ object ArtflixTheme : LauncherTheme {
             onSettings = actions.onSettings,
             menuContent = actions.menuContent,
         ) { s, artHeight ->
-            val stepPx = with(LocalDensity.current) { s.dp(COVER_WIDTH + ArtflixScale.TILE_GAP).toPx() }
+            val (coverWidth, coverHeight) = LauncherCovers.size(LauncherCovers.aspect(block))
+            val stepPx = with(LocalDensity.current) { s.dp(coverWidth + ArtflixScale.TILE_GAP).toPx() }
             Box(
                 Modifier
                     .padding(top = artHeight - s.dp(28), start = s.dp(ArtflixScale.MARGIN))
                     .fillMaxWidth()
-                    .height(s.dp(COVER_HEIGHT * 1.08f))
+                    .height(s.dp(LauncherCovers.MAX_HEIGHT * 1.08f))
                     .swipeSteps(stepPx) { delta -> actions.onSelectGame(wrap(state.selectedGame + delta, size)) },
             ) {
                 visibleTiles(state.selectedGame, size, before = 1, after = 5).forEachIndexed { slotIndex, gameIndex ->
@@ -185,8 +185,11 @@ object ArtflixTheme : LauncherTheme {
                             selected = isSelected,
                             accent = colors.accent,
                             s = s,
+                            width = coverWidth,
+                            height = coverHeight,
                             modifier =
                                 Modifier
+                                    .align(Alignment.BottomStart)
                                     .zIndex(if (isSelected) 1f else 0f)
                                     .offset { IntOffset(x.roundToInt(), 0) },
                         ) {
@@ -205,6 +208,8 @@ object ArtflixTheme : LauncherTheme {
         selected: Boolean,
         accent: Color,
         s: ArtflixScale,
+        width: Float,
+        height: Float,
         modifier: Modifier,
         onClick: () -> Unit,
     ) {
@@ -212,7 +217,7 @@ object ArtflixTheme : LauncherTheme {
         val cover = LauncherArt.cover(game.coverFrontUrl)
         Box(
             modifier
-                .size(s.dp(COVER_WIDTH), s.dp(COVER_HEIGHT))
+                .size(s.dp(width), s.dp(height))
                 .scale(if (selected) 1.08f else 1f)
                 .clip(shape)
                 .background(if (cover == null) fallback else Color.Transparent)

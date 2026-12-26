@@ -22,8 +22,6 @@ class SettingsManager(
 
     suspend fun hapticFeedbackMode() = stringPreference(R.string.pref_key_haptic_feedback_mode, "press")
 
-    suspend fun launcherPalette() = stringPreference(R.string.pref_key_launcher_palette, "console")
-
     suspend fun lowLatencyAudio() = booleanPreference(R.string.pref_key_low_latency_audio, false)
 
     suspend fun screenFilter() =

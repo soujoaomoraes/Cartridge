@@ -193,7 +193,7 @@ class LauncherActivity :
 
     private fun play(game: Game) = gameInteractor.onGamePlay(game)
 
-    private fun toggleFavorite(game: Game) = gameInteractor.onFavoriteToggle(game, !game.isFavorite)
+    private fun toggleFavorite(game: Game) = gameInteractor.onFavoriteToggle(game, viewModel.nextFavorite(game))
 
     private fun openLibrary(route: String) {
         startActivity(Intent(this, MainActivity::class.java).putExtra(EXTRA_ROUTE, route))

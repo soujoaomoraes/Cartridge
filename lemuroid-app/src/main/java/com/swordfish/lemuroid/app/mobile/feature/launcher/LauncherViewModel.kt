@@ -43,6 +43,7 @@ class LauncherViewModel(
     appContext: Context,
 ) : ViewModel() {
     private val ui = MutableStateFlow(LauncherState())
+    private val favorites = FavoriteToggles()
     val state: StateFlow<LauncherState> = ui
 
     init {
@@ -52,9 +53,16 @@ class LauncherViewModel(
 
         viewModelScope.launch {
             combine(db.gameDao().selectAllFlow(), palettes) { games, palette ->
-                buildBlocks(games) { appContext.getString(it.titleResId) } to LauncherPalette.parse(palette)
+                Triple(
+                    games,
+                    buildBlocks(games) { appContext.getString(it.titleResId) },
+                    LauncherPalette.parse(palette),
+                )
             }.flowOn(Dispatchers.IO)
-                .collect { (blocks, palette) -> ui.update { it.withBlocks(blocks, palette) } }
+                .collect { (games, blocks, palette) ->
+                    favorites.sync(games)
+                    ui.update { it.withBlocks(blocks, palette) }
+                }
         }
 
         viewModelScope.launch {
@@ -96,6 +104,9 @@ class LauncherViewModel(
             }
         }
 
+    /** Valor de favorito a gravar ao apertar X, mesmo que a lista ainda não tenha atualizado. */
+    fun nextFavorite(game: Game): Boolean = favorites.next(game)
+
     fun selectedGame(): Game? = ui.value.let { s -> s.openBlock?.games?.getOrNull(s.selectedGame) }
 
     /** Jogo sorteado do bloco aberto; sem bloco aberto, de toda a biblioteca. */
@@ -119,18 +130,28 @@ class LauncherViewModel(
     }
 }
 
-/** Aplica uma lista nova mantendo a seleção no mesmo bloco e fechando o bloco aberto se ele sumiu. */
+/**
+ * Aplica uma lista nova mantendo a seleção no mesmo bloco e no mesmo jogo,
+ * e fechando o bloco aberto se ele sumiu.
+ */
 internal fun LauncherState.withBlocks(
     blocks: List<LauncherBlock>,
     palette: LauncherPalette,
 ): LauncherState {
     val openKey = openBlockKey?.takeIf { key -> blocks.any { it.key == key } }
-    val openSize = openKey?.let { key -> blocks.first { it.key == key }.games.size } ?: 0
+    val openGames = openKey?.let { key -> blocks.first { it.key == key }.games }.orEmpty()
+    val gameId = openBlock?.games?.getOrNull(selectedGame)?.id
+    val sameGame = openGames.indexOfFirst { it.id == gameId }
     return copy(
         blocks = blocks,
         selected = reselect(selectedBlock?.key, selected, blocks),
         openBlockKey = openKey,
-        selectedGame = if (openSize == 0) 0 else selectedGame.coerceIn(0, openSize - 1),
+        selectedGame =
+            when {
+                openGames.isEmpty() -> 0
+                sameGame >= 0 -> sameGame
+                else -> selectedGame.coerceIn(0, openGames.size - 1)
+            },
         palette = palette,
         loaded = true,
     )
