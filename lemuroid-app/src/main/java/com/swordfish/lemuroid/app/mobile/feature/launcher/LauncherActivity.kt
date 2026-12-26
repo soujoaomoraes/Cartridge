@@ -28,6 +28,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.ArtflixTheme
+import com.swordfish.lemuroid.app.mobile.feature.launcher.ps5.Ps5Theme
 import com.swordfish.lemuroid.app.mobile.feature.main.MainActivity
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidAlertDialog
@@ -73,7 +74,6 @@ class LauncherActivity :
         LauncherViewModel.Factory(retrogradeDb, sharedPreferences, applicationContext)
     }
 
-    private val theme: LauncherTheme = ArtflixTheme
     private val menuOpen = mutableStateOf(false)
     private val aboutOpen = mutableStateOf(false)
 
@@ -102,11 +102,18 @@ class LauncherActivity :
             LemuroidTheme {
                 val state by viewModel.state.collectAsState()
                 val actions = remember { buildActions() }
+                val theme = themeOf(state.theme)
                 if (state.openBlock != null) theme.Games(state, actions) else theme.Systems(state, actions)
                 AboutDialog()
             }
         }
     }
+
+    private fun themeOf(choice: LauncherThemeChoice): LauncherTheme =
+        when (choice) {
+            LauncherThemeChoice.ARTFLIX -> ArtflixTheme
+            LauncherThemeChoice.PS5 -> Ps5Theme
+        }
 
     override fun onResume() {
         super.onResume()
@@ -217,6 +224,8 @@ class LauncherActivity :
         when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_BUTTON_L1 -> move(-1)
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_R1 -> move(1)
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (!inGames && event.repeatCount == 0) viewModel.openSelected()
+            KeyEvent.KEYCODE_DPAD_UP -> if (inGames && event.repeatCount == 0) viewModel.closeBlock()
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                 if (event.repeatCount > 0) return true
                 when {

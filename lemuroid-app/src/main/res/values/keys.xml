@@ -12,6 +12,7 @@
     <string name="pref_key_haptic_feedback_mode" translatable="false">haptic_feedback_mode</string>
     <string name="pref_key_launcher_palette" translatable="false">launcher_palette</string>
     <string name="pref_key_launcher_art" translatable="false">launcher_art</string>
+    <string name="pref_key_launcher_theme" translatable="false">launcher_theme</string>
     <string name="pref_key_tilt_sensitivity_index" translatable="false">tilt_sensitivity_index</string>
     <string name="pref_key_hd_mode_quality" translatable="false">hd_mode_quality</string>
     <string name="pref_key_autosave" translatable="false">autosave</string>
@@ -45,6 +46,14 @@
         <item>@string/launcher_palette_noite</item>
         <item>@string/launcher_palette_console</item>
         <item>@string/launcher_palette_retro</item>
+    </string-array>
+    <string-array translatable="false" name="pref_key_launcher_theme_values">
+        <item>artflix</item>
+        <item>ps5</item>
+    </string-array>
+    <string-array translatable="false" name="pref_key_launcher_theme_display_names">
+        <item>@string/launcher_theme_artflix</item>
+        <item>@string/launcher_theme_ps5</item>
     </string-array>
     <string-array translatable="false" name="pref_key_launcher_art_values">
         <item>none</item>

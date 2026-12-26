@@ -46,7 +46,13 @@ object ArtPack {
 
     private const val BUFFER_SIZE = 16 * 1024
 
-    private val pngSignature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+    /** Assinatura (primeiros bytes) de um PNG. */
+    val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+
+    /** Assinatura de um JPEG (os wallpapers do tema PS5). */
+    val JPEG = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
+
+    private const val HEADER_SIZE = 8
 
     private val extensions = setOf("png", "jpg", "jpeg", "webp")
 
@@ -87,10 +93,13 @@ object ArtPack {
             is LauncherBlock.System -> names[block.meta]
         }
 
+    /** Nomes de todos os consoles conhecidos, mais o de Favoritos. */
+    fun allNames(): List<String> = names.values + FAVORITES
+
     /** Pares (nome, URL) a baixar para um estilo. */
     fun downloads(style: ArtStyle): List<Pair<String, String>> {
         val folder = style.folder ?: return emptyList()
-        return (names.values + FAVORITES).map { name ->
+        return allNames().map { name ->
             val from = if (name in missing[style].orEmpty()) ArtStyle.PIXEL.folder else folder
             name to "$BASE_URL$from/$name.png"
         }
@@ -118,16 +127,17 @@ object ArtPack {
         ArtStyle.entries.filter { it != ArtStyle.NONE && it != style }.map(::workName)
 
     /**
-     * Copia uma imagem baixada, recusando o que não for PNG, passar de [maxBytes] ou for
-     * cancelado no meio ([isStopped]). Devolve se a cópia está completa e válida.
+     * Copia uma imagem baixada, recusando o que não começar por uma das [signatures] (PNG, por padrão),
+     * passar de [maxBytes] ou for cancelado no meio ([isStopped]). Devolve se a cópia está completa e válida.
      */
     fun copyImage(
         input: InputStream,
         output: OutputStream,
         maxBytes: Long = MAX_BYTES,
+        signatures: List<ByteArray> = listOf(PNG),
         isStopped: () -> Boolean,
     ): Boolean {
-        val header = ByteArray(pngSignature.size)
+        val header = ByteArray(HEADER_SIZE)
         var filled = 0
         while (filled < header.size) {
             if (isStopped()) return false
@@ -135,7 +145,7 @@ object ArtPack {
             if (read < 0) return false
             filled += read
         }
-        if (!header.contentEquals(pngSignature)) return false
+        if (signatures.none { sig -> header.copyOf(sig.size).contentEquals(sig) }) return false
         output.write(header)
         if (header.size > maxBytes) return false
 

@@ -1,0 +1,14 @@
+package com.swordfish.lemuroid.app.mobile.feature.launcher
+
+/** Tema do launcher escolhido em Configurações (preferência `launcher_theme`). Spec: docs/specs/0004-tema-b-ps5.md. */
+enum class LauncherThemeChoice(
+    val key: String,
+) {
+    ARTFLIX("artflix"),
+    PS5("ps5"),
+    ;
+
+    companion object {
+        fun parse(key: String?): LauncherThemeChoice = entries.firstOrNull { it.key == key } ?: ARTFLIX
+    }
+}
