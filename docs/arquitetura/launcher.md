@@ -25,6 +25,7 @@ Tudo em `lemuroid-app/src/main/java/com/swordfish/lemuroid/app/mobile/feature/la
 | `LauncherSystems.kt` | Fabricante, ano e cor de cada `MetaSystemID`. |
 | `LauncherArt.kt` | Deriva tela de título (`Named_Titles`) e tela de jogo (`Named_Snaps`) da URL da capa do libretro. Capa da pessoa (`file:`/`content:`) fica igual. |
 | `LauncherNavigation.kt` | O que cada seta faz conforme o tema (jogos em fileira ou em coluna) e o foco. |
+| `ChosenWallpapers.kt` | Fundos escolhidos pela pessoa no menu ☰ ("Trocar fundo deste console"), em `filesDir/wallpapers-escolhidos/<nome>.jpg`; vêm antes da pasta `_arte` e do Epic Noir (`Wallpapers.pick`). Spec 0008. |
 | `ConsoleFont.kt` | Fonte Bebas Neue (SIL OFL 1.1) do nome grande do console nos temas PS5 e PS3, como no Epic Noir. |
 | `ps3/Ps3Theme.kt`, `ps3/Ps3Colors.kt`, `ps3/Ps3Layout.kt`, `ps3/Ps3Previews.kt` | Tema C (estilo PS3/XMB); `Ps3Colors` tira as cores da Paleta do app. |
 | `LauncherCovers.kt` | Formato da capa por console (SNES/N64 largas, GB/GBA/PS1/DS quadradas, PSP alta, resto em pé) para a fileira de jogos. |
@@ -118,7 +119,7 @@ Decisões e histórico: [spec 0005](../specs/0005-modo-em-pe.md). A Activity nã
 
 ## Testes
 
-`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest`, `ArtDownloadTest`, `WallpapersTest`, `LauncherThemeChoiceTest`, `ps5/Ps5LayoutTest` e `artflix/ArtflixScaleTest` e `LauncherNavigationTest` e `ps3/Ps3ColorsTest` (JUnit 4, 98 testes). Rodar:
+`lemuroid-app/src/test/.../feature/launcher/`: `LauncherArtTest`, `LauncherCarouselTest`, `LauncherPaletteTest`, `LauncherStateTest`, `LauncherCoversTest`, `FavoriteTogglesTest`, `ArtPackTest`, `ArtDownloadTest`, `WallpapersTest`, `LauncherThemeChoiceTest`, `ps5/Ps5LayoutTest` e `artflix/ArtflixScaleTest` e `LauncherNavigationTest` e `ps3/Ps3ColorsTest` (JUnit 4, 106 testes). Rodar:
 
 ```
 .\gradlew.bat :lemuroid-app:testFreeDynamicDebugUnitTest

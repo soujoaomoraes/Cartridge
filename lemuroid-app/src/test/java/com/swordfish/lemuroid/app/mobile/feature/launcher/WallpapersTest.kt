@@ -49,6 +49,25 @@ class WallpapersTest {
     }
 
     @Test
+    fun chosenInTheAppBeatsArtFolderAndDownload() {
+        val chosen = ArtRef("file:///chosen/snes.jpg", 5)
+        assertEquals(
+            chosen,
+            Wallpapers.pick("snes", mapOf("snes" to a), mapOf("snes-fundo" to c), mapOf("snes" to chosen)),
+        )
+    }
+
+    @Test
+    fun stateUsesWallpaperChosenInTheApp() {
+        val chosen = ArtRef("file:///chosen/snes.jpg", 5)
+        val block = LauncherBlock.System(MetaSystemID.SNES, "x", emptyList())
+        val state = LauncherState(wallpapers = mapOf("snes" to a), chosenWallpapers = mapOf("snes" to chosen))
+        assertEquals(chosen, state.wallpaperOf(block))
+        assertEquals(true, state.hasChosenWallpaper(block))
+        assertEquals(false, LauncherState().hasChosenWallpaper(block))
+    }
+
+    @Test
     fun nothingDownloadedIsNull() = assertNull(Wallpapers.pick("snes", emptyMap(), emptyMap()))
 
     @Test
