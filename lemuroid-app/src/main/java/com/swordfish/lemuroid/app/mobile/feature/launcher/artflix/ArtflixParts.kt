@@ -172,13 +172,16 @@ internal fun ArtflixFrame(
 ) {
     // Fundo e painel vão até a borda (por baixo do recorte da câmera); o conteúdo respeita o recorte.
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
-        if (!ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)) {
+        // "Em pé" é decidido uma vez, pela tela inteira, e passado ao conteúdo.
+        val portrait = ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)
+        if (!portrait) {
             val cutoutStart = WindowInsets.displayCutout.asPaddingValues().calculateLeftPadding(LayoutDirection.Ltr)
             val panelHeight =
                 maxHeight - ArtflixScale.of(maxWidth.value, maxHeight.value).dp(ArtflixScale.ART_BOTTOM_GAP)
             Box(Modifier.width(cutoutStart).height(panelHeight).background(colors.panel))
         }
         ArtflixContent(
+            portrait,
             colors,
             art,
             artFallback,
@@ -199,6 +202,7 @@ internal fun ArtflixFrame(
 
 @Composable
 private fun ArtflixContent(
+    portrait: Boolean,
     colors: ArtflixColors,
     artUrl: List<String>,
     artFallback: Color,
@@ -217,7 +221,6 @@ private fun ArtflixContent(
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
         val s = ArtflixScale.of(maxWidth.value, maxHeight.value)
         // Em pé: arte no alto, com a largura toda; painel sobre a parte de baixo da arte; fileira logo abaixo.
-        val portrait = ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)
         val artHeight = maxHeight - s.dp(if (portrait) PORTRAIT_BOTTOM_GAP else ArtflixScale.ART_BOTTOM_GAP)
         val panelWidth = if (portrait) maxWidth * 0.86f else maxWidth * 0.5f
         val panelHeight = if (portrait) s.dp(PORTRAIT_PANEL_HEIGHT) else artHeight
@@ -254,8 +257,14 @@ private fun ArtflixContent(
                     Modifier
                         .align(Alignment.TopEnd)
                         .padding(end = s.dp(ArtflixScale.MARGIN))
-                        .height(if (portrait) artHeight - panelHeight else artHeight)
-                        .aspectRatio(SIDE_ART_ASPECT),
+                        .height(
+                            // Em pé: só acima do painel e com no máximo 35% da largura.
+                            if (portrait) {
+                                minOf(artHeight - panelHeight, maxWidth * 0.35f / SIDE_ART_ASPECT)
+                            } else {
+                                artHeight
+                            },
+                        ).aspectRatio(SIDE_ART_ASPECT),
             )
         }
 
