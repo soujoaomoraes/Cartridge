@@ -6,6 +6,7 @@ enum class LauncherThemeChoice(
 ) {
     ARTFLIX("artflix"),
     PS5("ps5"),
+    PS3("ps3"),
     ;
 
     companion object {

@@ -66,6 +66,7 @@ class LauncherThemeChoiceTest {
     @Test
     fun parsesKeys() {
         assertEquals(LauncherThemeChoice.PS5, LauncherThemeChoice.parse("ps5"))
+        assertEquals(LauncherThemeChoice.PS3, LauncherThemeChoice.parse("ps3"))
         assertEquals(LauncherThemeChoice.ARTFLIX, LauncherThemeChoice.parse("artflix"))
     }
 

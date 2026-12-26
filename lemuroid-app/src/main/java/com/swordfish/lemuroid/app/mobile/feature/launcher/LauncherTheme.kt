@@ -5,6 +5,9 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 
 /** Um visual do launcher. O tema A é o Artflix; B (PS5) e C (PS3) virão como outras implementações. */
 interface LauncherTheme {
+    /** Jogos em coluna (▲ ▼ andam nos jogos) em vez de fileira. */
+    val verticalGames: Boolean get() = false
+
     @Composable
     fun Systems(
         state: LauncherState,

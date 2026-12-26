@@ -28,6 +28,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.ArtflixTheme
+import com.swordfish.lemuroid.app.mobile.feature.launcher.ps3.Ps3Theme
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ps5.Ps5Theme
 import com.swordfish.lemuroid.app.mobile.feature.main.MainActivity
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
@@ -114,6 +115,7 @@ class LauncherActivity :
         when (choice) {
             LauncherThemeChoice.ARTFLIX -> ArtflixTheme
             LauncherThemeChoice.PS5 -> Ps5Theme
+            LauncherThemeChoice.PS3 -> Ps3Theme
         }
 
     override fun onResume() {
@@ -212,6 +214,25 @@ class LauncherActivity :
         startActivity(Intent(this, MainActivity::class.java).putExtra(EXTRA_ROUTE, route))
     }
 
+    private fun navigate(
+        move: LauncherMove,
+        repeatCount: Int,
+    ) {
+        when (move) {
+            is LauncherMove.System -> viewModel.moveSystem(move.delta)
+            is LauncherMove.Game -> viewModel.moveGame(move.delta)
+            // Abrir, fechar e trocar de console só no primeiro toque: segurar a seta não sai pulando.
+            LauncherMove.Open -> if (repeatCount == 0) viewModel.openSelected()
+            LauncherMove.Close -> if (repeatCount == 0) viewModel.closeBlock()
+            is LauncherMove.CloseAndSystem ->
+                if (repeatCount == 0) {
+                    viewModel.closeBlock()
+                    viewModel.moveSystem(move.delta)
+                }
+            LauncherMove.None -> Unit
+        }
+    }
+
     private fun handleBack() {
         if (!viewModel.closeBlock()) finish()
     }
@@ -220,13 +241,22 @@ class LauncherActivity :
         if (event.action != KeyEvent.ACTION_DOWN || menuOpen.value || aboutOpen.value) {
             return super.dispatchKeyEvent(event)
         }
-        val inGames = viewModel.state.value.openBlock != null
-        val move: (Int) -> Unit = if (inGames) viewModel::moveGame else viewModel::moveSystem
+        val state = viewModel.state.value
+        val inGames = state.openBlock != null
+        val nav =
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_BUTTON_L1 -> LauncherNav.LEFT
+                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_R1 -> LauncherNav.RIGHT
+                KeyEvent.KEYCODE_DPAD_UP -> LauncherNav.UP
+                KeyEvent.KEYCODE_DPAD_DOWN -> LauncherNav.DOWN
+                else -> null
+            }
+        if (nav != null) {
+            val verticalGames = themeOf(state.theme).verticalGames
+            navigate(LauncherNavigation.move(nav, inGames, verticalGames, state.selectedGame), event.repeatCount)
+            return true
+        }
         when (event.keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_BUTTON_L1 -> move(-1)
-            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_R1 -> move(1)
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (!inGames && event.repeatCount == 0) viewModel.openSelected()
-            KeyEvent.KEYCODE_DPAD_UP -> if (inGames && event.repeatCount == 0) viewModel.closeBlock()
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                 if (event.repeatCount > 0) return true
                 when {

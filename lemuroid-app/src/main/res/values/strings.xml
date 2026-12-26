@@ -242,6 +242,7 @@
     <string name="settings_title_launcher_theme">Launcher theme</string>
     <string name="launcher_theme_artflix">Artflix</string>
     <string name="launcher_theme_ps5">PS5 style</string>
+    <string name="launcher_theme_ps3">PS3 style</string>
     <string name="settings_title_launcher_palette">Launcher palette</string>
     <string name="launcher_palette_claro">Light</string>
     <string name="launcher_palette_escuro">Dark</string>
