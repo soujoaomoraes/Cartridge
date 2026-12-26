@@ -9,6 +9,7 @@ import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,9 +17,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -32,7 +35,7 @@ data class LauncherState(
     val palette: LauncherPalette = LauncherPalette.CONSOLE,
     val loaded: Boolean = false,
     /** Arte estilizada de cada console, por nome do [ArtPack] (arquivo baixado ou da pasta `_arte`). */
-    val systemArt: Map<String, String> = emptyMap(),
+    val systemArt: Map<String, ArtRef> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = loaded && blocks.isEmpty()
 
@@ -40,9 +43,10 @@ data class LauncherState(
 
     val selectedBlock: LauncherBlock? get() = blocks.getOrNull(selected)
 
-    fun artOf(block: LauncherBlock?): String? = block?.let(ArtPack::name)?.let(systemArt::get)
+    fun artOf(block: LauncherBlock?): ArtRef? = block?.let(ArtPack::name)?.let(systemArt::get)
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(
     db: RetrogradeDatabase,
     prefs: SharedPreferencesProvider,
@@ -80,6 +84,7 @@ class LauncherViewModel(
 
         viewModelScope.launch(Dispatchers.IO) {
             styles.collect { style ->
+                ArtPackWork.cancelOthers(appContext, style)
                 if (style != ArtStyle.NONE && ArtPackFiles.isIncomplete(appContext, style)) {
                     ArtPackWork.enqueue(appContext, style)
                 } else {
@@ -89,8 +94,9 @@ class LauncherViewModel(
         }
 
         viewModelScope.launch {
-            combine(styles, ArtPackWork.infos(appContext), artReloads) { style, _, _ -> style }
-                .map { style ->
+            val workChanges = styles.flatMapLatest { ArtPackWork.infos(appContext, it) }
+            combine(styles, workChanges, artReloads) { style, _, _ -> style }
+                .mapLatest { style ->
                     ArtPack.merge(ArtPackFiles.downloaded(appContext, style), ArtPackFiles.custom(appContext))
                 }.flowOn(Dispatchers.IO)
                 .collect { art -> ui.update { it.copy(systemArt = art) } }

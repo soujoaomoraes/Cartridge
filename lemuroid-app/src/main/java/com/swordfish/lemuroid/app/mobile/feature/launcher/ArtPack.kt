@@ -1,6 +1,8 @@
 package com.swordfish.lemuroid.app.mobile.feature.launcher
 
 import com.swordfish.lemuroid.lib.library.MetaSystemID
+import java.io.InputStream
+import java.io.OutputStream
 
 /** Estilo das artes estilizadas dos consoles; [folder] é a pasta no repositório do Art Book Next. */
 enum class ArtStyle(
@@ -19,6 +21,17 @@ enum class ArtStyle(
 }
 
 /**
+ * Uma arte pronta para mostrar: [uri] (arquivo baixado ou da pasta `_arte`) e [version]
+ * (data de modificação), para a imagem trocada com o mesmo nome não ficar presa no cache.
+ */
+data class ArtRef(
+    val uri: String,
+    val version: Long,
+) {
+    val cacheKey: String get() = "$uri#$version"
+}
+
+/**
  * Artes dos consoles do tema Art Book Next (Anthony Caccese e colaboradores, CC BY-NC-SA 2.0).
  * Não ficam no repositório nem no APK: o app baixa do GitHub do autor quando o usuário escolhe um estilo.
  * Spec: docs/specs/0003-artes-art-book-next.md.
@@ -27,6 +40,13 @@ object ArtPack {
     const val BASE_URL = "https://raw.githubusercontent.com/anthonycaccese/art-book-next-es-de/main/_inc/systems/"
     const val FAVORITES = "auto-favorites"
     const val CUSTOM_FOLDER = "_arte"
+
+    /** Maior arquivo aceito: as artes têm de 20 KB a 900 KB. */
+    const val MAX_BYTES: Long = 8L * 1024 * 1024
+
+    private const val BUFFER_SIZE = 16 * 1024
+
+    private val pngSignature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
 
     private val extensions = setOf("png", "jpg", "jpeg", "webp")
 
@@ -77,10 +97,10 @@ object ArtPack {
     }
 
     /** Arte de cada nome: a da pasta própria tem prioridade sobre a baixada. */
-    fun merge(
-        downloaded: Map<String, String>,
-        custom: Map<String, String>,
-    ): Map<String, String> = downloaded + custom
+    fun <T> merge(
+        downloaded: Map<String, T>,
+        custom: Map<String, T>,
+    ): Map<String, T> = downloaded + custom
 
     /** Nome de um arquivo da pasta própria (ex.: "SNES.png" → "snes"), ou nulo se não for imagem. */
     fun nameOfFile(fileName: String): String? {
@@ -88,5 +108,46 @@ object ArtPack {
         if (dot <= 0) return null
         if (fileName.substring(dot + 1).lowercase() !in extensions) return null
         return fileName.substring(0, dot).lowercase()
+    }
+
+    /** Nome do trabalho no WorkManager para um estilo (um por estilo, para não baixar o mesmo duas vezes). */
+    fun workName(style: ArtStyle): String = "ArtPackWork-${style.key}"
+
+    /** Trabalhos dos outros estilos, que devem ser cancelados quando o estilo muda. */
+    fun otherWorkNames(style: ArtStyle): List<String> =
+        ArtStyle.entries.filter { it != ArtStyle.NONE && it != style }.map(::workName)
+
+    /**
+     * Copia uma imagem baixada, recusando o que não for PNG, passar de [maxBytes] ou for
+     * cancelado no meio ([isStopped]). Devolve se a cópia está completa e válida.
+     */
+    fun copyImage(
+        input: InputStream,
+        output: OutputStream,
+        maxBytes: Long = MAX_BYTES,
+        isStopped: () -> Boolean,
+    ): Boolean {
+        val header = ByteArray(pngSignature.size)
+        var filled = 0
+        while (filled < header.size) {
+            if (isStopped()) return false
+            val read = input.read(header, filled, header.size - filled)
+            if (read < 0) return false
+            filled += read
+        }
+        if (!header.contentEquals(pngSignature)) return false
+        output.write(header)
+        if (header.size > maxBytes) return false
+
+        val buffer = ByteArray(BUFFER_SIZE)
+        var total = header.size.toLong()
+        while (true) {
+            if (isStopped()) return false
+            val read = input.read(buffer)
+            if (read < 0) return true
+            total += read
+            if (total > maxBytes) return false
+            output.write(buffer, 0, read)
+        }
     }
 }

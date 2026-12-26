@@ -53,14 +53,11 @@ class ArtPackTest {
     fun customFolderWins() {
         val art =
             ArtPack.merge(
-                downloaded = mapOf("snes" to "file:a", "gba" to "file:b"),
-                custom =
-                    mapOf(
-                        "snes" to "content:c",
-                    ),
+                downloaded = mapOf("snes" to ArtRef("file:a", 1), "gba" to ArtRef("file:b", 1)),
+                custom = mapOf("snes" to ArtRef("content:c", 1)),
             )
-        assertEquals("content:c", art["snes"])
-        assertEquals("file:b", art["gba"])
+        assertEquals("content:c", art["snes"]?.uri)
+        assertEquals("file:b", art["gba"]?.uri)
     }
 
     @Test
@@ -72,4 +69,51 @@ class ArtPackTest {
 
     @Test
     fun unknownStyleIsNone() = assertEquals(ArtStyle.NONE, ArtStyle.parse("x"))
+}
+
+class ArtDownloadTest {
+    private val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3)
+
+    private fun copy(
+        bytes: ByteArray,
+        max: Long = 1_000,
+        stopped: () -> Boolean = { false },
+    ): Pair<Boolean, ByteArray> {
+        val out = java.io.ByteArrayOutputStream()
+        val ok = ArtPack.copyImage(java.io.ByteArrayInputStream(bytes), out, max, stopped)
+        return ok to out.toByteArray()
+    }
+
+    @Test
+    fun copiesPng() {
+        val (ok, out) = copy(png)
+        assertEquals(true, ok)
+        assertEquals(png.toList(), out.toList())
+    }
+
+    @Test
+    fun rejectsNonPng() = assertEquals(false, copy("<html>404</html>".toByteArray()).first)
+
+    @Test
+    fun rejectsTooBig() = assertEquals(false, copy(png, max = 5).first)
+
+    @Test
+    fun stopsWhenCancelled() = assertEquals(false, copy(png, stopped = { true }).first)
+
+    @Test
+    fun workNamePerStyle() {
+        assertEquals("ArtPackWork-pixel", ArtPack.workName(ArtStyle.PIXEL))
+        assertEquals(
+            listOf("ArtPackWork-outline", "ArtPackWork-noir"),
+            ArtPack.otherWorkNames(ArtStyle.PIXEL),
+        )
+        assertEquals(3, ArtPack.otherWorkNames(ArtStyle.NONE).size)
+    }
+
+    @Test
+    fun artRefKeyChangesWithVersion() {
+        val a = ArtRef("content://x/snes.png", 1)
+        val b = ArtRef("content://x/snes.png", 2)
+        assertEquals(false, a.cacheKey == b.cacheKey)
+    }
 }

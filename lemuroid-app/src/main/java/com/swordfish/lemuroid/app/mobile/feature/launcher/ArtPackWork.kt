@@ -18,7 +18,10 @@ import okhttp3.Request
 import timber.log.Timber
 import java.io.File
 
-/** Baixa as artes de um estilo do GitHub do autor do Art Book Next. Só baixa o que falta. */
+/**
+ * Baixa as artes de um estilo do GitHub do autor do Art Book Next. Só baixa o que falta.
+ * Para assim que é cancelado (troca de estilo), e um download só vira arquivo final se vier inteiro e for PNG.
+ */
 class ArtPackWork(
     context: Context,
     params: WorkerParameters,
@@ -26,42 +29,53 @@ class ArtPackWork(
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
             val style = ArtStyle.parse(inputData.getString(KEY_STYLE))
+            if (style == ArtStyle.NONE || isStopped) return@withContext Result.success()
             ArtPackFiles.keepOnly(applicationContext, style)
             val dir = ArtPackFiles.dir(applicationContext, style).apply { mkdirs() }
-            val client = OkHttpClient()
-            val failed =
-                ArtPack.downloads(style).count { (name, url) ->
-                    val target = File(dir, "$name.png")
-                    !target.exists() && !download(client, url, target)
-                }
+            ArtPackFiles.deleteTempFiles(dir)
+
+            var failed = 0
+            for ((name, url) in ArtPack.downloads(style)) {
+                if (isStopped) return@withContext Result.failure()
+                val target = File(dir, "$name.png")
+                if (!target.exists() && !download(url, dir, target)) failed++
+            }
             when {
                 failed == 0 -> Result.success()
-                runAttemptCount < MAX_ATTEMPTS -> Result.retry()
+                runAttemptCount + 1 < MAX_ATTEMPTS -> Result.retry()
                 else -> Result.failure()
             }
         }
 
-    /** Grava num arquivo temporário e só renomeia no fim, para não deixar imagem pela metade. */
+    /** Grava num temporário único e só renomeia no fim, para não deixar imagem pela metade. */
     private fun download(
-        client: OkHttpClient,
         url: String,
+        dir: File,
         target: File,
-    ): Boolean =
-        runCatching {
-            val temp = File(target.parentFile, "${target.name}.tmp")
-            client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-                check(response.isSuccessful) { "HTTP ${response.code}" }
-                val body = checkNotNull(response.body) { "resposta vazia" }
-                body.byteStream().use { input -> temp.outputStream().use { input.copyTo(it) } }
-            }
-            check(temp.renameTo(target)) { "não renomeou $temp" }
-        }.onFailure { Timber.w(it, "Falha ao baixar $url") }.isSuccess
+    ): Boolean {
+        val temp = runCatching { ArtPackFiles.newTempFile(dir) }.getOrElse { return false }
+        val ok =
+            runCatching {
+                client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                    check(response.isSuccessful) { "HTTP ${response.code}" }
+                    val body = checkNotNull(response.body) { "resposta vazia" }
+                    body.byteStream().use { input ->
+                        temp.outputStream().use { output -> ArtPack.copyImage(input, output) { isStopped } }
+                    }
+                } &&
+                    temp.renameTo(target)
+            }.onFailure { Timber.w(it, "Falha ao baixar $url") }.getOrDefault(false)
+        if (!ok) temp.delete()
+        return ok
+    }
 
     companion object {
-        private const val UNIQUE_WORK_ID = "ArtPackWork"
         private const val KEY_STYLE = "style"
         private const val MAX_ATTEMPTS = 3
 
+        private val client by lazy { OkHttpClient() }
+
+        /** Agenda o download do estilo; se já houver um do mesmo estilo na fila, mantém aquele. */
         fun enqueue(
             context: Context,
             style: ArtStyle,
@@ -71,10 +85,25 @@ class ArtPackWork(
                     .setInputData(workDataOf(KEY_STYLE to style.key))
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_WORK_ID, ExistingWorkPolicy.REPLACE, request)
+            WorkManager
+                .getInstance(
+                    context,
+                ).enqueueUniqueWork(ArtPack.workName(style), ExistingWorkPolicy.KEEP, request)
         }
 
-        fun infos(context: Context): Flow<List<WorkInfo>> =
-            WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(UNIQUE_WORK_ID)
+        /** Cancela os downloads dos outros estilos (todos, em [ArtStyle.NONE]). */
+        fun cancelOthers(
+            context: Context,
+            style: ArtStyle,
+        ) {
+            val workManager = WorkManager.getInstance(context)
+            ArtPack.otherWorkNames(style).forEach(workManager::cancelUniqueWork)
+        }
+
+        fun infos(
+            context: Context,
+            style: ArtStyle,
+        ): Flow<List<WorkInfo>> =
+            WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(ArtPack.workName(style))
     }
 }
