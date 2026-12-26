@@ -279,7 +279,8 @@
         Cartridge is a fork of <a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, created by Filippo Scognamiglio (Swordfish90), together with LibretroDroid and RadialGamePad. Thank you for building all of this and sharing it as free software.<br/>
         Licensed under GNU GPLv3. Source code: <a href="https://github.com/soujoaomoraes/Cartridge">github.com/soujoaomoraes/Cartridge</a><br/>
         Console art (optional download): <a href="https://github.com/anthonycaccese/art-book-next-es-de">Art Book Next</a> theme by Anthony Caccese and contributors (tenlevels, Joppa Fallston, theUnBurn), licensed under CC BY-NC-SA 2.0. Downloaded from the author\'s GitHub, never bundled with the app.<br/>
-        Console wallpapers of the PS5 theme (downloaded when the theme is chosen): <a href="https://github.com/anthonycaccese/epic-noir-revisited-es-de">Epic Noir</a> theme by c64-dev &amp; Chicuelo, adapted by Anthony Caccese, licensed under CC BY-NC-SA 2.0. Downloaded from the author\'s GitHub, never bundled with the app.
+        Console wallpapers of the PS5 theme (downloaded when the theme is chosen): <a href="https://github.com/anthonycaccese/epic-noir-revisited-es-de">Epic Noir</a> theme by c64-dev &amp; Chicuelo, adapted by Anthony Caccese, licensed under CC BY-NC-SA 2.0. Downloaded from the author\'s GitHub, never bundled with the app.<br/>
+        Console name font: <a href="https://github.com/dharmatype/Bebas-Neue">Bebas Neue</a> by Dharma Type, licensed under the SIL Open Font License 1.1.
     ]]></string>
     <!-- Cartridge: launcher -->
     <plurals name="launcher_games_count">
