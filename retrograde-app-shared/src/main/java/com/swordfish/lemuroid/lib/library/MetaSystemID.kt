@@ -127,6 +127,13 @@ enum class MetaSystemID(
         R.drawable.game_system_3ds,
         listOf(SystemID.NINTENDO_3DS),
     ),
+
+    // Cartridge (spec 0007)
+    TIC80(
+        R.string.game_system_title_tic80,
+        R.drawable.game_system_tic80,
+        listOf(SystemID.TIC80),
+    ),
     ;
 
     fun color(): Int = ColorUtils.color(ordinal.toFloat() / values().size)
@@ -161,6 +168,7 @@ enum class MetaSystemID(
                 SystemID.WS -> WS
                 SystemID.WSC -> WS
                 SystemID.NINTENDO_3DS -> NINTENDO_3DS
+                SystemID.TIC80 -> TIC80
             }
     }
 }

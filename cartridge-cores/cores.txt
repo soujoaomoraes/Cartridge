@@ -1,0 +1,7 @@
+# Núcleos que o Cartridge empacota no APK (spec 0007). Os .so não ficam no git: a tarefa
+# downloadCartridgeCores baixa cada linha na compilação e confere o SHA-256 do .so (não do zip).
+# Se a origem mudar, a compilação falha: confira a nova versão e atualize o hash aqui, de propósito.
+# Formato: <abi> <nome no APK> <sha256 do .so> <url do .so ou de um .zip com um único .so>
+# TIC-80 (MIT, github.com/nesbox/TIC-80), buildbot do libretro de 2026-12-26 (versão 1.2.50-dev).
+arm64-v8a libtic80_libretro_android.so 0437cd9d05897999804d26f9f0f047f61c2a093ffe8458524c104bea6c0e8edb https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/tic80_libretro_android.so.zip
+x86_64 libtic80_libretro_android.so 81fdd22e49d1d56bff45add1be4c06aba50a13561a82cbcbb661c18b11c4696d https://buildbot.libretro.com/nightly/android/latest/x86_64/tic80_libretro_android.so.zip

@@ -38,6 +38,7 @@ object LauncherSystems {
             MetaSystemID.WS to LauncherSystemInfo("Bandai", 1999, 0xFF16A085),
             MetaSystemID.DOS to LauncherSystemInfo("PC", 1981, 0xFF34495E),
             MetaSystemID.NINTENDO_3DS to LauncherSystemInfo("Nintendo", 2011, 0xFFB03A2E),
+            MetaSystemID.TIC80 to LauncherSystemInfo("Nesbox", 2017, 0xFF1A1C2C),
         )
 
     fun info(id: MetaSystemID): LauncherSystemInfo? = table[id]

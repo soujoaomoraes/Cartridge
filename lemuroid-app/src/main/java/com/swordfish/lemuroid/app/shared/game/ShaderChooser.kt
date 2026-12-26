@@ -67,6 +67,7 @@ object ShaderChooser {
             SystemID.WS -> ShaderConfig.LCD
             SystemID.WSC -> ShaderConfig.LCD
             SystemID.NINTENDO_3DS -> ShaderConfig.LCD
+            SystemID.TIC80 -> ShaderConfig.Sharp
         }
 
     private fun getHDShaderForSystem(
@@ -290,5 +291,6 @@ object ShaderChooser {
             SystemID.WS -> upscale16BitsMobile
             SystemID.WSC -> upscale16BitsMobile
             SystemID.NINTENDO_3DS -> modern
+            SystemID.TIC80 -> upscale8Bits
         }
 }

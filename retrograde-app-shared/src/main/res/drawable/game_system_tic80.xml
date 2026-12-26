@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge (GPLv3): ícone próprio de um pequeno computador (tela + teclado), sem o logo oficial do TIC-80. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="360"
+    android:viewportHeight="360">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:fillType="evenOdd"
+      android:pathData="M96,92h168a16,16 0,0 1,16 16v96a16,16 0,0 1,-16 16H96a16,16 0,0 1,-16 -16V108a16,16 0,0 1,16 -16zM104,116v80h152v-80zM124,136h16v16h-16zM140,152h16v16h-16zM124,168h16v16h-16zM176,172h48v12h-48z" />
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:fillType="evenOdd"
+      android:pathData="M72,236h216a12,12 0,0 1,12 12v12a12,12 0,0 1,-12 12H72a12,12 0,0 1,-12 -12v-12a12,12 0,0 1,12 -12zM84,248v12h20v-12zM116,248v12h20v-12zM148,248v12h64v-12zM224,248v12h20v-12zM256,248v12h20v-12z" />
+</vector>

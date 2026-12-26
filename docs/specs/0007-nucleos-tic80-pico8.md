@@ -1,6 +1,6 @@
 # Spec 0007: Núcleos TIC-80 e PICO-8
 
-**Status:** a fazer (pesquisa feita). **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
+**Status:** em andamento (TIC-80 integrado; falta um núcleo que carregue no LibretroDroid). **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
 
 ## O que é
 Acrescentar dois "consoles de fantasia" ao Cartridge: TIC-80 (cartuchos `.tic`) e PICO-8 (cartuchos `.p8` e `.p8.png`). É o objetivo original do fork (`docs/referencias/plano-inicial.md`). O Art Book Next já tem as artes `tic80` e `pico8`.
@@ -34,4 +34,5 @@ Acrescentar dois "consoles de fantasia" ao Cartridge: TIC-80 (cartuchos `.tic`) 
 - [ ] Revisão independente, PR e merge.
 
 ## Histórico
+- 2026-12-26 (TIC-80, branch `cartridge/nucleo-tic80`): sistema, núcleo, ícone próprio, launcher (Nesbox · 2017, arte `tic80`; o Epic Noir não tem wallpaper `tic80`, usa o padrão) e módulo `cartridge-cores` (tarefa `downloadCartridgeCores` lê `cores.txt`, confere o SHA-256 do `.so`, guarda em `~/.gradle/caches/cartridge-cores/` e entrega os `jniLibs` pela API de variantes). 113 testes. No emulador o console aparece com os cartuchos, mas **o jogo não abre**: o núcleo do buildbot (fork `libretro/TIC-80`, 1.2.50-dev, parado desde 2026-09) exige `RETRO_ENVIRONMENT_SET_FRAME_TIME_CALLBACK` ("Failed to set frame time callback") e o LibretroDroid não oferece. O `nesbox/TIC-80` atual trata isso como opcional, mas ninguém publica o `.so` Android dele: é preciso compilar (NDK, não instalado). Não existe URL fixa pública para os núcleos do buildbot (só `latest`; a área `stable` só tem APKs do RetroArch). O núcleo só aceita `.tic` (`libretro-core-info`).
 - 2026-12-26: pesquisa (buildbot do libretro, repositórios do TIC-80, fake-08 e retro8, `libretro-core-info`, `CoreUpdaterImpl`). Fontes: https://buildbot.libretro.com/nightly/android/latest/ , https://github.com/nesbox/TIC-80 , https://github.com/jtothebell/fake-08 (LICENSE.MD, wiki "Android-Libretro-Instructions", issues #176, #200, #222, #271), https://github.com/Jakz/retro8 , https://github.com/libretro/libretro-core-info .

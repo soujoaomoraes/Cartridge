@@ -1428,6 +1428,23 @@ data class GameSystem(
                     uniqueExtensions = listOf("3ds"),
                     hasTouchScreen = true,
                 ),
+                // Cartridge (spec 0007): console de fantasia TIC-80, núcleo libretro oficial (MIT).
+                GameSystem(
+                    SystemID.TIC80,
+                    "TIC-80",
+                    R.string.game_system_title_tic80,
+                    R.string.game_system_abbr_tic80,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.TIC80,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.SNES),
+                                ),
+                        ),
+                    ),
+                    uniqueExtensions = listOf("tic"),
+                ),
             )
 
         private val byIdCache by lazy { mapOf(*SYSTEMS.map { it.id.dbname to it }.toTypedArray()) }

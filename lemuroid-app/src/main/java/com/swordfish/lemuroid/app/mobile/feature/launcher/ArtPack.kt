@@ -84,6 +84,7 @@ object ArtPack {
             MetaSystemID.WS to "wonderswancolor",
             MetaSystemID.DOS to "dos",
             MetaSystemID.NINTENDO_3DS to "n3ds",
+            MetaSystemID.TIC80 to "tic80",
         )
 
     /** Nome do arquivo (sem extensão) da arte de um bloco do launcher. */

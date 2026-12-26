@@ -15,7 +15,7 @@ object Wallpapers {
     const val CUSTOM_SUFFIX = "-fundo"
 
     /** Consoles sem wallpaper no Epic Noir: usam o [DEFAULT]. */
-    private val missing = setOf("dos")
+    private val missing = setOf("dos", "tic80")
 
     /** Pares (nome, URL) a baixar. */
     fun downloads(): List<Pair<String, String>> =
