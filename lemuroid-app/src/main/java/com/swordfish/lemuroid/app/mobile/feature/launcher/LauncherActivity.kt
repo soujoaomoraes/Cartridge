@@ -12,6 +12,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -78,6 +80,18 @@ class LauncherActivity :
     private val menuOpen = mutableStateOf(false)
     private val aboutOpen = mutableStateOf(false)
 
+    /**
+     * Console que recebe a imagem escolhida na galeria (menu › "Trocar fundo deste console"). Fica no
+     * estado salvo: o Android pode encerrar o app enquanto a galeria está aberta.
+     */
+    private var wallpaperTarget: String? = null
+
+    private val pickWallpaper =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { image ->
+            val name = wallpaperTarget
+            if (image != null && name != null) viewModel.chooseWallpaper(name, image)
+        }
+
     /** Indexação, download de núcleos ou save sync em andamento: o GameInteractor não abre jogo. */
     @Volatile
     private var operationInProgress = false
@@ -85,6 +99,7 @@ class LauncherActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
+        wallpaperTarget = savedInstanceState?.getString(STATE_WALLPAPER_TARGET)
         useCutoutArea()
         hideSystemBars()
 
@@ -117,6 +132,11 @@ class LauncherActivity :
             LauncherThemeChoice.PS5 -> Ps5Theme
             LauncherThemeChoice.PS3 -> Ps3Theme
         }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_WALLPAPER_TARGET, wallpaperTarget)
+    }
 
     override fun onResume() {
         super.onResume()
@@ -175,7 +195,24 @@ class LauncherActivity :
             MenuItem(R.string.launcher_menu_library) { openLibrary(ROUTE_HOME) }
             MenuItem(R.string.launcher_menu_search) { openLibrary(ROUTE_SEARCH) }
             MenuItem(R.string.launcher_menu_settings) { openLibrary(ROUTE_SETTINGS) }
+            WallpaperItems()
             MenuItem(R.string.launcher_menu_about) { aboutOpen.value = true }
+        }
+    }
+
+    /** Só nos temas com wallpaper: trocar o fundo do console selecionado e voltar ao padrão. */
+    @Composable
+    private fun WallpaperItems() {
+        val state by viewModel.state.collectAsState()
+        if (!state.theme.usesWallpapers) return
+        val block = state.selectedBlock
+        val name = block?.let(ArtPack::name) ?: return
+        MenuItem(R.string.launcher_menu_wallpaper) {
+            wallpaperTarget = name
+            pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        if (state.hasChosenWallpaper(block)) {
+            MenuItem(R.string.launcher_menu_wallpaper_reset) { viewModel.resetWallpaper(name) }
         }
     }
 
@@ -317,6 +354,7 @@ class LauncherActivity :
 
     companion object {
         const val EXTRA_ROUTE = "cartridge.route"
+        private const val STATE_WALLPAPER_TARGET = "cartridge.wallpaperTarget"
         const val ROUTE_HOME = "HOME"
         const val ROUTE_SEARCH = "SEARCH"
         const val ROUTE_SETTINGS = "SETTINGS"

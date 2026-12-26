@@ -22,12 +22,14 @@ object Wallpapers {
         (ArtPack.allNames().filter { it !in missing } + DEFAULT).map { it to "$BASE_URL$it.jpg" }
 
     /**
-     * Wallpaper de um console: o próprio (`<nome>-fundo` em [custom]) › o baixado › o padrão baixado.
-     * [custom] é o conteúdo da pasta `_arte`, onde `<nome>` sozinho é a faixa do Art Book Next, não um wallpaper.
+     * Wallpaper de um console: o escolhido no app ([chosen]) › o próprio (`<nome>-fundo` em [custom]) ›
+     * o baixado › o padrão baixado. [custom] é o conteúdo da pasta `_arte`, onde `<nome>` sozinho é a
+     * faixa do Art Book Next, não um wallpaper.
      */
     fun <T> pick(
         name: String?,
         downloaded: Map<String, T>,
         custom: Map<String, T>,
-    ): T? = name?.let { custom["$it$CUSTOM_SUFFIX"] ?: downloaded[it] } ?: downloaded[DEFAULT]
+        chosen: Map<String, T> = emptyMap(),
+    ): T? = name?.let { chosen[it] ?: custom["$it$CUSTOM_SUFFIX"] ?: downloaded[it] } ?: downloaded[DEFAULT]
 }

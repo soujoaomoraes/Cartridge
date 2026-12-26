@@ -24,6 +24,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
 import kotlin.random.Random
 
 data class LauncherState(
@@ -41,6 +44,8 @@ data class LauncherState(
     val themeLoaded: Boolean = false,
     /** Wallpapers baixados (temas PS5 e PS3), por nome do [ArtPack] (mais o padrão). */
     val wallpapers: Map<String, ArtRef> = emptyMap(),
+    /** Fundos escolhidos pela pessoa no app (menu › "Trocar fundo deste console"), por nome do [ArtPack]. */
+    val chosenWallpapers: Map<String, ArtRef> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = loaded && blocks.isEmpty()
 
@@ -50,17 +55,21 @@ data class LauncherState(
 
     fun artOf(block: LauncherBlock?): ArtRef? = block?.let(ArtPack::name)?.let(systemArt::get)
 
-    /** Wallpaper dos temas PS5 e PS3: o próprio da pasta `_arte` (que está em [systemArt]) › o baixado › o padrão. */
-    fun wallpaperOf(block: LauncherBlock?): ArtRef? = Wallpapers.pick(block?.let(ArtPack::name), wallpapers, systemArt)
+    /** Wallpaper dos temas PS5 e PS3: o escolhido no app › o da pasta `_arte` (em [systemArt]) › o baixado › o padrão. */
+    fun wallpaperOf(block: LauncherBlock?): ArtRef? =
+        Wallpapers.pick(block?.let(ArtPack::name), wallpapers, systemArt, chosenWallpapers)
+
+    fun hasChosenWallpaper(block: LauncherBlock?): Boolean = block?.let(ArtPack::name) in chosenWallpapers
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(
     db: RetrogradeDatabase,
     prefs: SharedPreferencesProvider,
-    appContext: Context,
+    private val appContext: Context,
 ) : ViewModel() {
     private val ui = MutableStateFlow(LauncherState())
+    private val wallpaperWrites = Mutex()
     private val favorites = FavoriteToggles()
     private val artReloads = MutableStateFlow(0)
     val state: StateFlow<LauncherState> = ui
@@ -135,6 +144,13 @@ class LauncherViewModel(
         }
 
         viewModelScope.launch {
+            artReloads
+                .mapLatest { ChosenWallpapers.load(ChosenWallpapers.dir(appContext)) }
+                .flowOn(Dispatchers.IO)
+                .collect { chosen -> ui.update { it.copy(chosenWallpapers = chosen) } }
+        }
+
+        viewModelScope.launch {
             while (true) {
                 delay(ART_INTERVAL_MS)
                 ui.update { it.copy(tick = it.tick + 1) }
@@ -144,6 +160,28 @@ class LauncherViewModel(
 
     /** Relê as artes (ex.: ao voltar para o app, a pasta `_arte` pode ter mudado). */
     fun reloadArt() = artReloads.update { it + 1 }
+
+    /** Guarda a imagem escolhida na galeria como fundo do console [name] e recarrega. */
+    fun chooseWallpaper(
+        name: String,
+        image: android.net.Uri,
+    ) = viewModelScope.launch(Dispatchers.IO) {
+        // Uma cópia por vez: duas escolhas seguidas terminam na ordem em que foram feitas.
+        wallpaperWrites.withLock {
+            runCatching {
+                val input = checkNotNull(appContext.contentResolver.openInputStream(image)) { "Imagem indisponível" }
+                ChosenWallpapers.save(ChosenWallpapers.dir(appContext), name, input)
+            }.onFailure { Timber.w(it, "Não foi possível trocar o fundo de %s", name) }
+        }
+        reloadArt()
+    }
+
+    /** Volta ao fundo padrão do console [name]. */
+    fun resetWallpaper(name: String) =
+        viewModelScope.launch(Dispatchers.IO) {
+            wallpaperWrites.withLock { ChosenWallpapers.remove(ChosenWallpapers.dir(appContext), name) }
+            reloadArt()
+        }
 
     fun moveSystem(delta: Int) =
         ui.update { if (it.blocks.isEmpty()) it else it.copy(selected = wrap(it.selected + delta, it.blocks.size)) }

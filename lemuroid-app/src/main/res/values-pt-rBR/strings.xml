@@ -229,4 +229,6 @@
     <string name="launcher_menu_search">Pesquisar</string>
     <string name="launcher_menu_settings">Configurações</string>
     <string name="launcher_menu_about">Sobre</string>
+    <string name="launcher_menu_wallpaper">Trocar fundo deste console</string>
+    <string name="launcher_menu_wallpaper_reset">Voltar ao fundo padrão</string>
 </resources>
