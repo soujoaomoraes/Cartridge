@@ -1,6 +1,6 @@
 # Spec 0003: Artes estilizadas dos consoles (Art Book Next)
 
-**Status:** em andamento. **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
+**Status:** pronta, aguardando OK do João para PR e merge (branch `cartridge/artes-art-book-next`). **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
 
 ## O que é
 O tema A mostra hoje, na tela de consoles, a tela de título de um jogo. O João quer o visual "arte estilizada" dos temas de console portátil (R36S, ES-DE): um desenho próprio para cada console. O tema **Art Book Next**, de Anthony Caccese, tem essas artes, mas a licença é CC BY-NC-SA 2.0, diferente da GPL do app. Por isso as artes **não entram no repositório nem no APK**: o app as baixa do GitHub do autor quando o usuário pede, e mostra os créditos. Desenho combinado com o João em 2026-12-25 (antes da spec 0002) e retomado aqui porque ele deixou a escolha do próximo passo comigo.
@@ -52,14 +52,18 @@ O tema A mostra hoje, na tela de consoles, a tela de título de um jogo. O João
 - Mudanças pequenas em arquivos do Lemuroid: `SettingsScreen.kt` (um item), `keys.xml`, `strings.xml` e o registro do worker se precisar.
 
 ## Passos
-- [ ] Ajustes pequenos do launcher (branch `cartridge/launcher-ajustes`): seleção pelo jogo, X duas vezes, capas no formato do console, limpar código sem uso.
-- [ ] `ArtPack` com testes (nomes, URL, ordem de procura, Noir sem DOS).
-- [ ] Download no WorkManager e item nas Configurações.
-- [ ] Faixa na tela de consoles + créditos.
-- [ ] Pasta própria `_arte`.
-- [ ] Testar no emulador (baixar, trocar estilo, Nenhuma apaga, sem internet não quebra).
-- [ ] Revisão, PR e OK do João para o merge.
+- [x] Ajustes pequenos do launcher (no mesmo branch): seleção pelo jogo, X duas vezes, capas no formato do console, limpar código sem uso.
+- [x] `ArtPack` com testes (nomes, URL, junção, Noir sem DOS, cópia segura, nomes de trabalho).
+- [x] Download no WorkManager e item nas Configurações.
+- [x] Faixa na tela de consoles + créditos.
+- [x] Pasta própria `_arte`.
+- [x] Testar no emulador (baixar, trocar estilo, Nenhuma apaga, sem internet não quebra, trocas rápidas, troca de imagem na `_arte`).
+- [x] Revisão independente e correções.
+- [ ] PR e OK do João para o merge.
 
 ## Histórico
 - 2026-12-25: desenho combinado com o João (botão nas Configurações, créditos no app, pasta própria `ROMs/_arte/`).
 - 2026-12-26: o João deixou a escolha do próximo passo comigo ("faça e pode escolher por qual começar"). Conferidos licença (CC BY-NC-SA 2.0), nomes e formato das artes (faixa 454×1080). Decidido mostrar a faixa por cima da arte grande, à direita, em vez de cortá-la.
+- 2026-12-26: implementado e testado no emulador (24 arquivos por estilo, troca de estilo apaga o anterior, offline não quebra e baixa quando a rede volta, `_arte` tem prioridade).
+- 2026-12-26: revisão independente achou 4 problemas importantes no download (Nenhuma não cancelava; estilo completo deixava vivo o trabalho de outro estilo, que apagava o escolhido; worker ignorava cancelamento e dois podiam escrever no mesmo `.tmp`; leitura da `_arte` fazia uma consulta por arquivo da pasta de ROMs). Corrigidos: um trabalho por estilo com KEEP + cancelar os outros, worker para ao ser cancelado, temporário único, só grava PNG inteiro até 8 MB, `_arte` com 2 consultas e `mapLatest`, chave de cache com data de modificação. Os 3 cenários da revisão passaram no emulador. 60 testes JUnit.
+- Ficou de fora (menor): duas gravações de favorito podem chegar fora de ordem no banco (`GameInteractor` usa um `GlobalScope.launch` por gravação), raro; e o worker não tem testes próprios (depende de WorkManager/rede).
