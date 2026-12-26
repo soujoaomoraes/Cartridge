@@ -1,0 +1,69 @@
+# Cartridge (GPLv3): compila os núcleos extras (spec 0007) a partir do código-fonte, em versões fixas.
+# Os .so saem como artefato do workflow (nada de Release pública sem o OK do João) e entram no app
+# pelo módulo cartridge-cores, que confere o SHA-256 de cada arquivo.
+name: Núcleos (Cartridge)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/nucleos.yml"
+
+permissions:
+  contents: read
+
+env:
+  FAKE08_COMMIT: 814991a2571ad3970e386cef48f3b148aa1c27b9
+  TIC80_COMMIT: 3f80fb39cdb07e1d4d71ec631edae0b6dc94dd21
+
+jobs:
+  fake08:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Baixar o fake-08 (MIT)
+        run: |
+          git clone https://github.com/jtothebell/fake-08.git src
+          git -C src checkout "$FAKE08_COMMIT"
+          git -C src submodule update --init --recursive
+      - name: Compilar (arm64-v8a e x86_64)
+        run: |
+          "$ANDROID_NDK_LATEST_HOME/ndk-build" -j4 -C src/platform/libretro/jni \
+            APP_ABI="arm64-v8a x86_64" APP_PLATFORM=android-21
+          for abi in arm64-v8a x86_64; do
+            mkdir -p "out/$abi"
+            cp "src/platform/libretro/libs/$abi/libfake08.so" "out/$abi/libfake08_libretro_android.so"
+          done
+          cp src/LICENSE.MD out/fake08-LICENSE.md
+          (cd out && sha256sum */*.so | tee SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fake08
+          path: out
+
+  tic80:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - name: Baixar o TIC-80 (MIT)
+        run: |
+          git clone https://github.com/nesbox/TIC-80.git src
+          git -C src checkout "$TIC80_COMMIT"
+          git -C src submodule update --init --recursive
+      - name: Compilar
+        run: |
+          cmake -S src -B build -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=${{ matrix.abi }} -DANDROID_PLATFORM=android-21 \
+            -DCMAKE_BUILD_TYPE=MinSizeRel -DBUILD_LIBRETRO=ON \
+            -DBUILD_SDL=OFF -DBUILD_SOKOL=OFF -DBUILD_PLAYER=OFF
+          cmake --build build --target tic80_libretro -j4
+          mkdir -p "out/${{ matrix.abi }}"
+          cp "$(find build -name 'tic80_libretro_android.so' | head -1)" "out/${{ matrix.abi }}/libtic80_libretro_android.so"
+          cp src/LICENSE out/tic80-LICENSE.txt
+          (cd out && sha256sum */*.so | tee SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tic80-${{ matrix.abi }}
+          path: out
