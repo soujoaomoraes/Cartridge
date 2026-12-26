@@ -28,6 +28,8 @@ data class LauncherActions(
     val onPlay: (Game) -> Unit,
     val onMenu: () -> Unit,
     val onBack: () -> Unit = {},
+    /** Só fecha a lista de jogos aberta; nunca sai do launcher (para toques e arrastes). */
+    val onClose: () -> Unit = {},
     val onFavorite: (Game) -> Unit = {},
     val onSurprise: () -> Unit = {},
     val onPickFolder: () -> Unit = {},

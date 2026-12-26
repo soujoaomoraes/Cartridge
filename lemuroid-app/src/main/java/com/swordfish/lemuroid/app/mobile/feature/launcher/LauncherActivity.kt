@@ -161,6 +161,7 @@ class LauncherActivity :
             onPlay = ::play,
             onMenu = { menuOpen.value = true },
             onBack = ::handleBack,
+            onClose = { viewModel.closeBlock() },
             onFavorite = ::toggleFavorite,
             onSurprise = { viewModel.surpriseGame()?.let(::play) },
             onPickFolder = { openLibrary(ROUTE_HOME) },

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -212,7 +213,7 @@ object Ps3Theme : LauncherTheme {
                 .fillMaxWidth()
                 .height(s.dp(CATEGORY_BIG + 30))
                 .swipeSteps(stepPx) { delta ->
-                    if (focusOnGames) actions.onBack()
+                    if (focusOnGames) actions.onClose()
                     actions.onSelectSystem(wrap(state.selected + delta, size))
                 },
         ) {
@@ -230,9 +231,9 @@ object Ps3Theme : LauncherTheme {
                     ) {
                         when {
                             selected && !focusOnGames -> actions.onOpen()
-                            selected -> actions.onBack()
+                            selected -> actions.onClose()
                             else -> {
-                                if (focusOnGames) actions.onBack()
+                                if (focusOnGames) actions.onClose()
                                 actions.onSelectSystem(index)
                             }
                         }
@@ -260,7 +261,7 @@ object Ps3Theme : LauncherTheme {
                 if (focused) {
                     // Brilho branco suave atrás do console com o foco.
                     Box(
-                        Modifier.size(s.dp(CATEGORY_BIG + 36)).background(
+                        Modifier.requiredSize(s.dp(CATEGORY_BIG + 36)).background(
                             Brush.radialGradient(listOf(Color.White.copy(alpha = 0.3f), Color.Transparent)),
                         ),
                     )
@@ -307,16 +308,12 @@ object Ps3Theme : LauncherTheme {
                 .fillMaxWidth()
                 .height(s.dp(available + THUMB_BIG - THUMB_SMALL))
                 .verticalSwipeSteps(stepPx) { delta ->
-                    if (focusOnGames) {
-                        if (state.selectedGame + delta <
-                            0
-                        ) {
-                            actions.onBack()
-                        } else {
-                            actions.onSelectGame(state.selectedGame + delta)
-                        }
-                    } else if (delta > 0) {
-                        actions.onOpen()
+                    val target = state.selectedGame + delta
+                    when {
+                        !focusOnGames -> if (delta > 0) actions.onOpen()
+                        // Puxar para baixo no primeiro jogo fecha a lista (nunca sai do launcher).
+                        target < 0 -> actions.onClose()
+                        else -> actions.onSelectGame(minOf(target, games.size - 1))
                     }
                 },
         ) {
@@ -406,7 +403,7 @@ object Ps3Theme : LauncherTheme {
                 )
                 if (selected) {
                     Spacer(Modifier.height(s.dp(4)))
-                    val position = stringResource(R.string.launcher_ps5_game_position, position + 1, total)
+                    val positionText = stringResource(R.string.launcher_ps5_game_position, position + 1, total)
                     val favorite =
                         if (game.isFavorite) {
                             " · ★ " +
@@ -416,7 +413,7 @@ object Ps3Theme : LauncherTheme {
                         } else {
                             ""
                         }
-                    Text(position + favorite, color = Color.White.copy(alpha = 0.7f), fontSize = s.sp(12))
+                    Text(positionText + favorite, color = Color.White.copy(alpha = 0.7f), fontSize = s.sp(12))
                 }
             }
         }
@@ -587,10 +584,13 @@ private fun Modifier.verticalSwipeSteps(
         var acc = 0f
         detectVerticalDragGestures(onDragEnd = { acc = 0f }) { _, dy ->
             acc += dy
+            // Soma os passos e avisa uma vez só: duas chamadas no mesmo evento usariam o estado velho.
+            var steps = 0
             while (abs(acc) > step / 2) {
-                currentOnStep(if (acc < 0) 1 else -1)
+                steps += if (acc < 0) 1 else -1
                 acc += if (acc < 0) step else -step
             }
+            if (steps != 0) currentOnStep(steps)
         }
     }
 }

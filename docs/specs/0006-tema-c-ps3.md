@@ -1,6 +1,6 @@
 # Spec 0006: Tema C (estilo PS3)
 
-**Status:** em andamento. **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
+**Status:** pronta. **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
 
 ## O que é
 Terceiro visual do launcher, escolhido em Configurações › Tema do launcher: a "cruz" do XMB do PS3. Os consoles ficam numa linha no alto e os jogos descem numa coluna logo abaixo do console escolhido, sobre o fundo azul com a onda animada. É o tema C combinado com o João desde o início ("PS3 com consoles na vertical"), no mockup `carrossel-v2.html` aprovado em 2026-12-25.
@@ -13,7 +13,7 @@ Terceiro visual do launcher, escolhido em Configurações › Tema do launcher: 
 ## Fora do escopo
 - Cor do fundo por mês ou por console (o PS3 mudava a cor; aqui fica o azul clássico do mockup).
 - Ícones de categoria do PS3 (Fotos, Música etc.) e sons.
-- Paletas: o tema usa só o azul.
+- Paletas e "Artes dos consoles": o tema usa só o azul e os ícones dos consoles; as duas opções continuam nas Configurações, mas não mudam o PS3.
 
 ## Como vai funcionar
 Decisões minhas (o João liberou as decisões e pediu para não pedir confirmação, 2026-12-26), seguindo o mockup aprovado:
@@ -30,8 +30,10 @@ Decisões minhas (o João liberou as decisões e pediu para não pedir confirma�
 - [x] Opção "Estilo PS3" nas Configurações (chaves e textos em pt-BR e inglês).
 - [x] `Ps3Theme` e previews (deitado e em pé).
 - [x] Teste no emulador: em pé e deitado, ▼ abre, ▲ ▼ andam, ◀ ▶ trocam de console, X favorita.
-- [ ] Revisão independente e correções.
-- [ ] PR e merge.
+- [x] Revisão independente e correções.
+- [x] PR e merge.
 
 ## Histórico
 - 2026-12-26: criado depois do merge do modo em pé (PR #4). No emulador, o brilho do console com `Modifier.shadow` saiu como uma mancha escura: trocado por um degradê radial branco.
+- 2026-12-26: a revisão independente achou um problema **importante**: na coluna, um arraste rápido para baixo no primeiro jogo chamava "voltar" duas vezes no mesmo evento, e o segundo fechava o launcher. Reproduzido no emulador (`adb shell input swipe 400 520 400 1400 100` → foi para a tela inicial do Android). Correção: ação nova `LauncherActions.onClose` (só fecha a lista, nunca sai), usada nos toques e arrastes do PS3; o arraste vertical soma os passos e avisa uma vez só, e para no último jogo. Depois: três arrastes iguais e o launcher continua aberto. Também: brilho do console com `requiredSize` (antes saía cortado) e nome de variável repetido.
+- 2026-12-26: menores adiados: ▼ segurado dá a volta na lista (o ▲ para no primeiro); nome de console muito longo passa da borda em pé; a onda cria dois `Path` por quadro; o arraste lateral nos consoles (peça comum aos três temas) ainda pode perder um passo num arraste muito rápido.
