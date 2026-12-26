@@ -1,6 +1,6 @@
 # Spec 0004: Tema B do launcher (estilo PS5)
 
-**Status:** em andamento (branch `cartridge/tema-b-ps5`). **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
+**Status:** pronta, PR #3 aberto, aguardando OK do João para o merge (branch `cartridge/tema-b-ps5`). **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
 
 ## O que é
 Segundo visual do launcher, escolhido em Configurações. Inspirado na tela inicial do PS5: fundo escuro de tela cheia, ícones dos consoles no alto, nome grande à esquerda e a fileira de capas embaixo. O João aprovou o mockup em 2026-12-26 (`.superpowers/brainstorm/1983-1798284553/content/tema-b.html`) com um ajuste: com o foco nos consoles, o fundo é um **wallpaper do console com personagens dos jogos** (tema Epic Noir), e a tela do jogo só aparece quando a seleção desce para os jogos.
@@ -57,7 +57,8 @@ Iguais aos do tema A, mais: **▼** nos consoles abre o console (desce para os j
 - [x] Créditos do Epic Noir no Sobre
 - [x] Testes unitários, build, teste no emulador
 - [x] Revisão independente, correções
-- [ ] Docs (arquitetura do launcher, CLAUDE.md), PR com OK do João
+- [x] Docs (arquitetura do launcher, CLAUDE.md), PR #3 com OK do João
+- [ ] OK do João para o merge
 
 ## Histórico
 - 2026-12-26: João aprovou o layout do mockup B; pediu que o fundo dos consoles não fosse a tela do jogo, e sim uma imagem estilizada e bonita. Testei Colorful e fundos do RetroArch (fotos/desenhos de console: ele não gostou), depois Epic Noir e AlekFull (wallpapers com personagens). Procurei colagens com vários jogos (ckau-book, TronkyFran): só fotos de console. Decidido: Epic Noir.
