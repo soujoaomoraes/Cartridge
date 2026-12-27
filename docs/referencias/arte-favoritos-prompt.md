@@ -2,6 +2,9 @@
 
 **Criado:** 2026-12-27 (spec 0011). O João gera a imagem no Gemini e manda o arquivo original; a imagem entra no app (arte nossa, personagens originais).
 
+## Resultado (2026-12-27)
+O João gerou as duas versões com este prompt e aprovou: `arte-favoritos/favoritos-deitado.png` (1344x756) e `arte-favoritos/favoritos-em-pe.png` (756x1344). Personagens: estudante de anime/visual novel, lutadora, mascote raposa de plataforma, mago de RPG, piloto espacial e robozinho.
+
 ## Por que assim
 - O João quer um personagem por tipo de jogo (plataforma, luta, anime/visual novel, RPG, nave...), em desenho liso, não pixel art.
 - Uma primeira imagem dele no Gemini gostou da ideia, mas não combinava com o app e tinha elementos que lembram jogos famosos (bloco de grama cúbico, anéis dourados). O prompt abaixo corrige isso.
