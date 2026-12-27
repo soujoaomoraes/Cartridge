@@ -72,7 +72,15 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ArtRef
+import com.swordfish.lemuroid.app.mobile.feature.launcher.HintMark
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHint
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHints
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
+import com.swordfish.lemuroid.app.mobile.feature.launcher.label
+import com.swordfish.lemuroid.app.mobile.feature.launcher.onClick
+import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherPalette
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import kotlin.math.abs
@@ -138,10 +146,23 @@ internal fun blockColor(block: LauncherBlock?): Color =
     )
 
 internal data class ArtflixHint(
-    val badge: String,
+    val hint: LauncherHint,
+    val game: Game?,
     val label: String,
     val onClick: () -> Unit,
 )
+
+/** Dicas do rodapé (spec 0011). A de Configurações fica no "⚙ AJUSTES", que ganha o selo do botão. */
+@Composable
+internal fun artflixHints(
+    state: LauncherState,
+    actions: LauncherActions,
+    game: Game?,
+): List<ArtflixHint> =
+    LauncherHints
+        .of(onGame = game != null, gamepad = state.gamepad)
+        .filter { it.action != LauncherHint.Action.SETTINGS }
+        .map { ArtflixHint(it, game, it.label(game), it.onClick(actions, game)) }
 
 private val PanelShape =
     GenericShape { size, _ ->
@@ -168,6 +189,7 @@ internal fun ArtflixFrame(
     onSettings: () -> Unit,
     onSearch: () -> Unit,
     wallpaper: ArtRef? = null,
+    gamepad: Boolean = false,
     row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
 ) {
     // Fundo e painel vão até a borda (por baixo do recorte da câmera); o conteúdo respeita o recorte.
@@ -195,6 +217,7 @@ internal fun ArtflixFrame(
             onSettings,
             onSearch,
             wallpaper,
+            gamepad,
             row,
         )
     }
@@ -216,6 +239,7 @@ private fun ArtflixContent(
     onSettings: () -> Unit,
     onSearch: () -> Unit,
     wallpaper: ArtRef?,
+    gamepad: Boolean,
     row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
@@ -355,6 +379,7 @@ private fun ArtflixContent(
                         colors,
                         s,
                         onSettings,
+                        badge = if (gamepad) LauncherHints.SETTINGS_BUTTON else null,
                     )
                     if (!portrait) hints.forEach { HintItem(it, colors, s) }
                 }
@@ -384,22 +409,7 @@ private fun HintItem(
     s: ArtflixScale,
 ) {
     Row(Modifier.clickable(onClick = hint.onClick), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(s.dp(20)).background(colors.ink, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                hint.badge,
-                color = colors.background,
-                fontWeight = FontWeight.Black,
-                style =
-                    TextStyle(
-                        fontSize = s.sp(12),
-                        lineHeight = s.sp(12),
-                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                    ),
-            )
-        }
+        HintMark(hint.hint, hint.game, colors.ink, colors.background, s)
         Spacer(Modifier.width(s.dp(4)))
         Text(hint.label, color = colors.ink, fontSize = s.sp(12), fontWeight = FontWeight.Bold)
     }
@@ -548,8 +558,13 @@ private fun IconHint(
     colors: ArtflixColors,
     s: ArtflixScale,
     onClick: () -> Unit,
+    badge: String? = null,
 ) {
     Row(Modifier.clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        if (badge != null) {
+            HintMark(LauncherHint(LauncherHint.Action.SETTINGS, badge), null, colors.ink, colors.background, s)
+            Spacer(Modifier.width(s.dp(4)))
+        }
         Icon(icon, contentDescription = null, tint = colors.ink, modifier = Modifier.size(s.dp(18)))
         Spacer(Modifier.width(s.dp(4)))
         Text(label, color = colors.ink, fontSize = s.sp(12), fontWeight = FontWeight.Bold)

@@ -38,6 +38,7 @@ import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.app.shared.main.BusyActivity
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
+import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.common.coroutines.safeLaunch
 import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
 import com.swordfish.lemuroid.lib.android.RetrogradeComponentActivity
@@ -70,6 +71,9 @@ class LauncherActivity :
     @Inject
     lateinit var gameLaunchTaskHandler: GameLaunchTaskHandler
 
+    @Inject
+    lateinit var inputDeviceManager: InputDeviceManager
+
     private val viewModel: LauncherViewModel by viewModels {
         LauncherViewModel.Factory(retrogradeDb, sharedPreferences, applicationContext)
     }
@@ -93,6 +97,11 @@ class LauncherActivity :
                 override fun handleOnBackPressed() = handleBack()
             },
         )
+
+        // Dicas do controle só com controle conectado; a troca é automática (spec 0011).
+        lifecycleScope.launch {
+            inputDeviceManager.getGamePadsObservable().collect { viewModel.setGamepad(it.isNotEmpty()) }
+        }
 
         lifecycleScope.launch {
             PendingOperationsMonitor(applicationContext).anyOperationInProgress().collect { operationInProgress = it }

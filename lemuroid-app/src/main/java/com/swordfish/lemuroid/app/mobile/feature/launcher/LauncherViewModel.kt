@@ -51,6 +51,8 @@ data class LauncherState(
     val scanning: Boolean = false,
     /** Fundos que vêm no APK, por nome do [ArtPack]: hoje só a arte dos Favoritos ([FavoritesArt]). */
     val bundledWallpapers: Map<String, ArtRef> = emptyMap(),
+    /** Há controle conectado: o rodapé mostra os botões do controle em vez dos botões de toque. */
+    val gamepad: Boolean = false,
 ) {
     val isEmpty: Boolean get() = loaded && blocks.isEmpty()
 
@@ -177,6 +179,8 @@ class LauncherViewModel(
 
     /** Resultado da pesquisa: abre o console do jogo, com ele selecionado. */
     fun jumpTo(hit: SearchHit) = ui.update { it.jumpTo(hit) }
+
+    fun setGamepad(connected: Boolean) = ui.update { it.copy(gamepad = connected) }
 
     /** Guarda a imagem escolhida na galeria como fundo do console [name] e recarrega. */
     fun chooseWallpaper(

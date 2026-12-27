@@ -74,7 +74,12 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ArtRef
 import com.swordfish.lemuroid.app.mobile.feature.launcher.EmptyLibraryContent
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ConsoleFont
+import com.swordfish.lemuroid.app.mobile.feature.launcher.HintMark
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHint
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHints
+import com.swordfish.lemuroid.app.mobile.feature.launcher.label
+import com.swordfish.lemuroid.app.mobile.feature.launcher.onClick
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
@@ -562,20 +567,7 @@ object Ps3Theme : LauncherTheme {
         s: ArtflixScale,
     ) {
         val game = if (focusOnGames) block.games.getOrNull(state.selectedGame) else null
-        val hints =
-            if (game == null) {
-                listOf(
-                    Triple("A", stringResource(R.string.launcher_key_open), actions.onOpen),
-                    Triple("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
-                )
-            } else {
-                listOf(
-                    Triple("A", stringResource(R.string.launcher_key_play)) { actions.onPlay(game) },
-                    Triple("B", stringResource(R.string.launcher_key_back), actions.onBack),
-                    Triple("X", stringResource(R.string.launcher_key_favorite)) { actions.onFavorite(game) },
-                    Triple("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
-                )
-            }
+        val hints = LauncherHints.of(onGame = game != null, gamepad = state.gamepad, ownPlayButtons = false)
         Box(Modifier.fillMaxSize()) {
             Row(
                 Modifier
@@ -594,7 +586,7 @@ object Ps3Theme : LauncherTheme {
                     maxLines = 1,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(s.dp(16))) {
-                    hints.forEach { (badge, label, onClick) -> Hint(badge, label, s, onClick) }
+                    hints.forEach { Hint(it, game, actions, s) }
                 }
             }
         }
@@ -602,31 +594,16 @@ object Ps3Theme : LauncherTheme {
 
     @Composable
     private fun Hint(
-        badge: String,
-        label: String,
+        hint: LauncherHint,
+        game: Game?,
+        actions: LauncherActions,
         s: ArtflixScale,
-        onClick: () -> Unit,
     ) {
-        Row(Modifier.clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(s.dp(20)).background(LocalPs3Colors.current.ink, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    badge,
-                    color = LocalPs3Colors.current.badgeText,
-                    fontWeight = FontWeight.Black,
-                    style =
-                        TextStyle(
-                            fontSize = s.sp(12),
-                            lineHeight = s.sp(12),
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                        ),
-                )
-            }
+        Row(Modifier.clickable(onClick = hint.onClick(actions, game)), verticalAlignment = Alignment.CenterVertically) {
+            HintMark(hint, game, LocalPs3Colors.current.ink, LocalPs3Colors.current.badgeText, s)
             Spacer(Modifier.width(s.dp(5)))
             Text(
-                label,
+                hint.label(game),
                 color = LocalPs3Colors.current.ink.copy(alpha = 0.85f),
                 fontSize = s.sp(12),
                 fontWeight = FontWeight.SemiBold,
