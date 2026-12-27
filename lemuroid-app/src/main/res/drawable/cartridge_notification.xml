@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge: ícone pequeno das notificações (silhueta do D1): o cartucho vazado na tela e nos botões. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="144"
+    android:viewportHeight="144">
+    <group android:translateX="6" android:translateY="6">
+        <path
+            android:fillColor="#ffffff"
+            android:fillType="evenOdd"
+            android:pathData="M36,24h60v8h8v68h-8v8h-60v-8h-8v-68h8z M40,40v32h52v-32z M40,80v8h8v-8z M52,80v8h8v-8z M64,80v8h8v-8z M76,80v8h16v-8z" />
+        <path android:fillColor="#ffffff" android:pathData="M48,48h8v8h-8z M56,56h8v8h-8z M64,48h8v8h-8z M72,56h8v8h-8z" />
+    </group>
+</vector>
