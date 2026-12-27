@@ -22,11 +22,12 @@ Acrescentar o Sega Saturn como console no Cartridge. O pedido do João veio em 2
   - São compilados pelo `nucleos.yml` a partir do código, com commit e NDK fixos, para arm64-v8a e x86_64.
   - Os candidatos são Beetle Saturn (`mednafen_saturn`), YabaSanshiro e Yabause, todos GPL-2.0-or-later.
   - Os que passarem no teste do emulador vão para uma Release `nucleos-*` e para o `cartridge-cores/cores.txt`, com SHA-256, como o TIC-80.
-- **Escolha do núcleo:** vários núcleos no mesmo console usam a escolha de núcleo que o Lemuroid já tem (lista de `SystemCoreConfig`). **Decidido:** YabaSanshiro como padrão (dynarec arm64; exige BIOS) e Yabause como alternativa (sem BIOS, lento). Beetle fica de fora por ora (pesado). Detalhes em `docs/arquitetura/nucleos.md`.
+- **Escolha do núcleo:** vários núcleos no mesmo console usam a escolha de núcleo que o Lemuroid já tem (lista de `SystemCoreConfig`). **Decidido:** Yabause como padrão (abre sem BIOS, lento) e YabaSanshiro como alternativa (dynarec arm64; exige BIOS), até o YabaSanshiro ser testado com BIOS. Beetle fica de fora por ora (pesado). Detalhes em `docs/arquitetura/nucleos.md`.
 - **Sistema:**
   - `SystemID.SATURN("saturn")`, `MetaSystemID.SATURN`, abreviação "Saturn".
-  - Nenhuma extensão exclusiva (todas existem em PS1, Sega CD etc.): `cue`, `chd`, `ccd`, `m3u`, `iso` e `mds` só contam dentro de uma pasta com "saturn" no caminho (`scanByPathAndSupportedExtensions`), como no PS1.
-  - `bin` fica de fora: é a trilha do `.cue` e viraria jogo repetido.
+  - Nenhuma extensão exclusiva (todas existem em PS1, Sega CD etc.): `cue`, `chd`, `m3u` e `iso` só contam dentro de uma pasta com "saturn" no caminho (`scanByPathAndSupportedExtensions`), como no PS1.
+  - `bin` fica de fora: é a trilha do `.cue` e viraria jogo repetido. `ccd` e `mds` também: pela pasta do Android o app não copia o `.img`/`.mdf` junto.
+  - `.m3u`: o Yabause troca de disco; o YabaSanshiro abre o disco 1 (`YabaSanshiroGameFileProcessor`).
   - `supportedOnlyArchitectures = arm64-v8a, x86_64`.
 - **BIOS:** hashes do `sega_101.bin` (JP) e do `mpr-17933.bin` (US/EU) em `bios/CartridgeBios.kt`, somados à lista do `BiosManager`. A pessoa coloca a sua BIOS na pasta de jogos. O YabaSanshiro declara a BIOS como obrigatória, então o app avisa antes de abrir.
 - **Controle:** layouts de toque `SATURN` (Yabause) e `SATURN_YABASANSHIRO` (C e Z trocados), a partir do `Genesis6`, mais L e R. `libretroId = 1` para o núcleo ligar o controle. Os botões seguem o mapeamento RetroPad de cada núcleo, conferido no código-fonte.
@@ -45,10 +46,12 @@ Acrescentar o Sega Saturn como console no Cartridge. O pedido do João veio em 2
 - [x] Launcher: nome, ano, cor, arte, wallpaper e ícone.
 - [x] Créditos e licenças.
 - [x] Teste no emulador.
-- [ ] Revisão independente, PR e merge.
+- [x] Revisão independente (dois achados importantes e quatro menores, corrigidos ou registrados).
+- [ ] PR e merge.
 - [ ] Na fase final: YabaSanshiro com a BIOS do João e velocidade no celular dele.
 
 ## Histórico
 - 2026-12-27: o CI passou a compilar os três candidatos (commits: beetle `863e876`, yabasanshiro `848ad36`, yabause `80f30eb`).
 - 2026-12-27: teste no emulador. YabaSanshiro sem BIOS fecha o app ("missing the bios, ABORTING"), daí o `requiredBIOS`. Yabause abre os homebrew sem BIOS. Com o controle do Mega Drive os botões não funcionavam (porta sem controle no Yabause): resolvido com `libretroId = 1`. O cache do SAF confundiu três jogos com o mesmo `game.bin` (achado herdado, em `docs/arquitetura/nucleos.md`).
 - 2026-12-27: implementado com testes (13 no `SaturnTest`, 136 no total). Release `nucleos-2026-12-27` só com os núcleos. No emulador os 10 botões de toque acendem o botão certo e o app avisa da falta de BIOS no YabaSanshiro.
+- 2026-12-27: revisão independente. Corrigido: `.m3u` no YabaSanshiro (abre o disco 1), `ccd`/`mds` removidos (não abririam pela pasta do Android), `hasMultiDiskSupport`, padrão trocado para o Yabause até o YabaSanshiro abrir um jogo com BIOS, avisos das bibliotecas de terceiros (`saturn-THIRD-PARTY.txt`) e código-fonte anexado à Release. Registrado: busca por pasta usa o nome do arquivo (herdado) e só duas versões de BIOS. 18 testes no `SaturnTest`.

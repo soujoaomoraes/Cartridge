@@ -1466,13 +1466,22 @@ data class GameSystem(
                     ),
                     uniqueExtensions = listOf("p8", "p8.png"),
                 ),
-                // Cartridge (spec 0010): YabaSanshiro (rápido, exige a BIOS da pessoa) e Yabause (sem BIOS, lento).
+                // Cartridge (spec 0010): Yabause (padrão, abre sem BIOS, lento) e YabaSanshiro (rápido, exige a BIOS da pessoa).
                 GameSystem(
                     SystemID.SATURN,
                     "Sega - Saturn",
                     R.string.game_system_title_saturn,
                     R.string.game_system_abbr_saturn,
                     listOf(
+                        SystemCoreConfig(
+                            CoreID.YABAUSE,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(SaturnControllerConfigs.STANDARD),
+                                    1 to arrayListOf(SaturnControllerConfigs.STANDARD),
+                                ),
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
+                        ),
                         SystemCoreConfig(
                             CoreID.YABASANSHIRO,
                             controllerConfigs =
@@ -1484,19 +1493,11 @@ data class GameSystem(
                             requiredBIOS = listOf(BiosRequirement(listOf("sega_101.bin", "mpr-17933.bin"))),
                             supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
                         ),
-                        SystemCoreConfig(
-                            CoreID.YABAUSE,
-                            controllerConfigs =
-                                hashMapOf(
-                                    0 to arrayListOf(SaturnControllerConfigs.STANDARD),
-                                    1 to arrayListOf(SaturnControllerConfigs.STANDARD),
-                                ),
-                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
-                        ),
                     ),
                     uniqueExtensions = listOf(),
-                    // Sem "bin": é a trilha do .cue (como no PS1).
-                    supportedExtensions = listOf("cue", "chd", "ccd", "m3u", "iso", "mds"),
+                    // Sem "bin" (trilha do .cue, como no PS1). Sem "ccd"/"mds": pela pasta do Android o app
+                    // copia só esse arquivo, sem o .img/.mdf ao lado, e o jogo não abriria.
+                    supportedExtensions = listOf("cue", "chd", "m3u", "iso"),
                     scanOptions =
                         ScanOptions(
                             scanByFileName = false,
@@ -1504,6 +1505,7 @@ data class GameSystem(
                             scanByPathAndFileName = false,
                             scanByPathAndSupportedExtensions = true,
                         ),
+                    hasMultiDiskSupport = true,
                 ),
             )
 

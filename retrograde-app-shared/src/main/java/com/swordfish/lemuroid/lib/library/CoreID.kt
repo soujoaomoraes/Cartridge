@@ -8,6 +8,7 @@ import com.swordfish.lemuroid.lib.core.assetsmanager.PPSSPPAssetsManager
 import com.swordfish.lemuroid.lib.game.fileprocessor.ArmSX2GameFileProcessor
 import com.swordfish.lemuroid.lib.game.fileprocessor.GameFileProcessor
 import com.swordfish.lemuroid.lib.game.fileprocessor.NoGameFileProcessor
+import com.swordfish.lemuroid.lib.game.fileprocessor.YabaSanshiroGameFileProcessor
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 
 enum class CoreID(
@@ -160,6 +161,7 @@ enum class CoreID(
         fun getGameFileProcessor(coreID: CoreID): GameFileProcessor =
             when (coreID) {
                 ARMSX2 -> ArmSX2GameFileProcessor
+                YABASANSHIRO -> YabaSanshiroGameFileProcessor
                 else -> NoGameFileProcessor
             }
 

@@ -2,6 +2,8 @@ package com.swordfish.lemuroid.app.mobile.feature.launcher
 
 import android.view.KeyEvent
 import com.swordfish.lemuroid.lib.bios.CartridgeBios
+import com.swordfish.lemuroid.lib.library.db.entity.DataFile
+import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.library.BiosRequirement
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.GameSystem
@@ -25,8 +27,18 @@ class SaturnTest {
         assertNull(GameSystem.findByUniqueFileExtension("cue"))
         assertTrue(saturn.scanOptions.scanByPathAndSupportedExtensions)
         assertFalse(saturn.scanOptions.scanByUniqueExtension)
-        assertEquals(listOf("cue", "chd", "ccd", "m3u", "iso", "mds"), saturn.supportedExtensions)
+        assertEquals(listOf("cue", "chd", "m3u", "iso"), saturn.supportedExtensions)
     }
+
+    @Test
+    fun discFormatsWithSideFilesTheAppCannotCopyAreLeftOut() {
+        // Pela pasta do Android (SAF) o app só copia o .ccd/.mds, sem o .img/.mdf ao lado: não abriria.
+        assertFalse("ccd" in saturn.supportedExtensions)
+        assertFalse("mds" in saturn.supportedExtensions)
+    }
+
+    @Test
+    fun remembersTheDiscInSaveStates() = assertTrue(saturn.hasMultiDiskSupport)
 
     @Test
     fun binTracksAreNotListedAsGames() {
@@ -35,8 +47,9 @@ class SaturnTest {
     }
 
     @Test
-    fun yabaSanshiroIsTheDefaultAndYabauseTheAlternative() {
-        assertEquals(listOf(CoreID.YABASANSHIRO, CoreID.YABAUSE), saturn.systemCoreConfigs.map { it.coreID })
+    fun yabauseIsTheDefaultUntilYabaSanshiroIsTestedWithABios() {
+        // O padrão abre sem BIOS; o YabaSanshiro (mais rápido, com BIOS) fica em Alterar Núcleos.
+        assertEquals(listOf(CoreID.YABAUSE, CoreID.YABASANSHIRO), saturn.systemCoreConfigs.map { it.coreID })
         assertEquals("libyabasanshiro_libretro_android.so", CoreID.YABASANSHIRO.libretroFileName)
         assertEquals("libyabause_libretro_android.so", CoreID.YABAUSE.libretroFileName)
     }
@@ -89,6 +102,43 @@ class SaturnTest {
         assertEquals(KeyEvent.KEYCODE_BUTTON_L1, sanshiro.c)
         assertEquals(KeyEvent.KEYCODE_BUTTON_R1, sanshiro.z)
         assertEquals(SaturnKeys.STANDARD.copy(c = sanshiro.c, z = sanshiro.z), sanshiro)
+    }
+
+    private fun game(fileName: String) =
+        Game(
+            fileName = fileName,
+            fileUri = "uri/$fileName",
+            title = "x",
+            systemId = "saturn",
+            developer = null,
+            coverFrontUrl = null,
+            lastIndexedAt = 0,
+        )
+
+    private fun data(fileName: String) = DataFile(gameId = 1, fileName = fileName, fileUri = "uri/$fileName", lastIndexedAt = 0, path = null)
+
+    @Test
+    fun yabaSanshiroOpensTheFirstDiscOfAPlaylist() {
+        // O YabaSanshiro não lê .m3u: abre o disco 1 (o primeiro .cue em ordem de nome).
+        val files = listOf(data("Jogo (Disc 2).cue"), data("Jogo (Disc 2).bin"), data("Jogo (Disc 1).cue"), data("Jogo (Disc 1).bin"))
+        val (loaded, rest) = CoreID.getGameFileProcessor(CoreID.YABASANSHIRO).process(game("Jogo.m3u"), files)
+        assertEquals("Jogo (Disc 1).cue", loaded.fileName)
+        assertEquals("uri/Jogo (Disc 1).cue", loaded.fileUri)
+        assertEquals(setOf("Jogo (Disc 2).cue", "Jogo (Disc 2).bin", "Jogo (Disc 1).bin"), rest.map { it.fileName }.toSet())
+    }
+
+    @Test
+    fun yabaSanshiroLeavesSingleDiscsAlone() {
+        val files = listOf(data("Jogo.bin"))
+        val result = CoreID.getGameFileProcessor(CoreID.YABASANSHIRO).process(game("Jogo.cue"), files)
+        assertEquals(game("Jogo.cue") to files, result)
+    }
+
+    @Test
+    fun yabauseReadsPlaylistsItself() {
+        val files = listOf(data("Jogo (Disc 1).cue"))
+        val result = CoreID.getGameFileProcessor(CoreID.YABAUSE).process(game("Jogo.m3u"), files)
+        assertEquals(game("Jogo.m3u") to files, result)
     }
 
     @Test
