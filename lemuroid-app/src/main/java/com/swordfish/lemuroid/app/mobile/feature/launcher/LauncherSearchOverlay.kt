@@ -3,7 +3,7 @@ package com.swordfish.lemuroid.app.mobile.feature.launcher
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -81,8 +82,8 @@ fun LauncherSearchOverlay(
         Modifier
             .fillMaxSize()
             .background(colors.background.copy(alpha = 0.97f))
-            // Toques no fundo não chegam ao tema por baixo.
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+            // Toques no fundo não chegam ao tema por baixo (sem clickable: o fundo não deve receber foco).
+            .pointerInput(Unit) { detectTapGestures { } },
     ) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

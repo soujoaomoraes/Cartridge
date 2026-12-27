@@ -77,6 +77,13 @@ class LauncherSearchTest {
     }
 
     @Test
+    fun jumpToVanishedGameKeepsState() {
+        val state = LauncherState(blocks = listOf(gba, snes.copy(games = listOf(marioKart))), selected = 0)
+        val hit = LauncherSearch.results(blocks, "world").single()
+        assertEquals(state, state.jumpTo(hit))
+    }
+
+    @Test
     fun jumpToVanishedConsoleKeepsState() {
         val state = LauncherState(blocks = listOf(gba), selected = 0)
         val hit = LauncherSearch.results(blocks, "world").single()

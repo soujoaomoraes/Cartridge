@@ -45,11 +45,11 @@ object LauncherSearch {
         Normalizer.normalize(text.trim().lowercase(), Normalizer.Form.NFD).replace(marks, "")
 }
 
-/** Abre o console do jogo achado, com ele selecionado. Se o console sumiu da biblioteca, nada muda. */
+/** Abre o console do jogo achado, com ele selecionado. Se o console ou o jogo sumiram da biblioteca, nada muda. */
 fun LauncherState.jumpTo(hit: SearchHit): LauncherState {
     val index = blocks.indexOfFirst { it.key == hit.blockKey }
     if (index < 0) return this
-    val games = blocks[index].games
-    val gameIndex = games.indexOfFirst { it.id == hit.game.id }.takeIf { it >= 0 } ?: hit.gameIndex.coerceIn(0, games.lastIndex.coerceAtLeast(0))
+    val gameIndex = blocks[index].games.indexOfFirst { it.id == hit.game.id }
+    if (gameIndex < 0) return this
     return copy(selected = index, openBlockKey = hit.blockKey, selectedGame = gameIndex)
 }
