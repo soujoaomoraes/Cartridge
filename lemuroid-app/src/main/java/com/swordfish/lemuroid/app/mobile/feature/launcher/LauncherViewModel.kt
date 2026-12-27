@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -44,8 +45,10 @@ data class LauncherState(
     val themeLoaded: Boolean = false,
     /** Wallpapers baixados (temas PS5 e PS3), por nome do [ArtPack] (mais o padrão). */
     val wallpapers: Map<String, ArtRef> = emptyMap(),
-    /** Fundos escolhidos pela pessoa no app (menu › "Trocar fundo deste console"), por nome do [ArtPack]. */
+    /** Fundos escolhidos pela pessoa no app (Configurações › Fundo dos consoles), por nome do [ArtPack]. */
     val chosenWallpapers: Map<String, ArtRef> = emptyMap(),
+    /** Indexação da pasta de jogos em andamento (a tela vazia mostra "Procurando jogos…"). */
+    val scanning: Boolean = false,
 ) {
     val isEmpty: Boolean get() = loaded && blocks.isEmpty()
 
@@ -91,6 +94,12 @@ class LauncherViewModel(
                     favorites.sync(games)
                     ui.update { it.withBlocks(blocks, palette) }
                 }
+        }
+
+        viewModelScope.launch {
+            PendingOperationsMonitor(appContext)
+                .isDirectoryScanInProgress()
+                .collect { scanning -> ui.update { it.copy(scanning = scanning) } }
         }
 
         val artKey = appContext.getString(R.string.pref_key_launcher_art)

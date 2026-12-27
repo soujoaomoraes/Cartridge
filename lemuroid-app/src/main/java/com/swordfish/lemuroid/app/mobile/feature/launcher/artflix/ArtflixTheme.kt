@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.launcher.EmptyLibraryContent
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
@@ -256,25 +257,14 @@ object ArtflixTheme : LauncherTheme {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (state.loaded) {
-                Text(
-                    stringResource(R.string.launcher_empty_title),
-                    color = colors.ink,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Black,
-                )
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = actions.onPickFolder,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = colors.accent,
-                            contentColor = colors.background,
-                        ),
-                ) {
-                    Text(stringResource(R.string.launcher_empty_action))
-                }
-            }
+            EmptyLibraryContent(
+                state,
+                actions,
+                ink = colors.ink,
+                buttonColors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.background),
+                titleSize = 24.sp,
+                titleWeight = FontWeight.Black,
+            )
         }
     }
 
