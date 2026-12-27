@@ -1,0 +1,50 @@
+# Spec 0010: Sega Saturn
+
+**Status:** em andamento. **Criada:** 2026-12-27. **Atualizada:** 2026-12-27.
+
+## O que é
+Acrescentar o Sega Saturn como console no Cartridge. O pedido do João veio em 2026-12-26 ("adicionar outros núcleos, como o do WII e do Sega Saturn"). Em 2026-12-27 ele escolheu "pode seguir com o saturn primeiro". A pesquisa está em `docs/referencias/pesquisa-saturn-wii.md`.
+
+## Casos de uso
+- Como jogador, coloco meus jogos de Saturn (`.cue`/`.bin`, `.chd`, `.ccd`, `.m3u`) numa pasta `saturn` e eles aparecem no launcher com a arte e o wallpaper do console.
+- Como jogador, coloco a BIOS do meu Saturn na pasta de jogos e o app a reconhece sozinho.
+- Como jogador sem BIOS, ainda consigo jogar, pelo núcleo que emula a BIOS.
+- Como jogador, uso controles de toque com os botões do Saturn: A, B, C, X, Y, Z, L, R e Start.
+
+## Fora do escopo
+- Trazer BIOS ou jogos no app: nunca.
+- Capas e nomes de jogos, porque a base de dados do app não tem o Saturn. Os jogos aparecem pelo nome do arquivo.
+- Cartuchos de expansão (KOF95, Ultraman) e o arcade ST-V.
+- Prometer velocidade no celular antes do teste final, que é no aparelho do João.
+
+## Como vai funcionar
+- **Núcleos:**
+  - São compilados pelo `nucleos.yml` a partir do código, com commit e NDK fixos, para arm64-v8a e x86_64.
+  - Os candidatos são Beetle Saturn (`mednafen_saturn`), YabaSanshiro e Yabause, todos GPL-2.0-or-later.
+  - Os que passarem no teste do emulador vão para uma Release `nucleos-*` e para o `cartridge-cores/cores.txt`, com SHA-256, como o TIC-80.
+- **Escolha do núcleo:** vários núcleos no mesmo console usam a escolha de núcleo que o Lemuroid já tem (lista de `SystemCoreConfig`). O padrão sai do teste: o mais rápido que rodar bem.
+- **Sistema:**
+  - `SystemID.SATURN("saturn")`, `MetaSystemID.SATURN`, abreviação "SS".
+  - Extensões exclusivas: `ccd`, `chd`, `cue`, `m3u`.
+  - `iso`, `bin` e `mds` só contam dentro de uma pasta com "saturn" no caminho (`scanByPathAndSupportedExtensions`), porque conflitam com outros consoles.
+  - `supportedOnlyArchitectures = arm64-v8a, x86_64`.
+- **BIOS:** hashes do `sega_101.bin` (JP), do `mpr-17933.bin` (US/EU) e do `saturn_bios.bin` no `BiosManager`. A pessoa coloca a sua BIOS na pasta de jogos.
+- **Controle:** novo layout de toque `SATURN`, a partir do `Genesis6`, mais L e R. Os botões seguem o mapeamento RetroPad do núcleo, conferido no código-fonte.
+- **Launcher:**
+  - `LauncherSystems`: Sega · 1994, com uma cor.
+  - `ArtPack`: `saturn`, que existe no Art Book Next e no Epic Noir.
+  - Ícone vetorial próprio.
+- **Créditos:** núcleos e licenças em `assets/licenses` e no `cartridge_credits`.
+- **Teste no emulador:** com jogos *homebrew* livres de Saturn. Sem BIOS, pelo Yabause; com BIOS, só se o João fornecer a dele.
+
+## Passos
+- [ ] Compilar os três candidatos no CI (arm64 e x86_64).
+- [ ] Testar cada núcleo no emulador com um homebrew; registrar o que abre, a velocidade e se precisa de BIOS.
+- [ ] Escolher os núcleos e o padrão; Release `nucleos-*` e `cores.txt`.
+- [ ] Sistema, extensões, BIOS e layout de controle, com testes antes do código.
+- [ ] Launcher: nome, ano, cor, arte, wallpaper e ícone.
+- [ ] Créditos e licenças.
+- [ ] Teste no emulador, revisão independente, PR e merge.
+
+## Histórico
+- 2026-12-27: o CI passou a compilar os três candidatos (commits: beetle `863e876`, yabasanshiro `848ad36`, yabause `80f30eb`).
