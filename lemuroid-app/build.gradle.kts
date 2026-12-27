@@ -11,6 +11,16 @@ plugins {
 }
 
 android {
+    // Cartridge (spec 0011, passo 10): núcleos do LemuroidCores dentro do APK no sabor bundle.
+    val bundledCoreDirs =
+        rootDir.resolve("lemuroid-cores").listFiles { f -> f.name.startsWith("lemuroid_core_") }.orEmpty()
+            .sorted().map { it.resolve("src/main/jniLibs") }.filter { it.isDirectory }
+    if (gradle.startParameter.taskNames.any { it.contains("Bundle") }) {
+        check(bundledCoreDirs.isNotEmpty()) {
+            "Sem núcleos em lemuroid-cores/: rode git submodule update --init (o APK sairia sem núcleos)."
+        }
+    }
+    sourceSets.maybeCreate("bundle").jniLibs.srcDirs(bundledCoreDirs)
     sourceSets.maybeCreate("freeDynamic").assets.srcDir(layout.buildDirectory.dir("generated/core-hashes").get().asFile)
     defaultConfig {
         // Cartridge: numeração própria (docs/arquitetura/release.md). Os núcleos do Lemuroid seguem
@@ -67,6 +77,12 @@ android {
         // Include cores in the final apk
         create("bundle") {
             dimension = "cores"
+            // Cartridge (spec 0011, passo 10): a Release leva os núcleos no APK. Arquiteturas por
+            // -PcartridgeAbis (a Release usa só arm64-v8a; o padrão inclui x86_64 para o emulador).
+            ndk {
+                abiFilters +=
+                    providers.gradleProperty("cartridgeAbis").getOrElse("arm64-v8a,x86_64").split(",").map { it.trim() }
+            }
         }
 
         // Download cores on demand (from GooglePlay or GitHub)
@@ -141,7 +157,8 @@ dependencies {
     "baselineProfile"(project(":baselineprofile"))
     implementation(deps.libs.androidx.profileInstaller)
 
-    "bundleImplementation"(project(":bundled-cores"))
+    // Cartridge (spec 0011, passo 10): no lugar de ":bundled-cores" (links simbólicos, que não funcionam no
+    // Windows), o sabor bundle lê os .so direto das pastas lemuroid_core_* do submódulo (ver android.sourceSets).
     implementation(project(":cartridge-cores")) // Cartridge: TIC-80 (spec 0007)
 
     "freeImplementation"(project(":lemuroid-app-ext-free"))
