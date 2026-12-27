@@ -170,11 +170,12 @@ object Ps3Theme : LauncherTheme {
                 val s = ArtflixScale.of(maxWidth.value, maxHeight.value)
                 val portrait = ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)
                 // O wallpaper fica sempre por baixo: aparece enquanto a imagem do jogo carrega ou se ela faltar.
+                val backdrop = wallpaper?.forScreen(portrait)
                 if (game != null) {
-                    if (wallpaper != null) Backdrop(wallpaper, colors)
+                    if (backdrop != null) Backdrop(backdrop, colors)
                     GameBackdrop(game, colors)
-                } else if (wallpaper != null) {
-                    Backdrop(wallpaper, colors)
+                } else if (backdrop != null) {
+                    Backdrop(backdrop, colors)
                 } else {
                     Wave(Modifier.padding(top = s.dp(LIST_TOP - 40)).fillMaxWidth().height(s.dp(180)))
                 }

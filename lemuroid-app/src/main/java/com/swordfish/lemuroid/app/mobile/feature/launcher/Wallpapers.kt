@@ -17,19 +17,23 @@ object Wallpapers {
     /** Consoles sem wallpaper no Epic Noir: usam o [DEFAULT]. */
     private val missing = setOf("dos", "tic80")
 
-    /** Pares (nome, URL) a baixar. */
+    /** Pares (nome, URL) a baixar. Os Favoritos têm arte própria no APK ([FavoritesArt]). */
     fun downloads(): List<Pair<String, String>> =
-        (ArtPack.allNames().filter { it !in missing } + DEFAULT).map { it to "$BASE_URL$it.jpg" }
+        (ArtPack.allNames().filter { it !in missing && it != ArtPack.FAVORITES } + DEFAULT)
+            .map { it to "$BASE_URL$it.jpg" }
 
     /**
      * Wallpaper de um console: o escolhido no app ([chosen]) › o próprio (`<nome>-fundo` em [custom]) ›
-     * o baixado › o padrão baixado. [custom] é o conteúdo da pasta `_arte`, onde `<nome>` sozinho é a
-     * faixa do Art Book Next, não um wallpaper.
+     * o que vem no APK ([bundled], a arte dos Favoritos) › o baixado › o padrão baixado. [custom] é o
+     * conteúdo da pasta `_arte`, onde `<nome>` sozinho é a faixa do Art Book Next, não um wallpaper.
      */
     fun <T> pick(
         name: String?,
         downloaded: Map<String, T>,
         custom: Map<String, T>,
         chosen: Map<String, T> = emptyMap(),
-    ): T? = name?.let { chosen[it] ?: custom["$it$CUSTOM_SUFFIX"] ?: downloaded[it] } ?: downloaded[DEFAULT]
+        bundled: Map<String, T> = emptyMap(),
+    ): T? =
+        name?.let { chosen[it] ?: custom["$it$CUSTOM_SUFFIX"] ?: bundled[it] ?: downloaded[it] }
+            ?: downloaded[DEFAULT]
 }
