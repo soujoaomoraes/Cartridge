@@ -163,11 +163,17 @@ object Ps3Theme : LauncherTheme {
     ) {
         val colors = animatedPs3Colors(ps3Colors(state.palette, blockColor(block)))
         val wallpaper = state.wallpaperOf(block)
+        // Como no PS5: foco nos jogos mostra a tela de título do jogo escolhido (spec 0011).
+        val game = if (focusOnGames) block.games.getOrNull(state.selectedGame) else null
         CompositionLocalProvider(LocalPs3Colors provides colors) {
             BoxWithConstraints(Modifier.fillMaxSize().background(Brush.linearGradient(colors.gradient))) {
                 val s = ArtflixScale.of(maxWidth.value, maxHeight.value)
                 val portrait = ArtflixScale.isPortrait(maxWidth.value, maxHeight.value)
-                if (wallpaper != null) {
+                // O wallpaper fica sempre por baixo: aparece enquanto a imagem do jogo carrega ou se ela faltar.
+                if (game != null) {
+                    if (wallpaper != null) Backdrop(wallpaper, colors)
+                    GameBackdrop(game, colors)
+                } else if (wallpaper != null) {
                     Backdrop(wallpaper, colors)
                 } else {
                     Wave(Modifier.padding(top = s.dp(LIST_TOP - 40)).fillMaxWidth().height(s.dp(180)))
@@ -208,6 +214,23 @@ object Ps3Theme : LauncherTheme {
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        Veil(colors)
+    }
+
+    /** Tela de título do jogo escolhido (ou a capa, se ela não existir), com o mesmo véu do wallpaper. */
+    @Composable
+    private fun GameBackdrop(
+        game: Game,
+        colors: Ps3Colors,
+    ) {
+        Crossfade(targetState = game, animationSpec = tween(WALLPAPER_FADE_MILLIS), label = "ps3Game") { current ->
+            FallbackImage(LauncherArt.bigArt(current.coverFrontUrl), Modifier.fillMaxSize())
+        }
+        Veil(colors)
+    }
+
+    @Composable
+    private fun Veil(colors: Ps3Colors) {
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
@@ -457,7 +480,7 @@ object Ps3Theme : LauncherTheme {
                     .clip(shape)
                     .background(console),
             ) {
-                FallbackImage(LauncherArt.bigArt(game.coverFrontUrl), Modifier.fillMaxSize())
+                FallbackImage(listOfNotNull(LauncherArt.cover(game.coverFrontUrl)), Modifier.fillMaxSize())
             }
             Spacer(Modifier.width(s.dp(16)))
             Column {

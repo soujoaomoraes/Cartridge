@@ -167,6 +167,7 @@ internal fun ArtflixFrame(
     hints: List<ArtflixHint>,
     onSettings: () -> Unit,
     onSearch: () -> Unit,
+    wallpaper: ArtRef? = null,
     row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
 ) {
     // Fundo e painel vão até a borda (por baixo do recorte da câmera); o conteúdo respeita o recorte.
@@ -193,6 +194,7 @@ internal fun ArtflixFrame(
             hints,
             onSettings,
             onSearch,
+            wallpaper,
             row,
         )
     }
@@ -213,6 +215,7 @@ private fun ArtflixContent(
     hints: List<ArtflixHint>,
     onSettings: () -> Unit,
     onSearch: () -> Unit,
+    wallpaper: ArtRef?,
     row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
@@ -224,6 +227,7 @@ private fun ArtflixContent(
 
         BigArt(
             candidates = artUrl,
+            wallpaper = wallpaper,
             fallback = artFallback,
             background = colors.background,
             modifier =
@@ -407,12 +411,29 @@ private const val SIDE_ART_ASPECT = 454f / 1080f
 @Composable
 private fun BigArt(
     candidates: List<String>,
+    wallpaper: ArtRef?,
     fallback: Color,
     background: Color,
     modifier: Modifier,
 ) {
     Box(modifier.background(Brush.horizontalGradient(listOf(fallback, lerp(fallback, Color.Black, 0.4f))))) {
-        FallbackImage(candidates, Modifier.fillMaxSize())
+        if (wallpaper != null) {
+            // Wallpaper do console, parado (spec 0011). A versão no cache troca quando a pessoa escolhe outro.
+            AsyncImage(
+                model =
+                    ImageRequest
+                        .Builder(LocalContext.current)
+                        .data(wallpaper.uri)
+                        .memoryCacheKey(wallpaper.cacheKey)
+                        .build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.Low,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            FallbackImage(candidates, Modifier.fillMaxSize())
+        }
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(0.55f to Color.Transparent, 1f to background),

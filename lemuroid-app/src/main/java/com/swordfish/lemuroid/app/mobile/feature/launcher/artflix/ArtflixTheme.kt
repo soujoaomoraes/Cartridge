@@ -77,7 +77,8 @@ object ArtflixTheme : LauncherTheme {
         val block = state.selectedBlock
         val console = blockColor(block)
         val colors = state.palette.colorsFor(console)
-        val featured = block?.let { featuredGame(it, state.tick) }
+        // Sem wallpaper, a tela de título do primeiro jogo com capa, parada ("a arte não precisa ficar mudando").
+        val featured = block?.let { featuredGame(it, 0) }
         val size = state.blocks.size
 
         ArtflixFrame(
@@ -85,6 +86,7 @@ object ArtflixTheme : LauncherTheme {
             art = LauncherArt.bigArt(featured?.coverFrontUrl),
             artFallback = console,
             sideArt = state.artOf(block),
+            wallpaper = state.wallpaperOf(block),
             icon = { modifier, tint -> BlockIcon(block, modifier, tint) },
             title = blockTitle(block),
             subtitle = blockSubtitle(block),
@@ -113,7 +115,8 @@ object ArtflixTheme : LauncherTheme {
                         val isSelected = blockIndex == state.selected
                         SystemTile(
                             block = tile,
-                            // Fixa por bloco: só a arte grande alterna (menos imagens pela rede).
+                            // Bloco de console (não é miniatura de jogo): a tela de jogo cabe no formato largo;
+                            // a capa ficava cortada, com o nome do console de lado (visto no emulador, spec 0011).
                             art = LauncherArt.tileArt(featuredGame(tile, 0)?.coverFrontUrl),
                             selected = isSelected,
                             accent = colors.accent,

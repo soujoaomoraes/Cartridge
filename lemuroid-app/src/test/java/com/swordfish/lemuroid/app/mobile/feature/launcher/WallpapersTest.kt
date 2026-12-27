@@ -91,10 +91,9 @@ class LauncherThemeChoiceTest {
     }
 
     @Test
-    fun ps5AndPs3UseWallpapersArtflixDoesNot() {
-        assertEquals(true, LauncherThemeChoice.PS5.usesWallpapers)
-        assertEquals(true, LauncherThemeChoice.PS3.usesWallpapers)
-        assertEquals(false, LauncherThemeChoice.ARTFLIX.usesWallpapers)
+    fun allThemesUseWallpapers() {
+        // Spec 0011: fundos como o PS5 em todos os temas, inclusive o Artflix.
+        LauncherThemeChoice.entries.forEach { assertEquals(it.name, true, it.usesWallpapers) }
     }
 
     @Test
