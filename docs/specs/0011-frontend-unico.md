@@ -51,7 +51,7 @@ Os temas do launcher (Artflix, PS5, PS3) são o frontend do Cartridge. A interfa
 - [x] 6. Arrastar no Artflix (9).
 - [x] 7. Ícone D1 (7).
 - [x] 8. README com a lista de consoles (10): seção "Consoles e pastas" com pasta, se ela é obrigatória, arquivos, BIOS e núcleo de cada console.
-- [ ] 9. Bloco "Arcade" único (12, aprovado).
+- [x] 9. Bloco "Arcade" único (12, aprovado): já era assim (agrupamento por `MetaSystemID.ARCADE`); ganhou teste.
 - [ ] 10. Núcleos dentro do APK da Release (13): publicar o sabor `freeBundle` só arm64 (medir o tamanho e testar no celular), depois a Release (15).
 
 ## Histórico
@@ -68,3 +68,4 @@ Os temas do launcher (Artflix, PS5, PS3) são o frontend do Cartridge. A interfa
 - 2026-12-27: o João testou no celular a fileira do Artflix (consoles e os 6 jogos do N64): "ficou bom, deu certo".
 - 2026-12-27: **passo 7 feito.** Ícone D1 adaptável (`mipmap-anydpi-v26/cartridge_launcher.xml` e `_round`): fundo `drawable/cartridge_icon_background.xml` (degradê `#5a2fc2` → `#e0303f`), frente `cartridge_icon_foreground.xml` (o SVG da prévia, grade de 8 px, dentro da zona segura) e `cartridge_icon_monochrome.xml` (ícones temáticos). PNGs quadrado-arredondado e redondo de mdpi a xxxhdpi para Android 6 a 7 (gerados a partir do mesmo desenho). Manifesto aponta para `cartridge_launcher`; os arquivos `lemuroid_launcher*` ficam (upstream). Banner de TV (`ic_banner`) e logo do canal da TV não mudaram (ficam para depois). Revisão independente: o desenho passava da zona segura em ícone redondo, corrigido (moldura 168); ícone pequeno das notificações trocado pela silhueta do D1 (`cartridge_notification.xml`). Visto na gaveta do emulador.
 - 2026-12-27: **passo 8 feito.** README com a seção "Consoles e pastas": os 30 consoles com a pasta (o `dbname` do `SystemID`), se ela é obrigatória (scd, psx, ps2, gcn, psp, saturn, fbneo e mame2003plus, reconhecidos só pela pasta), extensões, BIOS (reconhecidas pelo CRC, numa pasta `bios`) e núcleo; nota sobre zips de arcade com o nome oficial e `.m3u` para vários discos. Tabela conferida contra o código por revisão independente.
+- 2026-12-27: **passo 9 feito.** Ao investigar, o bloco único já existia: o launcher agrupa os jogos por `MetaSystemID`, e o `ARCADE` do Lemuroid junta FBNeo e MAME 2003-Plus com o título "Arcade"; cada jogo guarda o seu `systemId` e abre no seu núcleo. O "são dois" vinha só das duas pastas (`fbneo` e `mame2003plus`); a revisão confirmou que nenhuma tela (temas, pesquisa, Fundo dos consoles, Alterar núcleos) mostra os dois separados. Novo teste `arcadeJoinsFbneoAndMameKeepingEachCore` (`LauncherCarouselTest`) fixa isso. 177 testes.
