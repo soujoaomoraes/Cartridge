@@ -14,6 +14,56 @@ Se você procura um emulador estável para o dia a dia, use o Lemuroid oficial (
 - Tela inicial estilo EmulationStation com três temas (Artflix, estilo PS5 e estilo PS3), deitada ou em pé, paletas de cor, bloco ★ Favoritos e controle completo pelo gamepad. Artes e wallpapers dos consoles para baixar (Art Book Next e Epic Noir) e fundo próprio por console. Como funciona: [`docs/arquitetura/launcher.md`](docs/arquitetura/launcher.md).
 - Consoles a mais, com núcleos compilados pelo próprio projeto: **PICO-8** (pelo FAKE-08), **TIC-80** e **Sega Saturn** (Yabause sem BIOS; YabaSanshiro, mais rápido, com a BIOS do seu console). Como funciona: [`docs/arquitetura/nucleos.md`](docs/arquitetura/nucleos.md).
 - BIOS: crie uma pasta `bios` dentro da sua pasta de jogos e coloque lá as BIOS dos seus consoles. O app não traz BIOS nem jogos.
+- Consoles, pastas e BIOS: veja a tabela abaixo.
+
+## Consoles e pastas
+
+Escolha uma pasta de jogos no app e crie dentro dela **uma pasta para cada console, com o nome da tabela** (ex.: `Jogos/psx/`, `Jogos/gba/`). O nome da pasta pode ter mais coisas (`psx - europa` funciona), mas precisa conter o nome da tabela.
+
+- **Pasta obrigatória** (✔): arquivos como `.cue`, `.chd`, `.cso`, `.gcz`, `.rvz`, `.m3u` e `.zip` só são reconhecidos dentro de uma pasta com esse nome, porque a extensão sozinha não diz de qual console eles são. Alguns `.iso` e `.pbp` o app reconhece pelo conteúdo, mas use a pasta sempre.
+- **Pasta opcional**: o app reconhece pela extensão; a pasta só ajuda a organizar.
+- **BIOS**: coloque numa pasta `bios` dentro da pasta de jogos (ex.: `Jogos/bios/`; na verdade o app acha em qualquer lugar dentro da pasta de jogos). Ele reconhece a BIOS pelo conteúdo, então o nome do arquivo não importa; os nomes abaixo são só para você achar a certa. Uma BIOS de outra versão não é reconhecida, mesmo com o nome certo. O app não traz BIOS nem jogos: use os do seu próprio console.
+
+| Console | Pasta | Obrigatória | Arquivos | BIOS | Núcleo |
+|---|---|---|---|---|---|
+| Atari 2600 | `atari2600` | | `.a26` | não | Stella |
+| Atari 7800 | `atari7800` | | `.a78` (ou `.bin` na pasta) | não | ProSystem |
+| Atari Lynx | `lynx` | | `.lnx` | **sim**: `lynxboot.img` | Handy |
+| NES | `nes` | | `.nes` | não | FCEUmm |
+| Super Nintendo | `snes` | | `.smc` `.sfc` | não | Snes9x |
+| Nintendo 64 | `n64` | | `.n64` `.z64` | não | Mupen64Plus-Next |
+| GameCube | `gcn` | ✔ | `.iso` `.gcm` `.gcz` `.rvz` `.m3u` | não | Dolphin |
+| Game Boy | `gb` | | `.gb` | não | Gambatte |
+| Game Boy Color | `gbc` | | `.gbc` | não | Gambatte |
+| Game Boy Advance | `gba` | | `.gba` | não | mGBA |
+| Nintendo DS | `nds` | | `.nds` | opcional: `bios7.bin`, `bios9.bin`, `nds_firmware.bin` | DeSmuME ou melonDS |
+| Nintendo 3DS | `3ds` | | `.3ds` | não | Citra ou Azahar |
+| Master System | `sms` | | `.sms` | não | Genesis Plus GX |
+| Mega Drive | `md` | | `.md` `.gen` `.smd` | não | Genesis Plus GX |
+| Sega CD | `scd` | ✔ | `.cue` `.iso` `.chd` | **sim**: `bios_CD_U.bin`, `bios_CD_E.bin` ou `bios_CD_J.bin` (a da região do jogo, veja abaixo) | Genesis Plus GX |
+| Game Gear | `gg` | | `.gg` | não | Genesis Plus GX |
+| Sega Saturn | `saturn` | ✔ | `.cue` `.chd` `.iso` `.m3u` | só no YabaSanshiro: `sega_101.bin` ou `mpr-17933.bin` | Yabause (sem BIOS) ou YabaSanshiro (mais rápido) |
+| PlayStation | `psx` | ✔ | `.cue` `.chd` `.iso` `.pbp` `.m3u` | opcional: `scph5501.bin`, `scph1001.bin`, `scph7001.bin` ou `scph101.bin` | PCSX ReARMed |
+| PlayStation 2 | `ps2` | ✔ | `.iso` `.chd` `.cso` `.cue` `.m3u` | **sim**: `scph39001.bin`, `SCPH30004R.bin`, `ps2-0200j-20040614.bin` ou `ps2-0230a/e/j-20080220.bin` | ARMSX2 |
+| PSP | `psp` | ✔ | `.iso` `.cso` `.pbp` | não | PPSSPP |
+| Arcade (FBNeo) | `fbneo` | ✔ | `.zip` | jogos de Neo Geo: `neogeo.zip` na mesma pasta | FinalBurn Neo |
+| Arcade (MAME 2003-Plus) | `mame2003plus` | ✔ | `.zip` | alguns jogos pedem o zip da placa na mesma pasta | MAME 2003-Plus |
+| PC Engine | `pce` | | `.pce` (ou `.bin` na pasta) | não | Beetle PCE Fast |
+| Neo Geo Pocket | `ngp` | | `.ngp` | não | Beetle NeoPop |
+| Neo Geo Pocket Color | `ngc` | | `.ngc` | não | Beetle NeoPop |
+| WonderSwan | `ws` | | `.ws` | não | Beetle Cygne |
+| WonderSwan Color | `wsc` | | `.wsc` | não | Beetle Cygne |
+| DOS | `dos` | | `.dosz` | não | DOSBox Pure |
+| PICO-8 | `pico8` | | `.p8` `.p8.png` | não | FAKE-08 |
+| TIC-80 | `tic80` | | `.tic` | não | TIC-80 |
+
+**Arcade:** o nome do `.zip` precisa ser o nome oficial do jogo no FBNeo ou no MAME 2003-Plus (ex.: `sf2.zip`), sem renomear. Um zip feito para outro emulador ou outra versão do MAME pode não abrir.
+
+**Sega CD:** o app escolhe a BIOS pela região no nome do jogo, `(USA)`, `(Europe)` ou `(Japan)`. Se o nome não tiver a região, ele pede as três BIOS; então ponha a região no nome do arquivo ou tenha as três.
+
+**Jogos em vários discos** (PS1, PS2, Saturn, GameCube): crie um arquivo `.m3u` com o nome de cada disco, um por linha, e abra o `.m3u`.
+
+**Desempenho:** PS2, GameCube, 3DS e Saturn exigem um aparelho forte (veja a seção abaixo).
 
 ## Desempenho: depende do seu aparelho
 
