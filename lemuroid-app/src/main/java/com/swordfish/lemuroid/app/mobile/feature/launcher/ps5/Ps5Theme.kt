@@ -157,7 +157,7 @@ object Ps5Theme : LauncherTheme {
             val cutoutTop = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
             val artTop = cutoutTop + s.dp(PORTRAIT_ART_TOP)
             if (game == null) {
-                Wallpaper(state.wallpaperOf(block), console, portrait, artTop)
+                Wallpaper(state.wallpaperOf(block)?.forScreen(portrait), console, portrait, artTop)
             } else {
                 GameArt(game, console, portrait, artTop)
             }

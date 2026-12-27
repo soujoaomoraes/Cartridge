@@ -49,6 +49,8 @@ data class LauncherState(
     val chosenWallpapers: Map<String, ArtRef> = emptyMap(),
     /** Indexação da pasta de jogos em andamento (a tela vazia mostra "Procurando jogos…"). */
     val scanning: Boolean = false,
+    /** Fundos que vêm no APK, por nome do [ArtPack]: hoje só a arte dos Favoritos ([FavoritesArt]). */
+    val bundledWallpapers: Map<String, ArtRef> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = loaded && blocks.isEmpty()
 
@@ -58,9 +60,12 @@ data class LauncherState(
 
     fun artOf(block: LauncherBlock?): ArtRef? = block?.let(ArtPack::name)?.let(systemArt::get)
 
-    /** Wallpaper dos temas PS5 e PS3: o escolhido no app › o da pasta `_arte` (em [systemArt]) › o baixado › o padrão. */
+    /**
+     * Fundo do bloco nos temas: o escolhido no app › o da pasta `_arte` (em [systemArt]) › o do APK › o baixado ›
+     * o padrão. Quem desenha chama [ArtRef.forScreen] para a versão em pé.
+     */
     fun wallpaperOf(block: LauncherBlock?): ArtRef? =
-        Wallpapers.pick(block?.let(ArtPack::name), wallpapers, systemArt, chosenWallpapers)
+        Wallpapers.pick(block?.let(ArtPack::name), wallpapers, systemArt, chosenWallpapers, bundledWallpapers)
 
     fun hasChosenWallpaper(block: LauncherBlock?): Boolean = block?.let(ArtPack::name) in chosenWallpapers
 }
@@ -71,7 +76,7 @@ class LauncherViewModel(
     prefs: SharedPreferencesProvider,
     private val appContext: Context,
 ) : ViewModel() {
-    private val ui = MutableStateFlow(LauncherState())
+    private val ui = MutableStateFlow(LauncherState(bundledWallpapers = FavoritesArt.wallpapers(appContext.packageName)))
     private val wallpaperWrites = Mutex()
     private val favorites = FavoriteToggles()
     private val artReloads = MutableStateFlow(0)

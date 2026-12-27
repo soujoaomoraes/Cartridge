@@ -23,12 +23,18 @@ enum class ArtStyle(
 /**
  * Uma arte pronta para mostrar: [uri] (arquivo baixado ou da pasta `_arte`) e [version]
  * (data de modificação), para a imagem trocada com o mesmo nome não ficar presa no cache.
+ * [portraitUri] é a versão para a tela em pé, quando existe (a arte dos Favoritos, spec 0011).
  */
 data class ArtRef(
     val uri: String,
     val version: Long,
+    val portraitUri: String? = null,
 ) {
     val cacheKey: String get() = "$uri#$version"
+
+    /** A versão para a tela em pé ou deitada (a mesma arte, se não houver versão em pé). */
+    fun forScreen(portrait: Boolean): ArtRef =
+        if (portrait && portraitUri != null) ArtRef(portraitUri, version) else this
 }
 
 /**

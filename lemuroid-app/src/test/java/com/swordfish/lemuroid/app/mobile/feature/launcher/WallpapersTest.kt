@@ -11,13 +11,14 @@ class WallpapersTest {
     private val c = ArtRef("content://x/snes-fundo.jpg", 1)
 
     @Test
-    fun downloadsEveryNameButDosAndTic80PlusDefault() {
+    fun downloadsEveryConsoleButDosAndTic80PlusDefault() {
         val names = Wallpapers.downloads().map { it.first }
         assertEquals(names.distinct(), names)
-        assertEquals(true, "snes" in names && "auto-favorites" in names && "_default" in names)
-        assertEquals(false, "dos" in names || "tic80" in names)
-        // Todos os nomes, menos os dois sem wallpaper no Epic Noir, mais o padrão.
-        assertEquals(ArtPack.allNames().size - 1, names.size)
+        assertEquals(true, "snes" in names && "_default" in names)
+        // Favoritos têm arte própria no APK (spec 0011): não baixa a do Epic Noir.
+        assertEquals(false, "dos" in names || "tic80" in names || ArtPack.FAVORITES in names)
+        // Todos os nomes, menos os dois sem wallpaper no Epic Noir e os Favoritos, mais o padrão.
+        assertEquals(ArtPack.allNames().size - 2, names.size)
     }
 
     @Test

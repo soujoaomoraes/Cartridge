@@ -227,7 +227,7 @@ private fun ArtflixContent(
 
         BigArt(
             candidates = artUrl,
-            wallpaper = wallpaper,
+            wallpaper = wallpaper?.forScreen(portrait),
             fallback = artFallback,
             background = colors.background,
             modifier =
