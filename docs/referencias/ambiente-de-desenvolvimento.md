@@ -54,3 +54,10 @@ MEGAcmd: no Git Bash, use `MSYS_NO_PATHCONV=1` para caminhos do MEGA (`/JOGOS`),
 - **Compilação:** a primeira leva ~15 min. As seguintes levam poucos minutos.
 - **Testes de unidade:** o projeto original não tinha nenhum. O plano do launcher adiciona JUnit 4 (`testImplementation`) e roda com `.\gradlew.bat :lemuroid-app:testFreeDynamicDebugUnitTest`.
 - **Fins de linha:** o git do Windows avisa "LF will be replaced by CRLF". Commite com `git -c core.autocrlf=input commit ...` para não sujar o diff com fins de linha.
+
+## Celular do João (Galaxy M15) pelo Wi-Fi
+Pelo cabo USB o adb ficou preso em "offline" (driver do Windows). Pela **depuração sem fio** funciona sem código de pareamento, porque o celular já confia na chave do notebook (`~/.android/adbkey`):
+1. No celular: Opções do desenvolvedor › **Depuração sem fio** ligada (mesmo Wi-Fi do notebook).
+2. `adb mdns services` mostra `_adb-tls-connect._tcp  <ip>:<porta>` (a porta muda a cada vez que a depuração sem fio é ligada).
+3. `adb connect <ip>:<porta>` e depois `adb -s <ip>:<porta> install -r <apk>`.
+Aparelho: SM-M156B, Android 16, `arm64-v8a`, MediaTek mt6835 (Dimensity 6100+), 3,6 GB de RAM visíveis (4 GB), tela 1080x2340. O build de teste `com.soujoaomoraes.cartridge.debug` fica ao lado de outros apps (o Lemuroid original também está instalado). Nunca apague dados do aparelho.
