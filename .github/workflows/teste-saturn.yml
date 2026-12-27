@@ -31,8 +31,11 @@ jobs:
             name="$(echo "${demo#demo - }" | tr ' ' '-')"
             (cd "src/Samples/$demo" && bash compile.sh)
             mkdir -p "out/$name"
-            cp "src/Samples/$demo"/game.cue "src/Samples/$demo"/game.iso "out/$name/"
-            cp "src/Samples/$demo"/*.raw "out/$name/" 2>/dev/null || true
+            cat "src/Samples/$demo/game.cue"
+            # O .cue aponta para o game.bin (setores de 2352 bytes) e, se houver, faixas de áudio.
+            for f in game.cue $(grep -o 'FILE "[^"]*"' "src/Samples/$demo/game.cue" | cut -d'"' -f2); do
+              cp "src/Samples/$demo/$f" "out/$name/"
+            done
           done
           cp src/LICENSE out/joengine-LICENSE.txt
           ls -laR out
