@@ -24,7 +24,9 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.ArtflixTheme
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ps3.Ps3Theme
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ps5.Ps5Theme
@@ -98,9 +100,12 @@ class LauncherActivity :
             },
         )
 
-        // Dicas do controle só com controle conectado; a troca é automática (spec 0011).
+        // Dicas do controle só com controle conectado e ativado; a troca é automática (spec 0011).
+        // "Ativado" respeita a escolha da pessoa e deixa de fora teclados em aparelho com tela de toque.
         lifecycleScope.launch {
-            inputDeviceManager.getGamePadsObservable().collect { viewModel.setGamepad(it.isNotEmpty()) }
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                inputDeviceManager.getEnabledInputsObservable().collect { viewModel.setGamepad(it.isNotEmpty()) }
+            }
         }
 
         lifecycleScope.launch {

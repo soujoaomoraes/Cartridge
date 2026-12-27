@@ -130,3 +130,5 @@ Decisões e histórico: [spec 0005](../specs/0005-modo-em-pe.md). A Activity nã
 ```
 .\gradlew.bat :lemuroid-app:testFreeDynamicDebugUnitTest
 ```
+
+**Dicas de botão (spec 0011):** `LauncherHints.of(onGame, gamepad, ownPlayButtons)` monta o rodapé e `HintMark` desenha o selo (letra, "START" largo) ou o ícone de toque. `LauncherState.gamepad` vem de `InputDeviceManager.getEnabledInputsObservable()` na `LauncherActivity` (`repeatOnLifecycle(STARTED)`).
