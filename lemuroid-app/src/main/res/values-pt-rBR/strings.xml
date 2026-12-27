@@ -47,7 +47,7 @@
     <string name="settings_description_open_cores_selection">Selecione qual núcleo está associado ao sistema</string>
     <string name="settings_core_selection_ds_info">O DeSmuME está obsoleto e será removido em breve. Salvar dentro do jogo, em seguida, mudar para melonDS: economizadores no jogo são carregados automaticamente, mas salvar estados ficam no núcleo que os criou.</string>
     <string name="settings_title_display_bios_info">BIOS</string>
-    <string name="settings_description_display_bios_info">Exibir arquivos BIOS detectados e suportados</string>
+    <string name="settings_description_display_bios_info">BIOS encontradas e aceitas. Coloque as suas numa pasta \"bios\" dentro da pasta de jogos</string>
     <string name="settings_bios_category_detected">Detectado</string>
     <string name="settings_bios_category_not_detected">Suportado</string>
     <string name="settings_title_reset_settings">Redefinição de fábrica</string>
@@ -127,7 +127,7 @@
         \n\u2022 Vá nas configurações do Cartridge e execute a formatação de fábrica
         \n\n Se nenhuma das opções acima funcionar, pode ser possível que este jogo/núcleo não seja compatível com este dispositivo.
     </string>
-    <string name="game_loader_error_missing_bios">Parece que você está faltando a BIOS necessária, coloque-a no diretório das suas ROMs e tente novamente. Arquivos necessários: %1$s</string>
+    <string name="game_loader_error_missing_bios">Falta a BIOS deste console. Crie uma pasta \"bios\" dentro da sua pasta de jogos, coloque a BIOS lá e toque em Verificar novamente, nas Configurações. Arquivos necessários: %1$s</string>
     <string name="game_shortcut_error">Algo ruim aconteceu durante o carregamento do seu jogo. Por favor, certifique-se de que este jogo ainda existe na sua biblioteca.</string>
     <string name="dialog_saf_not_found">Este dispositivo não suporta o selecionador de arquivo \"StorageAccessFramework\". Por favor, copie manualmente arquivos da ROM descomprimida para %1$s e aperte em verificar novamente.</string>
     <string name="system_grid_details">%1$s Jogos</string>

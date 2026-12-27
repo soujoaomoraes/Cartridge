@@ -47,11 +47,13 @@ Acrescentar o Sega Saturn como console no Cartridge. O pedido do João veio em 2
 - [x] Créditos e licenças.
 - [x] Teste no emulador.
 - [x] Revisão independente (dois achados importantes e quatro menores, corrigidos ou registrados).
-- [ ] PR e merge.
-- [ ] Na fase final: YabaSanshiro com a BIOS do João e velocidade no celular dele.
+- [x] PR e merge (PR #19).
+- [x] YabaSanshiro com a BIOS do João (no emulador).
+- [ ] Na fase final: velocidade no celular dele.
 
 ## Histórico
 - 2026-12-27: o CI passou a compilar os três candidatos (commits: beetle `863e876`, yabasanshiro `848ad36`, yabause `80f30eb`).
 - 2026-12-27: teste no emulador. YabaSanshiro sem BIOS fecha o app ("missing the bios, ABORTING"), daí o `requiredBIOS`. Yabause abre os homebrew sem BIOS. Com o controle do Mega Drive os botões não funcionavam (porta sem controle no Yabause): resolvido com `libretroId = 1`. O cache do SAF confundiu três jogos com o mesmo `game.bin` (achado herdado, em `docs/arquitetura/nucleos.md`).
 - 2026-12-27: implementado com testes (13 no `SaturnTest`, 136 no total). Release `nucleos-2026-12-27` só com os núcleos. No emulador os 10 botões de toque acendem o botão certo e o app avisa da falta de BIOS no YabaSanshiro.
 - 2026-12-27: revisão independente. Corrigido: `.m3u` no YabaSanshiro (abre o disco 1), `ccd`/`mds` removidos (não abririam pela pasta do Android), `hasMultiDiskSupport`, padrão trocado para o Yabause até o YabaSanshiro abrir um jogo com BIOS, avisos das bibliotecas de terceiros (`saturn-THIRD-PARTY.txt`) e código-fonte anexado à Release. Registrado: busca por pasta usa o nome do arquivo (herdado) e só duas versões de BIOS. 18 testes no `SaturnTest`.
+- 2026-12-27: com a BIOS do João (do MEGA dele; MD5 e CRC iguais aos oficiais; guardada em `bios-teste/`, ignorada pelo git), o YabaSanshiro abre a corrida 3D (vídeo GLES3 funciona no emulador) e os 10 botões de toque acendem o botão certo, com C e Z trocados. A BIOS numa pasta `ROMs/bios/` é importada ao reescanear; o aviso de BIOS faltando passou a sugerir essa pasta. O padrão continua o Yabause (abre sem BIOS); rever depois do teste de velocidade no celular.

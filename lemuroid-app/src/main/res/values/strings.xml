@@ -68,7 +68,7 @@
     <string name="settings_core_selection_citra_warning">This core will be removed in a future update. Switch to Azahar. Your saves will not transfer.</string>
 
     <string name="settings_title_display_bios_info">BIOS</string>
-    <string name="settings_description_display_bios_info">Display detected and supported BIOS files</string>
+    <string name="settings_description_display_bios_info">BIOS files found and supported. Put yours in a \"bios\" folder inside your games folder</string>
     <string name="settings_bios_category_detected">Detected</string>
     <string name="settings_bios_category_not_detected">Supported</string>
 
@@ -174,7 +174,7 @@
         \n\nIf none of the above works, it might be possible that this Game/Core is not supported by this device.
     </string>
 
-    <string name="game_loader_error_missing_bios">It looks like you\'re missing the required BIOS, put them in your ROMs directory and rescan. Required files: %1$s</string>
+    <string name="game_loader_error_missing_bios">This console needs a BIOS. Create a \"bios\" folder inside your games folder, put the BIOS there and tap Rescan in Settings. Required files: %1$s</string>
 
     <string name="game_shortcut_error">Something bad happened while loading your game. Please make sure this game still exists in your library.</string>
 

@@ -23,3 +23,7 @@ release.jks
 
 # Cartridge: chave de assinatura (backup local do João). NUNCA no git: repo público.
 /chave-assinatura/
+
+# Cartridge: BIOS do João para testes no emulador (copiadas do MEGA dele). NUNCA no git: repo público
+# e o app não traz BIOS.
+/bios-teste/
