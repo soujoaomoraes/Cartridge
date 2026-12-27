@@ -1,6 +1,6 @@
 # Spec 0009: Release 0.1 com APK
 
-**Status:** em andamento. **Criada:** 2026-12-26. **Atualizada:** 2026-12-26.
+**Status:** pronta. **Criada:** 2026-12-26. **Atualizada:** 2026-12-27.
 
 ## O que é
 Primeira Release pública do Cartridge com um APK instalável, marcada como pré-lançamento. O João aprovou em 2026-12-26 ("acho que ter nos releases é legal a versão apk que pode ser instalada"; "podemos seguir dessa forma que sugeriu"). Até agora, só os núcleos tinham Release (`nucleos-2026-12-26`).
@@ -31,9 +31,10 @@ Detalhes em `docs/arquitetura/release.md`.
 - [x] `signingConfig` lê a senha do ambiente; versão 0.1.
 - [x] `publish.yml` novo; notas `docs/releases/v0.1.md`; `docs/arquitetura/release.md`.
 - [x] APK de release assinado compilado e testado no emulador: instalação nova, escolha da pasta, biblioteca lida, launcher Artflix, PICO-8 (ld45), TIC-80 (bunny, 60 FPS) e Mega Drive (núcleo baixado do LemuroidCores). Sem erros do R8.
-- [ ] PR, CI verde, merge.
-- [ ] Tag `v0.1` e Release conferida (APK baixado instala no emulador).
+- [x] PR #15, CI verde, merge.
+- [x] Tag `v0.1` publicada pelo `publish.yml`: https://github.com/soujoaomoraes/Cartridge/releases/tag/v0.1 (pré-lançamento). APK baixado da Release: SHA-256 confere com o `SHA256SUMS`, certificado é o do Cartridge, instalou **por cima** do APK testado (mesma chave) mantendo biblioteca e configurações.
 
 ## Histórico
 - 2026-12-26: a primeira compilação local de release travou por 34 min por falta de DNS no PC. Era a rede, não o código; foi refeita depois que a conexão voltou.
 - 2026-12-26: o release não compilava no Gradle 9 porque as tarefas de lint (`lintVitalAnalyzeFreeDynamicRelease` e `generateFreeDynamicReleaseLintVitalReportModel`) leem a pasta `core-hashes` sem depender de `generateCoreHashes`. O problema já vinha do Lemuroid. Correção pequena no `lemuroid-app/build.gradle.kts`: as tarefas de lint do freeDynamic passam a depender dela. A compilação de release leva de 35 a 45 min neste notebook.
+- 2026-12-27: o emulador travou (instalação pelo adb sem fim) depois de horas ligado; o salvamento rápido voltava travado. Resolvido com boot frio (`-no-snapshot-load`).
