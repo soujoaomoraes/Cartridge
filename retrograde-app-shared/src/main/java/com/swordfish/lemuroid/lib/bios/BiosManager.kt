@@ -230,7 +230,7 @@ class BiosManager(
                     "945F9DC9",
                     "nds_firmware.bin",
                 ),
-            )
+            ) + CartridgeBios.ALL
         private val crcLookup = SUPPORTED_BIOS.associateByNotNull { it.externalCRC32 }
         private val nameLookup = SUPPORTED_BIOS.associateByNotNull { it.externalName }
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge (GPLv3): ícone próprio de um controle de seis botões, sem logo da Sega. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="360"
+    android:viewportHeight="360">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:fillType="evenOdd"
+      android:pathData="M90,120H270A60,65 0 0 1 270,250H90A60,65 0 0 1 90,120zM92,157h16v20h20v16h-20v20h-16v-20h-20v-16h20zM209,205a11,11 0 1 0 22,0a11,11 0 1 0 -22,0zM238,199a11,11 0 1 0 22,0a11,11 0 1 0 -22,0zM267,193a11,11 0 1 0 22,0a11,11 0 1 0 -22,0zM206,171a8,8 0 1 0 16,0a8,8 0 1 0 -16,0zM232,166a8,8 0 1 0 16,0a8,8 0 1 0 -16,0zM258,161a8,8 0 1 0 16,0a8,8 0 1 0 -16,0zM174,218a6,6 0 1 0 12,0a6,6 0 1 0 -12,0z" />
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M60,96h80a8,8 0,0 1,8 8v6h-96v-6a8,8 0,0 1,8 -8zM220,96h80a8,8 0,0 1,8 8v6h-96v-6a8,8 0,0 1,8 -8z" />
+</vector>

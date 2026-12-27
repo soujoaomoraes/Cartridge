@@ -86,6 +86,7 @@ object ArtPack {
             MetaSystemID.NINTENDO_3DS to "n3ds",
             MetaSystemID.TIC80 to "tic80",
             MetaSystemID.PICO8 to "pico8",
+            MetaSystemID.SATURN to "saturn",
         )
 
     /** Nome do arquivo (sem extensão) da arte de um bloco do launcher. */

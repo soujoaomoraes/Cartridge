@@ -139,6 +139,11 @@ enum class MetaSystemID(
         R.drawable.game_system_pico8,
         listOf(SystemID.PICO8),
     ),
+    SATURN(
+        R.string.game_system_title_saturn,
+        R.drawable.game_system_saturn,
+        listOf(SystemID.SATURN),
+    ),
     ;
 
     fun color(): Int = ColorUtils.color(ordinal.toFloat() / values().size)
@@ -175,6 +180,7 @@ enum class MetaSystemID(
                 SystemID.NINTENDO_3DS -> NINTENDO_3DS
                 SystemID.TIC80 -> TIC80
                 SystemID.PICO8 -> PICO8
+                SystemID.SATURN -> SATURN
             }
     }
 }
