@@ -11,9 +11,13 @@ Se você procura um emulador estável para o dia a dia, use o Lemuroid oficial (
 ## O que muda em relação ao Lemuroid
 
 - Nome e identificador próprios (`com.soujoaomoraes.cartridge`), para instalar lado a lado com o Lemuroid.
-- Tela inicial em carrossel estilo EmulationStation (tema Artflix), deitada, com 5 paletas de cor, bloco ★ Favoritos e controle completo pelo gamepad. A biblioteca original continua no menu ☰. Como funciona: [`docs/arquitetura/launcher.md`](docs/arquitetura/launcher.md).
-- Planejado: temas PS5 e PS3 (vertical), artes estilizadas para baixar e modo em pé.
-- Planejado: núcleos de TIC-80 e PICO-8.
+- Tela inicial estilo EmulationStation com três temas (Artflix, estilo PS5 e estilo PS3), deitada ou em pé, paletas de cor, bloco ★ Favoritos e controle completo pelo gamepad. Artes e wallpapers dos consoles para baixar (Art Book Next e Epic Noir) e fundo próprio por console. Como funciona: [`docs/arquitetura/launcher.md`](docs/arquitetura/launcher.md).
+- Consoles a mais, com núcleos compilados pelo próprio projeto: **PICO-8** (pelo FAKE-08), **TIC-80** e **Sega Saturn** (Yabause sem BIOS; YabaSanshiro, mais rápido, com a BIOS do seu console). Como funciona: [`docs/arquitetura/nucleos.md`](docs/arquitetura/nucleos.md).
+- BIOS: crie uma pasta `bios` dentro da sua pasta de jogos e coloque lá as BIOS dos seus consoles. O app não traz BIOS nem jogos.
+
+## Desempenho: depende do seu aparelho
+
+Consoles mais pesados (PS2, GameCube, Wii, Saturn, 3DS) exigem um celular ou TV box forte. Eles são testados no emulador do Android e só entram no app se funcionarem lá, mas **podem ficar lentos ou nem abrir em aparelhos de entrada**. O projeto é software livre: se no seu aparelho algo não roda bem, você pode trocar o núcleo nas Configurações, ou pegar o código e ajustar como quiser (núcleos, opções, controles). Correções e sugestões são bem-vindas.
 
 Detalhes em [`docs/specs/`](docs/specs/). Para compilar, veja [`docs/referencias/ambiente-de-desenvolvimento.md`](docs/referencias/ambiente-de-desenvolvimento.md).
 
