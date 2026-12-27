@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge: fundo do ícone D1 (spec 0011), degradê diagonal roxo para vermelho. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:endColor="#e0303f"
+        android:startColor="#5a2fc2"
+        android:type="linear" />
+</shape>

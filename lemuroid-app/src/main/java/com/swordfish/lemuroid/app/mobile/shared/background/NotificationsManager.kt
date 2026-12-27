@@ -36,7 +36,7 @@ class NotificationsManager(
         val builder =
             NotificationCompat
                 .Builder(applicationContext, DEFAULT_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_lemuroid_tiny)
+                .setSmallIcon(R.drawable.cartridge_notification) // Cartridge: ícone D1 (spec 0011)
                 .setContentTitle(title)
                 .setContentText(applicationContext.getString(R.string.game_running_notification_message))
                 .setPriority(NotificationCompat.PRIORITY_MIN)
@@ -65,7 +65,7 @@ class NotificationsManager(
         val builder =
             NotificationCompat
                 .Builder(applicationContext, DEFAULT_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_lemuroid_tiny)
+                .setSmallIcon(R.drawable.cartridge_notification) // Cartridge: ícone D1 (spec 0011)
                 .setContentTitle(presentation.title)
                 .setContentText(presentation.message)
                 .setProgress(100, 0, true)
