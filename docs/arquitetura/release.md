@@ -13,7 +13,7 @@ Como sai um APK instalável. Os núcleos têm Release própria (`nucleos-*`), de
 3. Teste o APK de release assinado no emulador (veja "Compilar localmente").
 4. Faça o merge no `master`, crie a tag e envie: `git tag v0.2 && git push origin v0.2`.
 5. O workflow `publish.yml` então:
-   - compila o `freeDynamicRelease`;
+   - compila o `freeBundleRelease` só para `arm64-v8a` (`-PcartridgeAbis=arm64-v8a`): **todos os núcleos vão dentro do APK** (spec 0011, passo 10; ver `nucleos.md`). A v0.1 usava o `freeDynamicRelease`, que baixava os núcleos ao abrir cada console;
    - assina o APK com a chave do Cartridge;
    - publica a Release como **pré-lançamento**, com `Cartridge-v<versão>.apk`, `SHA256SUMS` e as notas.
 
@@ -33,8 +33,9 @@ Tags `nucleos-*` não disparam o `publish.yml`, porque ele só reage a `v*`.
 ```bash
 cp chave-assinatura/cartridge-release.jks release.jks
 export CARTRIDGE_KEYSTORE_PASSWORD="$(tr -d '\r\n' < chave-assinatura/senha.txt)"
-./gradlew.bat :lemuroid-app:assembleFreeDynamicRelease
-# APK: lemuroid-app/build/outputs/apk/freeDynamic/release/lemuroid-app-free-dynamic-release.apk
+./gradlew.bat :lemuroid-app:assembleFreeBundleRelease -PcartridgeAbis=arm64-v8a
+# APK: lemuroid-app/build/outputs/apk/freeBundle/release/lemuroid-app-free-bundle-release.apk (~140 MB)
+# Para o emulador (x86_64): troque por -PcartridgeAbis=x86_64 (~98 MB).
 ```
 
 O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatório: o R8 pode remover classes que só são usadas por reflexão.
