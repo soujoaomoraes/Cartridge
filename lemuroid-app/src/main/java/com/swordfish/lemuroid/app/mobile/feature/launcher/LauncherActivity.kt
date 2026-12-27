@@ -24,7 +24,9 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.ArtflixTheme
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ps3.Ps3Theme
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ps5.Ps5Theme
@@ -38,6 +40,7 @@ import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.app.shared.main.BusyActivity
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
+import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.common.coroutines.safeLaunch
 import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
 import com.swordfish.lemuroid.lib.android.RetrogradeComponentActivity
@@ -70,6 +73,9 @@ class LauncherActivity :
     @Inject
     lateinit var gameLaunchTaskHandler: GameLaunchTaskHandler
 
+    @Inject
+    lateinit var inputDeviceManager: InputDeviceManager
+
     private val viewModel: LauncherViewModel by viewModels {
         LauncherViewModel.Factory(retrogradeDb, sharedPreferences, applicationContext)
     }
@@ -93,6 +99,14 @@ class LauncherActivity :
                 override fun handleOnBackPressed() = handleBack()
             },
         )
+
+        // Dicas do controle só com controle conectado e ativado; a troca é automática (spec 0011).
+        // "Ativado" respeita a escolha da pessoa e deixa de fora teclados em aparelho com tela de toque.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                inputDeviceManager.getEnabledInputsObservable().collect { viewModel.setGamepad(it.isNotEmpty()) }
+            }
+        }
 
         lifecycleScope.launch {
             PendingOperationsMonitor(applicationContext).anyOperationInProgress().collect { operationInProgress = it }

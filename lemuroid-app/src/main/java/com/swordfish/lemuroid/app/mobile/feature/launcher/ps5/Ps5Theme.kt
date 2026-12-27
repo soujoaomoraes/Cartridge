@@ -55,8 +55,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,7 +69,12 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ArtRef
 import com.swordfish.lemuroid.app.mobile.feature.launcher.EmptyLibraryContent
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ConsoleFont
+import com.swordfish.lemuroid.app.mobile.feature.launcher.HintMark
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHint
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHints
+import com.swordfish.lemuroid.app.mobile.feature.launcher.label
+import com.swordfish.lemuroid.app.mobile.feature.launcher.onClick
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherCovers
@@ -680,20 +683,7 @@ object Ps5Theme : LauncherTheme {
         val game = if (focusOnGames) block.games.getOrNull(state.selectedGame) else null
         // Em pé, as quatro dicas dos jogos ocupam a barra inteira: o nome do console já está no alto.
         val showTitle = !(portrait && game != null)
-        val hints =
-            if (game == null) {
-                listOf(
-                    Triple("A", stringResource(R.string.launcher_key_open), actions.onOpen),
-                    Triple("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
-                )
-            } else {
-                listOf(
-                    Triple("A", stringResource(R.string.launcher_key_play)) { actions.onPlay(game) },
-                    Triple("B", stringResource(R.string.launcher_key_back), actions.onBack),
-                    Triple("X", stringResource(R.string.launcher_key_favorite)) { actions.onFavorite(game) },
-                    Triple("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
-                )
-            }
+        val hints = LauncherHints.of(onGame = game != null, gamepad = state.gamepad, ownPlayButtons = true)
         Box(Modifier.fillMaxSize()) {
             Row(
                 Modifier
@@ -712,7 +702,7 @@ object Ps5Theme : LauncherTheme {
                     maxLines = 1,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(s.dp(16))) {
-                    hints.forEach { (badge, label, onClick) -> Hint(badge, label, s, onClick) }
+                    hints.forEach { Hint(it, game, actions, s) }
                 }
             }
         }
@@ -720,27 +710,20 @@ object Ps5Theme : LauncherTheme {
 
     @Composable
     private fun Hint(
-        badge: String,
-        label: String,
+        hint: LauncherHint,
+        game: Game?,
+        actions: LauncherActions,
         s: ArtflixScale,
-        onClick: () -> Unit,
     ) {
-        Row(Modifier.clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(s.dp(20)).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                Text(
-                    badge,
-                    color = Color(0xFF111111),
-                    fontWeight = FontWeight.Black,
-                    style =
-                        TextStyle(
-                            fontSize = s.sp(12),
-                            lineHeight = s.sp(12),
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                        ),
-                )
-            }
+        Row(Modifier.clickable(onClick = hint.onClick(actions, game)), verticalAlignment = Alignment.CenterVertically) {
+            HintMark(hint, game, Color.White, Color(0xFF111111), s)
             Spacer(Modifier.width(s.dp(5)))
-            Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = s.sp(12), fontWeight = FontWeight.SemiBold)
+            Text(
+                hint.label(game),
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = s.sp(12),
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 

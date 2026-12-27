@@ -92,11 +92,8 @@ object ArtflixTheme : LauncherTheme {
             subtitle = blockSubtitle(block),
             progress = (state.selected + 1f) / size,
             count = blockCount(block),
-            hints =
-                listOf(
-                    ArtflixHint("A", stringResource(R.string.launcher_key_open), actions.onOpen),
-                    ArtflixHint("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
-                ),
+            hints = artflixHints(state, actions, null),
+            gamepad = state.gamepad,
             onSettings = actions.onSettings,
             onSearch = actions.onSearch,
         ) { s, artHeight ->
@@ -159,13 +156,8 @@ object ArtflixTheme : LauncherTheme {
             subtitle = meta?.let { metaLine(stringResource(it.titleResId), it) } ?: "",
             progress = (state.selectedGame + 1f) / size,
             count = blockCount(block),
-            hints =
-                listOf(
-                    ArtflixHint("A", stringResource(R.string.launcher_key_play)) { actions.onPlay(game) },
-                    ArtflixHint("X", stringResource(R.string.launcher_key_favorite)) { actions.onFavorite(game) },
-                    ArtflixHint("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
-                    ArtflixHint("B", stringResource(R.string.launcher_key_back), actions.onBack),
-                ),
+            hints = artflixHints(state, actions, game),
+            gamepad = state.gamepad,
             onSettings = actions.onSettings,
             onSearch = actions.onSearch,
         ) { s, artHeight ->
