@@ -50,7 +50,7 @@ Os temas do launcher (Artflix, PS5, PS3) são o frontend do Cartridge. A interfa
 - [x] 5. Dicas de botão só com controle, botões de toque sem controle (8).
 - [x] 6. Arrastar no Artflix (9).
 - [x] 7. Ícone D1 (7).
-- [ ] 8. README com a lista de consoles (10).
+- [x] 8. README com a lista de consoles (10): seção "Consoles e pastas" com pasta, se ela é obrigatória, arquivos, BIOS e núcleo de cada console.
 - [ ] 9. Bloco "Arcade" único (12, aprovado).
 - [ ] 10. Núcleos dentro do APK da Release (13): publicar o sabor `freeBundle` só arm64 (medir o tamanho e testar no celular), depois a Release (15).
 
@@ -67,3 +67,4 @@ Os temas do launcher (Artflix, PS5, PS3) são o frontend do Cartridge. A interfa
 - 2026-12-27: **passo 6 feito.** O arrastar já estava bom no celular do João. Consertado o defeito da fileira: `tileSlots` (em `LauncherCarousel.kt`) substitui `visibleTiles` no Artflix; com poucos itens a fileira anda só o necessário para o escolhido ficar na 2ª posição, sem repetir itens. 176 testes. Testado no emulador em pé (GBA, 3º jogo visível).
 - 2026-12-27: o João testou no celular a fileira do Artflix (consoles e os 6 jogos do N64): "ficou bom, deu certo".
 - 2026-12-27: **passo 7 feito.** Ícone D1 adaptável (`mipmap-anydpi-v26/cartridge_launcher.xml` e `_round`): fundo `drawable/cartridge_icon_background.xml` (degradê `#5a2fc2` → `#e0303f`), frente `cartridge_icon_foreground.xml` (o SVG da prévia, grade de 8 px, dentro da zona segura) e `cartridge_icon_monochrome.xml` (ícones temáticos). PNGs quadrado-arredondado e redondo de mdpi a xxxhdpi para Android 6 a 7 (gerados a partir do mesmo desenho). Manifesto aponta para `cartridge_launcher`; os arquivos `lemuroid_launcher*` ficam (upstream). Banner de TV (`ic_banner`) e logo do canal da TV não mudaram (ficam para depois). Revisão independente: o desenho passava da zona segura em ícone redondo, corrigido (moldura 168); ícone pequeno das notificações trocado pela silhueta do D1 (`cartridge_notification.xml`). Visto na gaveta do emulador.
+- 2026-12-27: **passo 8 feito.** README com a seção "Consoles e pastas": os 30 consoles com a pasta (o `dbname` do `SystemID`), se ela é obrigatória (scd, psx, ps2, gcn, psp, saturn, fbneo e mame2003plus, reconhecidos só pela pasta), extensões, BIOS (reconhecidas pelo CRC, numa pasta `bios`) e núcleo; nota sobre zips de arcade com o nome oficial e `.m3u` para vários discos. Tabela conferida contra o código por revisão independente.
