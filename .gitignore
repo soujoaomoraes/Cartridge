@@ -20,3 +20,6 @@ release.jks
 
 # mockups locais
 .superpowers/
+
+# Cartridge: chave de assinatura (backup local do João). NUNCA no git: repo público.
+/chave-assinatura/

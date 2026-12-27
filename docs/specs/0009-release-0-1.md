@@ -27,7 +27,7 @@ Detalhes em `docs/arquitetura/release.md`.
 - **Risco:** o release usa R8 (minify). Antes da tag, o APK de release é testado no emulador.
 
 ## Passos
-- [x] Chave criada e guardada em segredos do GitHub e no backup (`C:\Users\User\Documents\cartridge-chave-BACKUP\`, com LEIA-ME).
+- [x] Chave criada e guardada em segredos do GitHub e no backup (pasta `chave-assinatura/` do projeto, ignorada pelo git, com LEIA-ME; movida para lá em 2026-12-27 a pedido do João).
 - [x] `signingConfig` lê a senha do ambiente; versão 0.1.
 - [x] `publish.yml` novo; notas `docs/releases/v0.1.md`; `docs/arquitetura/release.md`.
 - [x] APK de release assinado compilado e testado no emulador: instalação nova, escolha da pasta, biblioteca lida, launcher Artflix, PICO-8 (ld45), TIC-80 (bunny, 60 FPS) e Mega Drive (núcleo baixado do LemuroidCores). Sem erros do R8.
