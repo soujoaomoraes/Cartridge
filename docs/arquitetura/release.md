@@ -26,13 +26,13 @@ Tags `nucleos-*` não disparam o `publish.yml`, porque ele só reage a `v*`.
   - `CARTRIDGE_KEYSTORE_BASE64`: o arquivo em base64;
   - `CARTRIDGE_KEYSTORE_PASSWORD`: a senha, que serve para o keystore e para a chave.
 - O `build.gradle.kts` lê a senha da variável de ambiente `CARTRIDGE_KEYSTORE_PASSWORD`. O arquivo tem de estar em `release.jks`, na raiz do repo.
-- **Backup:** fica com o João, fora do repo. A cópia inicial está em `C:\Users\User\Documents\cartridge-chave-BACKUP\`, com um `LEIA-ME.txt`.
+- **Backup:** fica na pasta `chave-assinatura/` do projeto (keystore, `senha.txt` e `LEIA-ME.txt`). Ela é ignorada pelo git (`/chave-assinatura/` no `.gitignore`; confira com `git check-ignore -v chave-assinatura/senha.txt`). O João também deve guardar cópias fora do PC.
 - **Se a chave se perder,** versões novas não instalam por cima das antigas. A pessoa teria de desinstalar o app e perderia saves e configurações. Por isso o backup é obrigatório.
 
 ## Compilar localmente (para testar antes da tag)
 ```bash
-cp /c/Users/User/Documents/cartridge-chave-BACKUP/cartridge-release.jks release.jks
-export CARTRIDGE_KEYSTORE_PASSWORD="$(tr -d '\r\n' < /c/Users/User/Documents/cartridge-chave-BACKUP/senha.txt)"
+cp chave-assinatura/cartridge-release.jks release.jks
+export CARTRIDGE_KEYSTORE_PASSWORD="$(tr -d '\r\n' < chave-assinatura/senha.txt)"
 ./gradlew.bat :lemuroid-app:assembleFreeDynamicRelease
 # APK: lemuroid-app/build/outputs/apk/freeDynamic/release/lemuroid-app-free-dynamic-release.apk
 ```
