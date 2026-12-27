@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
@@ -69,6 +68,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ArtRef
+import com.swordfish.lemuroid.app.mobile.feature.launcher.EmptyLibraryContent
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ConsoleFont
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
@@ -425,10 +425,6 @@ object Ps5Theme : LauncherTheme {
             ) {
                 Text(time, color = Color.White.copy(alpha = 0.85f), fontSize = s.sp(14))
                 RoundButton(Icons.Filled.Settings, s, actions.onSettings)
-                Box {
-                    RoundButton(Icons.Filled.Menu, s, actions.onMenu)
-                    actions.menuContent()
-                }
             }
         }
     }
@@ -758,20 +754,14 @@ object Ps5Theme : LauncherTheme {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (!state.loaded) return@Column
-            Text(
-                stringResource(R.string.launcher_empty_title),
-                color = Color.White,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Light,
+            EmptyLibraryContent(
+                state,
+                actions,
+                ink = Color.White,
+                buttonColors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF111111)),
+                titleSize = 28.sp,
+                titleWeight = FontWeight.Light,
             )
-            Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = actions.onPickFolder,
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF111111)),
-            ) {
-                Text(stringResource(R.string.launcher_empty_action), fontWeight = FontWeight.Bold)
-            }
         }
     }
 

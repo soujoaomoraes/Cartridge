@@ -11,7 +11,7 @@ A entrada do app (`MAIN/LAUNCHER`) é a `LauncherActivity`, que segue a rotaçã
 
 Há dois temas, escolhidos em Configurações › Geral › **Tema do launcher** (`launcher_theme`): **Artflix** (A, padrão) e **Estilo PS5** (B). Os dois usam o mesmo estado e as mesmas teclas; só muda o desenho.
 
-A biblioteca original do Lemuroid (`MainActivity`) continua existindo e abre pelo menu ☰ (Biblioteca, Pesquisar, Configurações). O menu também tem "Sobre", com a ajuda e os créditos.
+Os temas são o frontend único (spec 0011). Da biblioteca original do Lemuroid (`MainActivity`) só abrem as **Configurações**, pela ⚙ ou por Start/Select, e sem a barra de abas (`settingsOnly`): Início, Favoritos, Pesquisar e Sistemas não aparecem. "Escolher pasta de jogos" abre o seletor do Android direto (`StorageFrameworkPickerLauncher`) e volta ao tema. Nas Configurações, o grupo **Cartridge** (`CartridgeSettings.kt`) tem "Fundo dos consoles" e "Sobre o Cartridge" (ajuda e créditos).
 
 ## Arquivos
 
@@ -19,13 +19,13 @@ Tudo em `lemuroid-app/src/main/java/com/swordfish/lemuroid/app/mobile/feature/la
 
 | Arquivo | Papel |
 |---|---|
-| `LauncherActivity.kt` | Entrada do app. Teclas do controle (`dispatchKeyEvent`), voltar, menu ☰, diálogo Sobre, abrir jogo (`GameInteractor`), módulo Dagger. |
+| `LauncherActivity.kt` | Entrada do app. Teclas do controle (`dispatchKeyEvent`), voltar, escolher pasta, abrir as Configurações, abrir jogo (`GameInteractor`), módulo Dagger. |
 | `LauncherViewModel.kt` | `LauncherState` + ações (`moveSystem`, `openSelected`, `closeBlock`, `moveGame`, `surpriseGame`...). Junta `GameDao.selectAllFlow()` com a paleta e incrementa `tick` a cada 4 s. |
 | `LauncherCarousel.kt` | Funções puras: `buildBlocks`, `reselect`, `wrap`, `visibleTiles`, `featuredGame`, `surprise`. |
 | `LauncherSystems.kt` | Fabricante, ano e cor de cada `MetaSystemID`. |
 | `LauncherArt.kt` | Deriva tela de título (`Named_Titles`) e tela de jogo (`Named_Snaps`) da URL da capa do libretro. Capa da pessoa (`file:`/`content:`) fica igual. |
 | `LauncherNavigation.kt` | O que cada seta faz conforme o tema (jogos em fileira ou em coluna) e o foco. |
-| `ChosenWallpapers.kt` | Fundos escolhidos pela pessoa no menu ☰ ("Trocar fundo deste console"), em `filesDir/wallpapers-escolhidos/<nome>.jpg`; vêm antes da pasta `_arte` e do Epic Noir (`Wallpapers.pick`). Spec 0008. |
+| `ChosenWallpapers.kt` | Fundos escolhidos pela pessoa em Configurações › Fundo dos consoles (`WallpaperSettingsActivity`, lista de `WallpaperTargets`), em `filesDir/wallpapers-escolhidos/<nome>.jpg`; vêm antes da pasta `_arte` e do Epic Noir (`Wallpapers.pick`). Spec 0008. |
 | `ConsoleFont.kt` | Fonte Bebas Neue (SIL OFL 1.1) do nome grande do console nos temas PS5 e PS3, como no Epic Noir. |
 | `ps3/Ps3Theme.kt`, `ps3/Ps3Colors.kt`, `ps3/Ps3Layout.kt`, `ps3/Ps3Previews.kt` | Tema C (estilo PS3/XMB); `Ps3Colors` tira as cores da Paleta do app. |
 | `LauncherCovers.kt` | Formato da capa por console (SNES/N64 largas, GB/GBA/PS1/DS quadradas, PSP alta, resto em pé) para a fileira de jogos. |
@@ -91,8 +91,7 @@ Preferência launcher_palette ─┘                                   │
 | B, Esc, voltar | fecha o app | volta aos consoles |
 | Y | jogo surpresa da biblioteca | jogo surpresa do bloco |
 | X | — | marca/desmarca favorito |
-| Start, Menu, toque no ☰ | menu ☰ | menu ☰ |
-| Select, toque em ⚙ AJUSTES | Configurações | Configurações |
+| Start, Select, Menu, toque em ⚙ | Configurações | Configurações |
 
 O Android usa a primeira seta depois de um toque só para sair do modo de toque. Por isso a Activity dá foco à tela (`requestFocusFromTouch`) sempre que a janela ganha foco.
 

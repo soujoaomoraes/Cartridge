@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.launcher.EmptyLibraryContent
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
@@ -94,9 +95,7 @@ object ArtflixTheme : LauncherTheme {
                     ArtflixHint("A", stringResource(R.string.launcher_key_open), actions.onOpen),
                     ArtflixHint("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
                 ),
-            onMenu = actions.onMenu,
             onSettings = actions.onSettings,
-            menuContent = actions.menuContent,
         ) { s, artHeight ->
             val stepPx = with(LocalDensity.current) { s.dp(TILE_WIDTH + ArtflixScale.TILE_GAP).toPx() }
             Box(
@@ -163,9 +162,7 @@ object ArtflixTheme : LauncherTheme {
                     ArtflixHint("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
                     ArtflixHint("B", stringResource(R.string.launcher_key_back), actions.onBack),
                 ),
-            onMenu = actions.onMenu,
             onSettings = actions.onSettings,
-            menuContent = actions.menuContent,
         ) { s, artHeight ->
             val (coverWidth, coverHeight) = LauncherCovers.size(LauncherCovers.aspect(block))
             val stepPx = with(LocalDensity.current) { s.dp(coverWidth + ArtflixScale.TILE_GAP).toPx() }
@@ -260,25 +257,14 @@ object ArtflixTheme : LauncherTheme {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (state.loaded) {
-                Text(
-                    stringResource(R.string.launcher_empty_title),
-                    color = colors.ink,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Black,
-                )
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = actions.onPickFolder,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = colors.accent,
-                            contentColor = colors.background,
-                        ),
-                ) {
-                    Text(stringResource(R.string.launcher_empty_action))
-                }
-            }
+            EmptyLibraryContent(
+                state,
+                actions,
+                ink = colors.ink,
+                buttonColors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.background),
+                titleSize = 24.sp,
+                titleWeight = FontWeight.Black,
+            )
         }
     }
 

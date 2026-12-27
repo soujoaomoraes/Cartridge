@@ -26,7 +26,6 @@ data class LauncherActions(
     val onOpen: () -> Unit,
     val onSelectGame: (Int) -> Unit,
     val onPlay: (Game) -> Unit,
-    val onMenu: () -> Unit,
     val onBack: () -> Unit = {},
     /** Só fecha a lista de jogos aberta; nunca sai do launcher (para toques e arrastes). */
     val onClose: () -> Unit = {},
@@ -34,6 +33,4 @@ data class LauncherActions(
     val onSurprise: () -> Unit = {},
     val onPickFolder: () -> Unit = {},
     val onSettings: () -> Unit = {},
-    /** Conteúdo ancorado no botão ☰ (o DropdownMenu da Activity). */
-    val menuContent: @Composable () -> Unit = {},
 )

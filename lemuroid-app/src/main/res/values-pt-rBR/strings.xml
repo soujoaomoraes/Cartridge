@@ -212,7 +212,6 @@
     </plurals>
     <string name="launcher_favorites">Favoritos</string>
     <string name="launcher_favorites_subtitle">De todos os consoles</string>
-    <string name="launcher_key_menu">MENU</string>
     <string name="launcher_key_open">ABRIR</string>
     <string name="launcher_key_play">JOGAR</string>
     <string name="launcher_key_surprise">SURPRESA</string>
@@ -226,10 +225,14 @@
     <string name="launcher_ps5_favorited">Favorito</string>
     <string name="launcher_empty_title">Nenhum jogo ainda</string>
     <string name="launcher_empty_action">Escolher pasta de jogos</string>
-    <string name="launcher_menu_library">Biblioteca</string>
-    <string name="launcher_menu_search">Pesquisar</string>
-    <string name="launcher_menu_settings">Configurações</string>
-    <string name="launcher_menu_about">Sobre</string>
-    <string name="launcher_menu_wallpaper">Trocar fundo deste console</string>
-    <string name="launcher_menu_wallpaper_reset">Voltar ao fundo padrão</string>
+    <string name="launcher_empty_searching">Procurando jogos…</string>
+    <string name="cartridge_empty_settings">Configurações</string>
+    <string name="cartridge_wallpaper_reset">Restaurar</string>
+    <string name="cartridge_settings_category">Cartridge</string>
+    <string name="cartridge_settings_wallpapers">Fundo dos consoles</string>
+    <string name="cartridge_settings_wallpapers_description">Escolha uma imagem da galeria para cada console</string>
+    <string name="cartridge_wallpaper_chosen">Imagem escolhida por você</string>
+    <string name="cartridge_wallpaper_default">Fundo padrão</string>
+    <string name="cartridge_settings_about">Sobre o Cartridge</string>
+    <string name="cartridge_settings_about_description">Pastas dos consoles, licenças e créditos</string>
 </resources>

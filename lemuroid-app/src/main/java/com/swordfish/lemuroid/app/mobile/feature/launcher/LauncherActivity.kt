@@ -12,29 +12,19 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
-import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.ArtflixTheme
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ps3.Ps3Theme
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ps5.Ps5Theme
 import com.swordfish.lemuroid.app.mobile.feature.main.MainActivity
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidAlertDialog
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidTheme
 import com.swordfish.lemuroid.app.shared.GameInteractor
 import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
@@ -42,21 +32,23 @@ import com.swordfish.lemuroid.app.shared.game.GameLauncher
 import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.app.shared.main.BusyActivity
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
+import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.swordfish.lemuroid.common.coroutines.safeLaunch
 import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
 import com.swordfish.lemuroid.lib.android.RetrogradeComponentActivity
 import com.swordfish.lemuroid.lib.injection.PerActivity
-import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import dagger.Provides
-import de.charlex.compose.material3.HtmlText
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Tela inicial do Cartridge: launcher deitado em carrossel. A biblioteca antiga abre pelo menu ☰. */
+/**
+ * Tela inicial do Cartridge: os temas são o frontend único (spec 0011). Da interface antiga do Lemuroid
+ * só as Configurações abrem (pela ⚙), sem a barra de abas.
+ */
 @OptIn(DelicateCoroutinesApi::class)
 class LauncherActivity :
     RetrogradeComponentActivity(),
@@ -77,21 +69,6 @@ class LauncherActivity :
         LauncherViewModel.Factory(retrogradeDb, sharedPreferences, applicationContext)
     }
 
-    private val menuOpen = mutableStateOf(false)
-    private val aboutOpen = mutableStateOf(false)
-
-    /**
-     * Console que recebe a imagem escolhida na galeria (menu › "Trocar fundo deste console"). Fica no
-     * estado salvo: o Android pode encerrar o app enquanto a galeria está aberta.
-     */
-    private var wallpaperTarget: String? = null
-
-    private val pickWallpaper =
-        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { image ->
-            val name = wallpaperTarget
-            if (image != null && name != null) viewModel.chooseWallpaper(name, image)
-        }
-
     /** Indexação, download de núcleos ou save sync em andamento: o GameInteractor não abre jogo. */
     @Volatile
     private var operationInProgress = false
@@ -99,7 +76,6 @@ class LauncherActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
-        wallpaperTarget = savedInstanceState?.getString(STATE_WALLPAPER_TARGET)
         useCutoutArea()
         hideSystemBars()
 
@@ -121,7 +97,6 @@ class LauncherActivity :
                 if (!state.themeLoaded) return@LemuroidTheme
                 val theme = themeOf(state.theme)
                 if (state.openBlock != null) theme.Games(state, actions) else theme.Systems(state, actions)
-                AboutDialog()
             }
         }
     }
@@ -132,11 +107,6 @@ class LauncherActivity :
             LauncherThemeChoice.PS5 -> Ps5Theme
             LauncherThemeChoice.PS3 -> Ps3Theme
         }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putString(STATE_WALLPAPER_TARGET, wallpaperTarget)
-    }
 
     override fun onResume() {
         super.onResume()
@@ -179,77 +149,23 @@ class LauncherActivity :
             onOpen = viewModel::openSelected,
             onSelectGame = viewModel::selectGame,
             onPlay = ::play,
-            onMenu = { menuOpen.value = true },
             onBack = ::handleBack,
             onClose = { viewModel.closeBlock() },
             onFavorite = ::toggleFavorite,
             onSurprise = { viewModel.surpriseGame()?.let(::play) },
-            onPickFolder = { openLibrary(ROUTE_HOME) },
-            onSettings = { openLibrary(ROUTE_SETTINGS) },
-            menuContent = { LauncherMenu() },
+            onPickFolder = ::pickFolder,
+            onSettings = ::openSettings,
         )
-
-    @Composable
-    private fun LauncherMenu() {
-        DropdownMenu(expanded = menuOpen.value, onDismissRequest = { menuOpen.value = false }) {
-            MenuItem(R.string.launcher_menu_library) { openLibrary(ROUTE_HOME) }
-            MenuItem(R.string.launcher_menu_search) { openLibrary(ROUTE_SEARCH) }
-            MenuItem(R.string.launcher_menu_settings) { openLibrary(ROUTE_SETTINGS) }
-            WallpaperItems()
-            MenuItem(R.string.launcher_menu_about) { aboutOpen.value = true }
-        }
-    }
-
-    /** Só nos temas com wallpaper: trocar o fundo do console selecionado e voltar ao padrão. */
-    @Composable
-    private fun WallpaperItems() {
-        val state by viewModel.state.collectAsState()
-        if (!state.theme.usesWallpapers) return
-        val block = state.selectedBlock
-        val name = block?.let(ArtPack::name) ?: return
-        MenuItem(R.string.launcher_menu_wallpaper) {
-            wallpaperTarget = name
-            pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }
-        if (state.hasChosenWallpaper(block)) {
-            MenuItem(R.string.launcher_menu_wallpaper_reset) { viewModel.resetWallpaper(name) }
-        }
-    }
-
-    @Composable
-    private fun MenuItem(
-        label: Int,
-        onClick: () -> Unit,
-    ) = DropdownMenuItem(
-        text = { Text(stringResource(label)) },
-        onClick = {
-            menuOpen.value = false
-            onClick()
-        },
-    )
-
-    @Composable
-    private fun AboutDialog() {
-        if (!aboutOpen.value) return
-        val message =
-            remember {
-                val systemFolders = SystemID.entries.joinToString(", ") { "<i>${it.dbname}</i>" }
-                getString(R.string.lemuroid_help_content).replace("\$SYSTEMS", systemFolders) +
-                    getString(R.string.cartridge_credits)
-            }
-        LemuroidAlertDialog(
-            text = { HtmlText(text = message) },
-            onDismissRequest = { aboutOpen.value = false },
-            confirmButton = { },
-        )
-    }
 
     private fun play(game: Game) = gameInteractor.onGamePlay(game)
 
     private fun toggleFavorite(game: Game) = gameInteractor.onFavoriteToggle(game, viewModel.nextFavorite(game))
 
-    private fun openLibrary(route: String) {
-        startActivity(Intent(this, MainActivity::class.java).putExtra(EXTRA_ROUTE, route))
+    /** Seletor de pasta do Android direto: ao voltar, a indexação enche o tema (sem passar pela tela antiga). */
+    private fun pickFolder() = StorageFrameworkPickerLauncher.pickFolder(this)
+
+    private fun openSettings() {
+        startActivity(Intent(this, MainActivity::class.java).putExtra(EXTRA_ROUTE, ROUTE_SETTINGS))
     }
 
     private fun navigate(
@@ -276,7 +192,7 @@ class LauncherActivity :
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action != KeyEvent.ACTION_DOWN || menuOpen.value || aboutOpen.value) {
+        if (event.action != KeyEvent.ACTION_DOWN) {
             return super.dispatchKeyEvent(event)
         }
         val state = viewModel.state.value
@@ -298,7 +214,7 @@ class LauncherActivity :
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                 if (event.repeatCount > 0) return true
                 when {
-                    viewModel.state.value.isEmpty -> openLibrary(ROUTE_HOME)
+                    viewModel.state.value.isEmpty -> pickFolder()
                     inGames -> viewModel.selectedGame()?.let(::play)
                     else -> viewModel.openSelected()
                 }
@@ -311,8 +227,8 @@ class LauncherActivity :
                 ) {
                     viewModel.selectedGame()?.let(::toggleFavorite)
                 }
-            KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> menuOpen.value = true
-            KeyEvent.KEYCODE_BUTTON_SELECT -> if (event.repeatCount == 0) openLibrary(ROUTE_SETTINGS)
+            KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_MENU ->
+                if (event.repeatCount == 0) openSettings()
             else -> return super.dispatchKeyEvent(event)
         }
         return true
@@ -354,9 +270,6 @@ class LauncherActivity :
 
     companion object {
         const val EXTRA_ROUTE = "cartridge.route"
-        private const val STATE_WALLPAPER_TARGET = "cartridge.wallpaperTarget"
-        const val ROUTE_HOME = "HOME"
-        const val ROUTE_SEARCH = "SEARCH"
         const val ROUTE_SETTINGS = "SETTINGS"
     }
 }

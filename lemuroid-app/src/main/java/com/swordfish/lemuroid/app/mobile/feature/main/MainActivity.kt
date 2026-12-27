@@ -183,7 +183,13 @@ class MainActivity :
         }
     }
 
-    /** Cartridge: o launcher abre a biblioteca já na aba pedida pelo menu ☰. */
+    /**
+     * Cartridge: o launcher abre só as Configurações (spec 0011). Sem a barra de abas, a tela antiga
+     * (Início, Favoritos, Pesquisar, Sistemas) não aparece.
+     */
+    private val settingsOnly: Boolean get() = intent.hasExtra(LauncherActivity.EXTRA_ROUTE)
+
+    /** Cartridge: o launcher abre a biblioteca já na aba pedida. */
     private suspend fun openRouteFromLauncher(navController: NavHostController) {
         val name = intent.getStringExtra(LauncherActivity.EXTRA_ROUTE) ?: return
         val route = MainRoute.entries.firstOrNull { it.name == name } ?: return
@@ -250,9 +256,11 @@ class MainActivity :
             mainViewModel.refreshSaveSyncEnabled()
         }
 
+        val orientation = LocalConfiguration.current.orientation
         val navigationSuiteType =
-            when (LocalConfiguration.current.orientation) {
-                Configuration.ORIENTATION_LANDSCAPE -> NavigationSuiteType.NavigationRail
+            when {
+                settingsOnly -> NavigationSuiteType.None
+                orientation == Configuration.ORIENTATION_LANDSCAPE -> NavigationSuiteType.NavigationRail
                 else -> NavigationSuiteType.NavigationBar
             }
 
@@ -526,6 +534,7 @@ class MainActivity :
         currentRoute: MainRoute,
         navController: NavHostController,
     ): Boolean {
+        if (settingsOnly) return false
         val keyEvent = event.nativeKeyEvent
         val direction =
             when (keyEvent.keyCode) {
