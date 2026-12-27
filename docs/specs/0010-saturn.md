@@ -1,6 +1,6 @@
 # Spec 0010: Sega Saturn
 
-**Status:** em andamento. **Criada:** 2026-12-27. **Atualizada:** 2026-12-27.
+**Status:** pronta (falta o teste com BIOS e no celular, na fase final). **Criada:** 2026-12-27. **Atualizada:** 2026-12-27.
 
 ## O que é
 Acrescentar o Sega Saturn como console no Cartridge. O pedido do João veio em 2026-12-26 ("adicionar outros núcleos, como o do WII e do Sega Saturn"). Em 2026-12-27 ele escolheu "pode seguir com o saturn primeiro". A pesquisa está em `docs/referencias/pesquisa-saturn-wii.md`.
@@ -22,14 +22,14 @@ Acrescentar o Sega Saturn como console no Cartridge. O pedido do João veio em 2
   - São compilados pelo `nucleos.yml` a partir do código, com commit e NDK fixos, para arm64-v8a e x86_64.
   - Os candidatos são Beetle Saturn (`mednafen_saturn`), YabaSanshiro e Yabause, todos GPL-2.0-or-later.
   - Os que passarem no teste do emulador vão para uma Release `nucleos-*` e para o `cartridge-cores/cores.txt`, com SHA-256, como o TIC-80.
-- **Escolha do núcleo:** vários núcleos no mesmo console usam a escolha de núcleo que o Lemuroid já tem (lista de `SystemCoreConfig`). O padrão sai do teste: o mais rápido que rodar bem.
+- **Escolha do núcleo:** vários núcleos no mesmo console usam a escolha de núcleo que o Lemuroid já tem (lista de `SystemCoreConfig`). **Decidido:** YabaSanshiro como padrão (dynarec arm64; exige BIOS) e Yabause como alternativa (sem BIOS, lento). Beetle fica de fora por ora (pesado). Detalhes em `docs/arquitetura/nucleos.md`.
 - **Sistema:**
-  - `SystemID.SATURN("saturn")`, `MetaSystemID.SATURN`, abreviação "SS".
-  - Extensões exclusivas: `ccd`, `chd`, `cue`, `m3u`.
-  - `iso`, `bin` e `mds` só contam dentro de uma pasta com "saturn" no caminho (`scanByPathAndSupportedExtensions`), porque conflitam com outros consoles.
+  - `SystemID.SATURN("saturn")`, `MetaSystemID.SATURN`, abreviação "Saturn".
+  - Nenhuma extensão exclusiva (todas existem em PS1, Sega CD etc.): `cue`, `chd`, `ccd`, `m3u`, `iso` e `mds` só contam dentro de uma pasta com "saturn" no caminho (`scanByPathAndSupportedExtensions`), como no PS1.
+  - `bin` fica de fora: é a trilha do `.cue` e viraria jogo repetido.
   - `supportedOnlyArchitectures = arm64-v8a, x86_64`.
-- **BIOS:** hashes do `sega_101.bin` (JP), do `mpr-17933.bin` (US/EU) e do `saturn_bios.bin` no `BiosManager`. A pessoa coloca a sua BIOS na pasta de jogos.
-- **Controle:** novo layout de toque `SATURN`, a partir do `Genesis6`, mais L e R. Os botões seguem o mapeamento RetroPad do núcleo, conferido no código-fonte.
+- **BIOS:** hashes do `sega_101.bin` (JP) e do `mpr-17933.bin` (US/EU) em `bios/CartridgeBios.kt`, somados à lista do `BiosManager`. A pessoa coloca a sua BIOS na pasta de jogos. O YabaSanshiro declara a BIOS como obrigatória, então o app avisa antes de abrir.
+- **Controle:** layouts de toque `SATURN` (Yabause) e `SATURN_YABASANSHIRO` (C e Z trocados), a partir do `Genesis6`, mais L e R. `libretroId = 1` para o núcleo ligar o controle. Os botões seguem o mapeamento RetroPad de cada núcleo, conferido no código-fonte.
 - **Launcher:**
   - `LauncherSystems`: Sega · 1994, com uma cor.
   - `ArtPack`: `saturn`, que existe no Art Book Next e no Epic Noir.
@@ -38,13 +38,17 @@ Acrescentar o Sega Saturn como console no Cartridge. O pedido do João veio em 2
 - **Teste no emulador:** com jogos *homebrew* livres de Saturn. Sem BIOS, pelo Yabause; com BIOS, só se o João fornecer a dele.
 
 ## Passos
-- [ ] Compilar os três candidatos no CI (arm64 e x86_64).
-- [ ] Testar cada núcleo no emulador com um homebrew; registrar o que abre, a velocidade e se precisa de BIOS.
-- [ ] Escolher os núcleos e o padrão; Release `nucleos-*` e `cores.txt`.
-- [ ] Sistema, extensões, BIOS e layout de controle, com testes antes do código.
-- [ ] Launcher: nome, ano, cor, arte, wallpaper e ícone.
-- [ ] Créditos e licenças.
-- [ ] Teste no emulador, revisão independente, PR e merge.
+- [x] Compilar os três candidatos no CI (arm64 e x86_64).
+- [x] Testar cada núcleo no emulador com um homebrew; registrar o que abre, a velocidade e se precisa de BIOS.
+- [x] Escolher os núcleos e o padrão; Release `nucleos-2026-12-27` e `cores.txt`.
+- [x] Sistema, extensões, BIOS e layout de controle, com testes antes do código (`SaturnTest`).
+- [x] Launcher: nome, ano, cor, arte, wallpaper e ícone.
+- [x] Créditos e licenças.
+- [x] Teste no emulador.
+- [ ] Revisão independente, PR e merge.
+- [ ] Na fase final: YabaSanshiro com a BIOS do João e velocidade no celular dele.
 
 ## Histórico
 - 2026-12-27: o CI passou a compilar os três candidatos (commits: beetle `863e876`, yabasanshiro `848ad36`, yabause `80f30eb`).
+- 2026-12-27: teste no emulador. YabaSanshiro sem BIOS fecha o app ("missing the bios, ABORTING"), daí o `requiredBIOS`. Yabause abre os homebrew sem BIOS. Com o controle do Mega Drive os botões não funcionavam (porta sem controle no Yabause): resolvido com `libretroId = 1`. O cache do SAF confundiu três jogos com o mesmo `game.bin` (achado herdado, em `docs/arquitetura/nucleos.md`).
+- 2026-12-27: implementado com testes (13 no `SaturnTest`, 136 no total). Release `nucleos-2026-12-27` só com os núcleos. No emulador os 10 botões de toque acendem o botão certo e o app avisa da falta de BIOS no YabaSanshiro.

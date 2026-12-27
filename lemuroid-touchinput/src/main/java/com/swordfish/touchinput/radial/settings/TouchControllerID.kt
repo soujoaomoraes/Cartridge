@@ -50,6 +50,9 @@ import com.swordfish.touchinput.radial.layouts.SMSLeft
 import com.swordfish.touchinput.radial.layouts.SMSRight
 import com.swordfish.touchinput.radial.layouts.SNESLeft
 import com.swordfish.touchinput.radial.layouts.SNESRight
+import com.swordfish.touchinput.radial.layouts.SaturnKeys
+import com.swordfish.touchinput.radial.layouts.SaturnLeft
+import com.swordfish.touchinput.radial.layouts.SaturnRight
 import com.swordfish.touchinput.radial.layouts.WSLandscapeLeft
 import com.swordfish.touchinput.radial.layouts.WSLandscapeRight
 import com.swordfish.touchinput.radial.layouts.WSPortraitLeft
@@ -83,6 +86,10 @@ enum class TouchControllerID {
     WS_LANDSCAPE,
     WS_PORTRAIT,
     NINTENDO_3DS,
+
+    // Cartridge (spec 0010): Saturn; o YabaSanshiro troca C e Z.
+    SATURN,
+    SATURN_YABASANSHIRO,
     ;
 
     class Config(
@@ -252,6 +259,16 @@ enum class TouchControllerID {
                     Config(
                         { modifier, settings -> Nintendo3DSLeft(modifier, settings) },
                         { modifier, settings -> Nintendo3DSRight(modifier, settings) },
+                    )
+                SATURN ->
+                    Config(
+                        { modifier, settings -> SaturnLeft(modifier, settings, SaturnKeys.STANDARD) },
+                        { modifier, settings -> SaturnRight(modifier, settings, SaturnKeys.STANDARD) },
+                    )
+                SATURN_YABASANSHIRO ->
+                    Config(
+                        { modifier, settings -> SaturnLeft(modifier, settings, SaturnKeys.YABASANSHIRO) },
+                        { modifier, settings -> SaturnRight(modifier, settings, SaturnKeys.YABASANSHIRO) },
                     )
             }
     }

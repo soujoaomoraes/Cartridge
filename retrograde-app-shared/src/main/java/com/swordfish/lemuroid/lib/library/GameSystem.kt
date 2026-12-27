@@ -1466,6 +1466,45 @@ data class GameSystem(
                     ),
                     uniqueExtensions = listOf("p8", "p8.png"),
                 ),
+                // Cartridge (spec 0010): YabaSanshiro (rápido, exige a BIOS da pessoa) e Yabause (sem BIOS, lento).
+                GameSystem(
+                    SystemID.SATURN,
+                    "Sega - Saturn",
+                    R.string.game_system_title_saturn,
+                    R.string.game_system_abbr_saturn,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.YABASANSHIRO,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(SaturnControllerConfigs.YABASANSHIRO),
+                                    1 to arrayListOf(SaturnControllerConfigs.YABASANSHIRO),
+                                ),
+                            // Sem a BIOS o núcleo fecha o jogo; com isto o app avisa antes de abrir.
+                            requiredBIOS = listOf(BiosRequirement(listOf("sega_101.bin", "mpr-17933.bin"))),
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
+                        ),
+                        SystemCoreConfig(
+                            CoreID.YABAUSE,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(SaturnControllerConfigs.STANDARD),
+                                    1 to arrayListOf(SaturnControllerConfigs.STANDARD),
+                                ),
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
+                        ),
+                    ),
+                    uniqueExtensions = listOf(),
+                    // Sem "bin": é a trilha do .cue (como no PS1).
+                    supportedExtensions = listOf("cue", "chd", "ccd", "m3u", "iso", "mds"),
+                    scanOptions =
+                        ScanOptions(
+                            scanByFileName = false,
+                            scanByUniqueExtension = false,
+                            scanByPathAndFileName = false,
+                            scanByPathAndSupportedExtensions = true,
+                        ),
+                ),
             )
 
         private val byIdCache by lazy { mapOf(*SYSTEMS.map { it.id.dbname to it }.toTypedArray()) }

@@ -69,6 +69,7 @@ object ShaderChooser {
             SystemID.NINTENDO_3DS -> ShaderConfig.LCD
             SystemID.TIC80 -> ShaderConfig.Sharp
             SystemID.PICO8 -> ShaderConfig.Sharp
+            SystemID.SATURN -> ShaderConfig.CRT
         }
 
     private fun getHDShaderForSystem(
@@ -294,5 +295,6 @@ object ShaderChooser {
             SystemID.NINTENDO_3DS -> modern
             SystemID.TIC80 -> upscale8Bits
             SystemID.PICO8 -> upscale8Bits
+            SystemID.SATURN -> upscale32Bits
         }
 }
