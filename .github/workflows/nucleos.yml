@@ -87,3 +87,53 @@ jobs:
           name: tic80-${{ matrix.abi }}
           path: out
           retention-days: 90
+
+  # Saturn (spec 0010): candidatos compilados para testar no emulador; todos GPL-2.0-or-later.
+  saturn:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - core: mednafen_saturn
+            repo: https://github.com/libretro/beetle-saturn-libretro.git
+            commit: 863e8760cc0a5017419b693821b18b1279f52272
+            jni: jni
+          - core: yabasanshiro
+            repo: https://github.com/libretro/yabause.git
+            commit: 848ad362e946dee15ff6f9fa66a61366913eda8e
+            jni: yabause/src/libretro/jni
+          - core: yabause
+            repo: https://github.com/libretro/yabause.git
+            commit: 80f30ebb54f5799b5eab577cef4fffb94c9f5ece
+            jni: yabause/src/libretro/jni
+    steps:
+      - name: Baixar o código (${{ matrix.core }})
+        run: |
+          git clone "${{ matrix.repo }}" src
+          git -C src checkout "${{ matrix.commit }}"
+          git -C src submodule update --init --recursive
+      - name: NDK fixo
+        run: |
+          NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          [ -d "$NDK" ] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          echo "NDK=$NDK" >> "$GITHUB_ENV"
+      - name: Compilar (arm64-v8a e x86_64)
+        run: |
+          "$NDK/ndk-build" -j4 -C "src/${{ matrix.jni }}" \
+            APP_ABI="arm64-v8a x86_64" APP_PLATFORM=android-21
+          libs="$(dirname "src/${{ matrix.jni }}")/libs"
+          for abi in arm64-v8a x86_64; do
+            mkdir -p "out/$abi"
+            so="$(ls "$libs/$abi"/*.so | head -1)"
+            echo "$abi: $so"
+            cp "$so" "out/$abi/lib${{ matrix.core }}_libretro_android.so"
+          done
+          lic="$(ls src/COPYING src/LICENSE* src/yabause/COPYING 2>/dev/null | head -1)"
+          cp "$lic" "out/${{ matrix.core }}-LICENSE.txt"
+          (cd out && sha256sum */*.so | tee SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ matrix.core }}
+          path: out
+          retention-days: 90
