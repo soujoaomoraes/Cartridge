@@ -33,4 +33,6 @@ data class LauncherActions(
     val onSurprise: () -> Unit = {},
     val onPickFolder: () -> Unit = {},
     val onSettings: () -> Unit = {},
+    /** Abre a pesquisa por cima do tema (🔍). */
+    val onSearch: () -> Unit = {},
 )

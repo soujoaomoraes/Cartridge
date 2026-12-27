@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
@@ -424,6 +425,7 @@ object Ps5Theme : LauncherTheme {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(time, color = Color.White.copy(alpha = 0.85f), fontSize = s.sp(14))
+                RoundButton(Icons.Filled.Search, s, actions.onSearch)
                 RoundButton(Icons.Filled.Settings, s, actions.onSettings)
             }
         }

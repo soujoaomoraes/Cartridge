@@ -170,6 +170,9 @@ class LauncherViewModel(
     /** Relê as artes (ex.: ao voltar para o app, a pasta `_arte` pode ter mudado). */
     fun reloadArt() = artReloads.update { it + 1 }
 
+    /** Resultado da pesquisa: abre o console do jogo, com ele selecionado. */
+    fun jumpTo(hit: SearchHit) = ui.update { it.jumpTo(hit) }
+
     /** Guarda a imagem escolhida na galeria como fundo do console [name] e recarrega. */
     fun chooseWallpaper(
         name: String,

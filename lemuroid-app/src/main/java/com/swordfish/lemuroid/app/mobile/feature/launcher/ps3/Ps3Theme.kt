@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -504,6 +505,7 @@ object Ps3Theme : LauncherTheme {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(time, color = LocalPs3Colors.current.ink.copy(alpha = 0.85f), fontSize = s.sp(14))
+                RoundButton(Icons.Filled.Search, s, actions.onSearch)
                 RoundButton(Icons.Filled.Settings, s, actions.onSettings)
             }
         }
