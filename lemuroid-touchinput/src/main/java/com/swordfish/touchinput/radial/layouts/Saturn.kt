@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import com.swordfish.lemuroid.common.graphics.GraphicsUtils.rotatePoint
 import com.swordfish.touchinput.radial.controls.LemuroidControlButton
 import com.swordfish.touchinput.radial.controls.LemuroidControlCross
 import com.swordfish.touchinput.radial.controls.LemuroidControlFaceButtons
@@ -14,11 +16,14 @@ import com.swordfish.touchinput.radial.layouts.shared.SecondaryButtonMenu
 import com.swordfish.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
 import com.swordfish.touchinput.radial.layouts.shared.SecondaryButtonStart
 import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager
-import com.swordfish.touchinput.radial.ui.LemuroidCentralButton
-import com.swordfish.touchinput.radial.utils.buildCentral6ButtonsAnchors
+import com.swordfish.touchinput.radial.ui.LemuroidButtonForeground
 import gg.padkit.PadKitScope
+import gg.padkit.anchors.Anchor
 import gg.padkit.ids.Id
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Tecla do Android (RetroPad) que cada botão do Saturn envia. Os núcleos traduzem o RetroPad
@@ -57,6 +62,36 @@ data class SaturnKeys(
     }
 }
 
+/**
+ * Os 6 botões do Saturn dentro de um círculo, como no controle de verdade: X Y Z em cima e
+ * A B C embaixo, as fileiras levemente curvadas (o do meio um pouco mais alto).
+ * Posições no espaço da PadKit (-1..1); com |posição| <= 1 o botão cabe inteiro no círculo.
+ */
+object SaturnPad {
+    const val BUTTON_SIZE = 0.28f
+
+    private val POSITIONS =
+        listOf(
+            Offset(-0.8f, -0.34f),
+            Offset(0f, -0.46f),
+            Offset(0.8f, -0.34f),
+            Offset(-0.8f, 0.44f),
+            Offset(0f, 0.32f),
+            Offset(0.8f, 0.44f),
+        )
+
+    fun anchors(
+        rotation: Float,
+        keys: SaturnKeys,
+    ): PersistentList<Anchor<Id.Key>> {
+        val angle = rotation * TouchControllerSettingsManager.MAX_ROTATION.toDouble()
+        val ids = listOf(keys.x, keys.y, keys.z, keys.a, keys.b, keys.c)
+        return POSITIONS.zip(ids) { position, id ->
+            Anchor(rotatePoint(position, angle), persistentSetOf(Id.Key(id)), BUTTON_SIZE)
+        }.toPersistentList()
+    }
+}
+
 @Composable
 fun PadKitScope.SaturnLeft(
     modifier: Modifier = Modifier,
@@ -85,33 +120,27 @@ fun PadKitScope.SaturnRight(
     settings: TouchControllerSettingsManager.Settings,
     keys: SaturnKeys = SaturnKeys.STANDARD,
 ) {
-    // Mesma disposição do Mega Drive de 6 botões: X Y em cima, A B embaixo, C e Z na borda.
-    val centralAnchors =
-        remember(settings.rotation, keys) {
-            buildCentral6ButtonsAnchors(settings.rotation, keys.y, keys.x, keys.b, keys.a)
-        }
+    val anchors = remember(settings.rotation, keys) { SaturnPad.anchors(settings.rotation, keys) }
 
     BaseLayoutRight(
         settings = settings,
         modifier = modifier,
         primaryDial = {
             LemuroidControlFaceButtons(
-                primaryAnchors = centralAnchors,
-                background = { },
-                applyPadding = false,
+                primaryAnchors = anchors,
                 trackPointers = false,
                 idsForegrounds =
                     persistentMapOf<Id.Key, @Composable (State<Boolean>) -> Unit>(
-                        Id.Key(keys.y) to { LemuroidCentralButton(pressedState = it, label = "Y") },
-                        Id.Key(keys.x) to { LemuroidCentralButton(pressedState = it, label = "X") },
-                        Id.Key(keys.b) to { LemuroidCentralButton(pressedState = it, label = "B") },
-                        Id.Key(keys.a) to { LemuroidCentralButton(pressedState = it, label = "A") },
+                        Id.Key(keys.x) to { LemuroidButtonForeground(pressed = it, label = "X") },
+                        Id.Key(keys.y) to { LemuroidButtonForeground(pressed = it, label = "Y") },
+                        Id.Key(keys.z) to { LemuroidButtonForeground(pressed = it, label = "Z") },
+                        Id.Key(keys.a) to { LemuroidButtonForeground(pressed = it, label = "A") },
+                        Id.Key(keys.b) to { LemuroidButtonForeground(pressed = it, label = "B") },
+                        Id.Key(keys.c) to { LemuroidButtonForeground(pressed = it, label = "C") },
                     ),
             )
         },
         secondaryDials = {
-            LemuroidControlButton(modifier = Modifier.radialPosition(60f), id = Id.Key(keys.c), label = "C")
-            LemuroidControlButton(modifier = Modifier.radialPosition(90f), id = Id.Key(keys.z), label = "Z")
             LemuroidControlButton(modifier = Modifier.radialPosition(120f), id = Id.Key(keys.r), label = "R")
             SecondaryButtonMenu(settings)
         },
