@@ -92,6 +92,9 @@ Preferência launcher_palette ─┘                                   │
 | Y | jogo surpresa da biblioteca | jogo surpresa do bloco |
 | X | — | marca/desmarca favorito |
 | Start, Select, Menu, toque em ⚙ | Configurações | Configurações |
+| toque em 🔍 (PESQUISAR no Artflix) | pesquisa por cima do tema | pesquisa por cima do tema |
+
+**Pesquisa (spec 0011):** `LauncherSearch.kt` procura nos jogos que o launcher já tem (sem acento e sem diferença de maiúsculas; os que começam com o texto vêm antes; até 40; sem repetir Favoritos). `LauncherSearchOverlay.kt` é a tela, igual nos três temas, nas cores da Paleta. Escolher um resultado chama `LauncherViewModel.jumpTo`, que abre o console com o jogo selecionado. Com a pesquisa aberta, `dispatchKeyEvent` deixa as teclas para o campo de texto.
 
 O Android usa a primeira seta depois de um toque só para sair do modo de toque. Por isso a Activity dá foco à tela (`requestFocusFromTouch`) sempre que a janela ganha foco.
 

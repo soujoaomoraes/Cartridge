@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -165,6 +166,7 @@ internal fun ArtflixFrame(
     count: String,
     hints: List<ArtflixHint>,
     onSettings: () -> Unit,
+    onSearch: () -> Unit,
     row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
 ) {
     // Fundo e painel vão até a borda (por baixo do recorte da câmera); o conteúdo respeita o recorte.
@@ -190,6 +192,7 @@ internal fun ArtflixFrame(
             count,
             hints,
             onSettings,
+            onSearch,
             row,
         )
     }
@@ -209,6 +212,7 @@ private fun ArtflixContent(
     count: String,
     hints: List<ArtflixHint>,
     onSettings: () -> Unit,
+    onSearch: () -> Unit,
     row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
@@ -334,6 +338,13 @@ private fun ArtflixContent(
                     horizontalArrangement = Arrangement.spacedBy(s.dp(16)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    IconHint(
+                        Icons.Filled.Search,
+                        stringResource(R.string.launcher_key_search),
+                        colors,
+                        s,
+                        onSearch,
+                    )
                     IconHint(
                         Icons.Filled.Settings,
                         stringResource(R.string.launcher_key_settings),

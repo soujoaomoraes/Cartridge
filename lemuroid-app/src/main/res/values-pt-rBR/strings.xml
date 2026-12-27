@@ -217,6 +217,9 @@
     <string name="launcher_key_surprise">SURPRESA</string>
     <string name="launcher_key_favorite">FAVORITO</string>
     <string name="launcher_key_settings">AJUSTES</string>
+    <string name="launcher_key_search">PESQUISAR</string>
+    <string name="launcher_search_hint">Pesquisar jogo</string>
+    <string name="launcher_search_empty">Nenhum jogo encontrado</string>
     <string name="launcher_key_back">VOLTAR</string>
     <string name="launcher_ps5_games_hint">%1$s · ▼ para escolher</string>
     <string name="launcher_ps5_game_position">Jogo %1$d de %2$d</string>
