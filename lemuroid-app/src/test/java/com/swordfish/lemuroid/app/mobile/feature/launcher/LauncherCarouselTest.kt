@@ -109,6 +109,21 @@ class LauncherCarouselTest {
     fun tilesWrapAround() = assertEquals(listOf(6, 0, 1, 2, 3, 4), visibleTiles(0, 7))
 
     @Test
+    fun slotsKeepSelectedInPlaceWhenFew() {
+        // 4 jogos, o 4º escolhido: ele fica na 2ª posição (before = 1), não fora da tela (spec 0011, passo 6).
+        assertEquals(listOf(-2 to 0, -1 to 1, 0 to 2, 1 to 3), tileSlots(selected = 3, size = 4, before = 1, after = 5))
+        assertEquals(listOf(0 to 0, 1 to 1, 2 to 2, 3 to 3), tileSlots(selected = 0, size = 4, before = 1, after = 5))
+        assertEquals(listOf(-1 to 0, 0 to 1, 1 to 2, 2 to 3), tileSlots(selected = 2, size = 4, before = 1, after = 5))
+    }
+
+    @Test
+    fun slotsWrapWhenMany() =
+        assertEquals(listOf(0 to 6, 1 to 0, 2 to 1, 3 to 2, 4 to 3, 5 to 4), tileSlots(0, 7, before = 1, after = 4))
+
+    @Test
+    fun slotsEmpty() = assertEquals(emptyList<Pair<Int, Int>>(), tileSlots(0, 0))
+
+    @Test
     fun featuredCyclesOnlyGamesWithCover() {
         val b =
             LauncherBlock.Favorites(

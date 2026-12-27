@@ -54,7 +54,7 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherTheme
 import com.swordfish.lemuroid.app.mobile.feature.launcher.featuredGame
 import com.swordfish.lemuroid.app.mobile.feature.launcher.metaOf
-import com.swordfish.lemuroid.app.mobile.feature.launcher.visibleTiles
+import com.swordfish.lemuroid.app.mobile.feature.launcher.tileSlots
 import com.swordfish.lemuroid.app.mobile.feature.launcher.wrap
 import com.swordfish.lemuroid.lib.library.MetaSystemID
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -105,7 +105,7 @@ object ArtflixTheme : LauncherTheme {
                     .height(s.dp(TILE_HEIGHT * 1.08f))
                     .swipeSteps(stepPx) { delta -> actions.onSelectSystem(wrap(state.selected + delta, size)) },
             ) {
-                visibleTiles(state.selected, size).forEachIndexed { slotIndex, blockIndex ->
+                tileSlots(state.selected, size).forEach { (slotIndex, blockIndex) ->
                     key(blockIndex) {
                         val x = animatedSlotX(slotIndex * stepPx, stepPx)
                         val tile = state.blocks[blockIndex]
@@ -170,7 +170,7 @@ object ArtflixTheme : LauncherTheme {
                     .height(s.dp(LauncherCovers.MAX_HEIGHT * 1.08f))
                     .swipeSteps(stepPx) { delta -> actions.onSelectGame(wrap(state.selectedGame + delta, size)) },
             ) {
-                visibleTiles(state.selectedGame, size, before = 1, after = 5).forEachIndexed { slotIndex, gameIndex ->
+                tileSlots(state.selectedGame, size, before = 1, after = 5).forEach { (slotIndex, gameIndex) ->
                     key(block.games[gameIndex].id) {
                         val x = animatedSlotX(slotIndex * stepPx, stepPx)
                         val isSelected = gameIndex == state.selectedGame
