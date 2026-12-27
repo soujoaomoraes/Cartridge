@@ -94,9 +94,7 @@ object ArtflixTheme : LauncherTheme {
                     ArtflixHint("A", stringResource(R.string.launcher_key_open), actions.onOpen),
                     ArtflixHint("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
                 ),
-            onMenu = actions.onMenu,
             onSettings = actions.onSettings,
-            menuContent = actions.menuContent,
         ) { s, artHeight ->
             val stepPx = with(LocalDensity.current) { s.dp(TILE_WIDTH + ArtflixScale.TILE_GAP).toPx() }
             Box(
@@ -163,9 +161,7 @@ object ArtflixTheme : LauncherTheme {
                     ArtflixHint("Y", stringResource(R.string.launcher_key_surprise), actions.onSurprise),
                     ArtflixHint("B", stringResource(R.string.launcher_key_back), actions.onBack),
                 ),
-            onMenu = actions.onMenu,
             onSettings = actions.onSettings,
-            menuContent = actions.menuContent,
         ) { s, artHeight ->
             val (coverWidth, coverHeight) = LauncherCovers.size(LauncherCovers.aspect(block))
             val stepPx = with(LocalDensity.current) { s.dp(coverWidth + ArtflixScale.TILE_GAP).toPx() }

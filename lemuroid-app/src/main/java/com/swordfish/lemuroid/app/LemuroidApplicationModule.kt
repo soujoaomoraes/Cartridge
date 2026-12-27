@@ -27,6 +27,7 @@ import com.swordfish.lemuroid.app.mobile.feature.gamemenu.GameMenuActivity
 import com.swordfish.lemuroid.app.mobile.feature.input.GamePadBindingActivity
 import com.swordfish.lemuroid.app.mobile.feature.input.GamePadShortcutBindingActivity
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActivity
+import com.swordfish.lemuroid.app.mobile.feature.launcher.WallpaperSettingsActivity
 import com.swordfish.lemuroid.app.mobile.feature.main.MainActivity
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
@@ -101,6 +102,10 @@ abstract class LemuroidApplicationModule {
     @PerActivity
     @ContributesAndroidInjector(modules = [LauncherActivity.Module::class])
     abstract fun launcherActivity(): LauncherActivity
+
+    @PerActivity
+    @ContributesAndroidInjector
+    abstract fun wallpaperSettingsActivity(): WallpaperSettingsActivity
 
     @PerActivity
     @ContributesAndroidInjector

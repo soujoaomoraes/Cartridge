@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -165,9 +164,7 @@ internal fun ArtflixFrame(
     progress: Float,
     count: String,
     hints: List<ArtflixHint>,
-    onMenu: () -> Unit,
     onSettings: () -> Unit,
-    menuContent: @Composable () -> Unit,
     row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
 ) {
     // Fundo e painel vão até a borda (por baixo do recorte da câmera); o conteúdo respeita o recorte.
@@ -192,9 +189,7 @@ internal fun ArtflixFrame(
             progress,
             count,
             hints,
-            onMenu,
             onSettings,
-            menuContent,
             row,
         )
     }
@@ -213,9 +208,7 @@ private fun ArtflixContent(
     progress: Float,
     count: String,
     hints: List<ArtflixHint>,
-    onMenu: () -> Unit,
     onSettings: () -> Unit,
-    menuContent: @Composable () -> Unit,
     row: @Composable BoxScope.(ArtflixScale, Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
@@ -348,7 +341,6 @@ private fun ArtflixContent(
                         s,
                         onSettings,
                     )
-                    MenuHint(colors, s, onMenu, menuContent)
                     if (!portrait) hints.forEach { HintItem(it, colors, s) }
                 }
             }
@@ -369,36 +361,6 @@ private const val PORTRAIT_BOTTOM_GAP = 300
 private const val PORTRAIT_PANEL_HEIGHT = 210
 private const val PORTRAIT_ROW_GAP = 40
 private const val PORTRAIT_BAR_HEIGHT = 84
-
-@Composable
-private fun MenuHint(
-    colors: ArtflixColors,
-    s: ArtflixScale,
-    onMenu: () -> Unit,
-    menuContent: @Composable () -> Unit,
-) {
-    Box {
-        Row(
-            Modifier.clickable(onClick = onMenu),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Icons.Filled.Menu,
-                contentDescription = null,
-                tint = colors.ink,
-                modifier = Modifier.size(s.dp(18)),
-            )
-            Spacer(Modifier.width(s.dp(4)))
-            Text(
-                stringResource(R.string.launcher_key_menu),
-                color = colors.ink,
-                fontSize = s.sp(12),
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        menuContent()
-    }
-}
 
 @Composable
 private fun HintItem(

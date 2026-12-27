@@ -54,6 +54,10 @@
             android:exported="true" />
 
         <activity
+            android:name="com.swordfish.lemuroid.app.mobile.feature.launcher.WallpaperSettingsActivity"
+            android:exported="false" />
+
+        <activity
             android:name="com.swordfish.lemuroid.app.shared.game.ExternalGameLauncherActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"
             android:exported="true"

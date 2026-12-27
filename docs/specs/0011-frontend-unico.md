@@ -1,6 +1,6 @@
 # Spec 0011: Os temas viram o frontend único do app
 
-**Status:** decidida, ainda não implementada (2026-12-27). Nasceu do primeiro teste do João no celular dele (Galaxy M15), com o build de teste instalado pelo Wi-Fi. **Próximo passo: implementar, na ordem da seção "Passos".** O João pediu para ser avisado antes de começar (ele compacta o chat).
+**Status:** em implementação (2026-12-27), um PR por passo. Nasceu do primeiro teste do João no celular dele (Galaxy M15), com o build de teste instalado pelo Wi-Fi. O João deu o OK para implementar em 2026-12-27 ("pode continuar o projeto").
 
 ## O que é
 Os temas do launcher (Artflix, PS5, PS3) são o frontend do Cartridge. A interface antiga do Lemuroid (Início, Sistemas, Favoritos, Pesquisar, com a barra de baixo) **não deve mais abrir**. Das telas antigas fica só a de **Configurações** ("só as configurações que mantemos, por detalhes"). Junto vêm os ajustes que o João pediu depois de usar no celular.
@@ -28,7 +28,7 @@ Os temas do launcher (Artflix, PS5, PS3) são o frontend do Cartridge. A interfa
 9. **Arrastar no Artflix** (esquerda/direita, nos consoles e nos jogos) não ficou bom. Investigar no celular dele, pelo Wi-Fi.
 10. **Lista de consoles no GitHub:** o README deve listar em português os consoles que o Cartridge roda, a pasta de cada um e se precisa de BIOS. Hoje só tem a lista original do Lemuroid, em inglês.
 11. **Núcleos:** não há escolha automática; cada console tem um padrão e a troca é em Configurações › Alterar Núcleos (vale para o console todo). O João achou bom e quer deixar assim.
-12. **Fliperama: aberto.** Hoje são dois "consoles": FBNeo (pasta `fbneo`, nome "Arcade", 35 jogos no celular dele) e MAME 2003-Plus (pasta `mame2003plus`). O João não sabia que eram dois e quer que apareçam como **Arcade**. Recomendação feita: **um bloco só "Arcade"** no launcher juntando os dois, cada jogo abrindo no seu núcleo. **Falta a resposta dele.** O romset decide se o jogo roda (ROM do MAME quase nunca abre no FBNeo e vice-versa).
+12. **Fliperama: um bloco só "Arcade"** (resposta do João em 2026-12-27: "juntar em um bloco só chamado arcade"). Hoje são dois "consoles": FBNeo (pasta `fbneo`, nome "Arcade", 35 jogos no celular dele) e MAME 2003-Plus (pasta `mame2003plus`). O João não sabia que eram dois e quer que apareçam como **Arcade**. Recomendação feita: **um bloco só "Arcade"** no launcher juntando os dois, cada jogo abrindo no seu núcleo. O romset decide se o jogo roda (ROM do MAME quase nunca abre no FBNeo e vice-versa).
 
 ## Fora do escopo
 - Trocar a tela de Configurações do Lemuroid (ela continua; só recebe "Fundo dos consoles" e "Sobre").
@@ -36,7 +36,7 @@ Os temas do launcher (Artflix, PS5, PS3) são o frontend do Cartridge. A interfa
 - Escolha automática de núcleo por jogo.
 
 ## Passos (um PR por item, cada um com testes e conferido no emulador e no celular)
-- [ ] 1. Frontend único: pasta escolhida no launcher, sem `MainActivity` (decisão 1); tirar o ☰; "Fundo dos consoles" e "Sobre" nas Configurações (2).
+- [x] 1. Frontend único: pasta escolhida no launcher, sem `MainActivity` (decisão 1); tirar o ☰; "Fundo dos consoles" e "Sobre" nas Configurações (2).
 - [ ] 2. Pesquisa no tema (3).
 - [ ] 3. Fundos como o PS5 e capas nas miniaturas, no Artflix e no PS3 (4, 5).
 - [ ] 4. Arte dos Favoritos nos três temas (6).
@@ -44,8 +44,9 @@ Os temas do launcher (Artflix, PS5, PS3) são o frontend do Cartridge. A interfa
 - [ ] 6. Arrastar no Artflix (9).
 - [ ] 7. Ícone D1 (7).
 - [ ] 8. README com a lista de consoles (10).
-- [ ] 9. Bloco "Arcade" único, se o João aprovar (12).
+- [ ] 9. Bloco "Arcade" único (12, aprovado).
 
 ## Histórico
 - 2026-12-27: criada com o feedback do primeiro teste no celular. Prévias (fora do git) em `.superpowers/brainstorm/favoritos-icone/content/` (`previa.html` a `previa5.html`).
 - 2026-12-27: o João escolheu o ícone D1, aprovou a ideia de um personagem por tipo de jogo e gerou a arte dos Favoritos no Gemini (deitada e em pé, guardadas em `docs/referencias/arte-favoritos/`). Confirmou as dicas de botão só com controle e pediu a lista de consoles no README. Spec fechada para implementar.
+- 2026-12-27: o João aprovou o bloco único "Arcade" e liberou a implementação. **Passo 1 feito:** "Escolher pasta de jogos" abre o seletor do Android direto e volta ao tema; o ☰ saiu dos três temas; Start, Select e Menu abrem as Configurações; a `MainActivity` aberta pelo launcher mostra só as Configurações, sem a barra de abas; grupo novo **Cartridge** nas Configurações com "Fundo dos consoles" (lista de consoles com a miniatura do fundo atual; tocar escolhe na galeria, "Restaurar" volta ao padrão) e "Sobre o Cartridge". 150 testes. Testado no emulador (troca e restauração de fundo, Sobre, voltar cai no tema, biblioteca vazia › pasta › tema cheio); no celular, falta (a depuração sem fio estava desligada). Notado: com a biblioteca vazia não há ⚙ na tela (só Start/Select do controle).
