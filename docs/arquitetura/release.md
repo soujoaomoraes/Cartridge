@@ -1,0 +1,45 @@
+# Releases do Cartridge (APK)
+
+Como sai um APK instalável. Os núcleos têm Release própria (`nucleos-*`), descrita em `nucleos.md`.
+
+## Regra do João
+- A primeira Release com APK (v0.1, pré-lançamento) foi aprovada em 2026-12-26.
+- **Para as próximas, avisar o João antes** de enviar a tag.
+- O João só testa no celular dele a versão final. Todo teste antes disso é no emulador `Cartridge_Leve`.
+
+## Como publicar uma versão
+1. No `lemuroid-app/build.gradle.kts`, suba o `versionCode` (+1 a cada Release) e ajuste o `versionName`.
+2. Escreva as notas em `docs/releases/v<versão>.md`, em pt-BR e com os créditos. Sem esse arquivo, o workflow falha antes de compilar.
+3. Teste o APK de release assinado no emulador (veja "Compilar localmente").
+4. Faça o merge no `master`, crie a tag e envie: `git tag v0.2 && git push origin v0.2`.
+5. O workflow `publish.yml` então:
+   - compila o `freeDynamicRelease`;
+   - assina o APK com a chave do Cartridge;
+   - publica a Release como **pré-lançamento**, com `Cartridge-v<versão>.apk`, `SHA256SUMS` e as notas.
+
+Tags `nucleos-*` não disparam o `publish.yml`, porque ele só reage a `v*`.
+
+## Chave de assinatura
+- Keystore PKCS12, alias `cartridge`, RSA 4096, validade de 30 anos, criado em 2026-12-26 com o `keytool` do JDK 17.
+- Impressão SHA-256 do certificado: `84:92:67:16:55:32:4C:5F:A8:08:97:B6:DE:BD:16:96:F9:BA:5D:EE:08:FB:96:C6:AF:00:D6:98:3A:AA:AA:62`.
+- Fica em dois **segredos do GitHub** e **nunca no git** (o `.gitignore` já ignora o `release.jks`):
+  - `CARTRIDGE_KEYSTORE_BASE64`: o arquivo em base64;
+  - `CARTRIDGE_KEYSTORE_PASSWORD`: a senha, que serve para o keystore e para a chave.
+- O `build.gradle.kts` lê a senha da variável de ambiente `CARTRIDGE_KEYSTORE_PASSWORD`. O arquivo tem de estar em `release.jks`, na raiz do repo.
+- **Backup:** fica com o João, fora do repo. A cópia inicial está em `C:\Users\User\Documents\cartridge-chave-BACKUP\`, com um `LEIA-ME.txt`.
+- **Se a chave se perder,** versões novas não instalam por cima das antigas. A pessoa teria de desinstalar o app e perderia saves e configurações. Por isso o backup é obrigatório.
+
+## Compilar localmente (para testar antes da tag)
+```bash
+cp /c/Users/User/Documents/cartridge-chave-BACKUP/cartridge-release.jks release.jks
+export CARTRIDGE_KEYSTORE_PASSWORD="$(tr -d '\r\n' < /c/Users/User/Documents/cartridge-chave-BACKUP/senha.txt)"
+./gradlew.bat :lemuroid-app:assembleFreeDynamicRelease
+# APK: lemuroid-app/build/outputs/apk/freeDynamic/release/lemuroid-app-free-dynamic-release.apk
+```
+
+O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatório: o R8 pode remover classes que só são usadas por reflexão.
+
+## Versões
+| Versão | versionCode | Data | Notas |
+|---|---|---|---|
+| v0.1 | 1 | 2026-12-26 | primeiro pré-lançamento |

@@ -13,8 +13,10 @@ plugins {
 android {
     sourceSets.maybeCreate("freeDynamic").assets.srcDir(layout.buildDirectory.dir("generated/core-hashes").get().asFile)
     defaultConfig {
-        versionCode = 255
-        versionName = "1.18.0" // Always remember to update Cores Tag!
+        // Cartridge: numeração própria (docs/arquitetura/release.md). Os núcleos do Lemuroid seguem
+        // CORES_VERSION em CoreUpdaterImpl, que não depende desta versão.
+        versionCode = 1
+        versionName = "0.1"
         applicationId = "com.soujoaomoraes.cartridge"
     }
     flavorDimensions += listOf("opensource", "cores")
@@ -90,10 +92,12 @@ android {
         }
 
         maybeCreate("release").apply {
+            // Cartridge: chave própria; a senha vem do segredo do GitHub, nunca do git.
+            val password = providers.environmentVariable("CARTRIDGE_KEYSTORE_PASSWORD").orNull
             storeFile = file("$rootDir/release.jks")
-            keyAlias = "lemuroid"
-            storePassword = "lemuroid"
-            keyPassword = "lemuroid"
+            keyAlias = "cartridge"
+            storePassword = password
+            keyPassword = password
         }
     }
 
@@ -258,5 +262,10 @@ val generateCoreHashes by tasks.registering {
 }
 
 tasks.matching { it.name.matches(Regex("mergeFreeDynamic.*Assets")) }.configureEach {
+    dependsOn(generateCoreHashes)
+}
+
+// Cartridge: o lint do release (lintVital) também lê os assets do freeDynamic; o Gradle 9 exige a dependência.
+tasks.matching { it.name.contains("FreeDynamic") && it.name.contains("Lint", ignoreCase = true) }.configureEach {
     dependsOn(generateCoreHashes)
 }
