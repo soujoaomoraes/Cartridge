@@ -63,6 +63,14 @@ class LauncherCarouselTest {
     fun segaCdJoinsGenesis() =
         assertEquals(2, buildBlocks(listOf(game(1, "md", "A"), game(2, "scd", "B")), ::titles).single().games.size)
 
+    /** Spec 0011 (passo 9): FBNeo e MAME 2003-Plus num bloco só "Arcade", e cada jogo guarda o seu console (abre no seu núcleo). */
+    @Test
+    fun arcadeJoinsFbneoAndMameKeepingEachCore() {
+        val b = buildBlocks(listOf(game(1, "fbneo", "B"), game(2, "mame2003plus", "A")), ::titles).single()
+        assertEquals("ARCADE", b.key)
+        assertEquals(listOf("mame2003plus", "fbneo"), b.games.map { it.systemId })
+    }
+
     @Test
     fun gamesSortedByTitle() =
         assertEquals(
