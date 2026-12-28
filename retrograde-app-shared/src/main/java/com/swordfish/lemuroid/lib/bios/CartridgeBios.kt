@@ -36,6 +36,8 @@ object CartridgeBios {
                 "Dreamcast flash",
                 SystemID.DREAMCAST,
                 "C611B498",
+                // O flash de um console de verdade guarda data e idioma (o CRC muda): vale também pelo nome.
+                externalName = "dc_flash.bin",
             ),
             // Neo Geo do FinalBurn Neo: o núcleo procura em <system>/neogeo.zip quando não acha ao lado
             // do jogo. Reconhecido pelo nome (o CRC do zip muda conforme quem o montou); sem MD5 fixo.

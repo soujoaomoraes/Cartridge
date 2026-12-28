@@ -177,7 +177,7 @@ jobs:
           cp src/LICENSE out/flycast-LICENSE.txt
           cp cartridge/cartridge-cores/patches/flycast-tamanho-da-imagem.patch out/
           # Bibliotecas de core/deps ficam dentro do .so: os avisos delas vão junto.
-          for f in $(find src/core/deps -maxdepth 3 -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' \) | sort); do
+          for f in $(find src/core/deps -maxdepth 5 -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' \) | sort); do
             printf '\n===== %s =====\n\n' "${f#src/}" >> out/flycast-THIRD-PARTY.txt
             cat "$f" >> out/flycast-THIRD-PARTY.txt
           done

@@ -8,7 +8,7 @@ enum class SettingsSection(@StringRes val titleResId: Int) {
     GAMES(R.string.cartridge_settings_section_games),
     APPEARANCE(R.string.cartridge_settings_section_appearance),
     SCREEN(R.string.cartridge_settings_section_screen),
-    CONTROLS(R.string.settings_category_input),
+    CONTROLS(R.string.cartridge_settings_section_controls),
     ADVANCED(R.string.cartridge_settings_section_advanced),
     HELP(R.string.cartridge_settings_section_help),
 }

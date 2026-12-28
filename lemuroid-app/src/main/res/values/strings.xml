@@ -326,6 +326,7 @@
     <string name="cartridge_settings_section_games">Games</string>
     <string name="cartridge_settings_section_appearance">Appearance</string>
     <string name="cartridge_settings_section_screen">Screen and game</string>
+    <string name="cartridge_settings_section_controls">Controls</string>
     <string name="cartridge_settings_section_advanced">Advanced</string>
     <string name="cartridge_settings_section_help">Help</string>
     <string name="cartridge_settings_guide">User guide</string>

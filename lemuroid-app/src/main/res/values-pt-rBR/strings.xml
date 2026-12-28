@@ -244,6 +244,7 @@
     <string name="cartridge_settings_section_games">Jogos</string>
     <string name="cartridge_settings_section_appearance">Aparência</string>
     <string name="cartridge_settings_section_screen">Tela e jogo</string>
+    <string name="cartridge_settings_section_controls">Controles</string>
     <string name="cartridge_settings_section_advanced">Avançado</string>
     <string name="cartridge_settings_section_help">Ajuda</string>
     <string name="cartridge_settings_guide">Guia de uso</string>

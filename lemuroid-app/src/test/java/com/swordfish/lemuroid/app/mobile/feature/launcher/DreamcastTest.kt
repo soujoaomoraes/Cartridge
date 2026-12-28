@@ -7,6 +7,8 @@ import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.GdiTracks
 import com.swordfish.lemuroid.lib.library.MetaSystemID
 import com.swordfish.lemuroid.lib.library.SystemID
+import com.swordfish.lemuroid.lib.library.db.entity.Game
+import com.swordfish.lemuroid.lib.storage.local.GameCacheUtils
 import com.swordfish.touchinput.radial.layouts.DreamcastKeys
 import com.swordfish.touchinput.radial.settings.TouchControllerID
 import org.junit.Assert.assertEquals
@@ -14,6 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** Dreamcast pelo Flycast (spec 0013). */
 class DreamcastTest {
@@ -104,5 +107,35 @@ class DreamcastTest {
         assertEquals(1998, info.year)
         assertEquals("dreamcast", ArtPack.name(LauncherBlock.System(MetaSystemID.DC, "x", emptyList())))
         assertTrue(Wallpapers.downloads().any { it.first == "dreamcast" })
+    }
+
+    private fun game(id: Int, systemId: String) =
+        Game(
+            id = id,
+            fileName = "disc.gdi",
+            fileUri = "content://jogos/$id/disc.gdi",
+            title = "Jogo $id",
+            systemId = systemId,
+            developer = null,
+            coverFrontUrl = null,
+            lastIndexedAt = 0,
+        )
+
+    @Test
+    fun eachDreamcastGameHasItsOwnCacheFolder() {
+        // Muitos .gdi se chamam disc.gdi com faixas track01.bin...: na mesma pasta, o segundo jogo
+        // abriria os arquivos do primeiro.
+        assertEquals(File("cache-saf/dc/7").path, GameCacheUtils.cachePath("cache-saf", game(7, "dc")))
+        assertEquals(File("cache-saf/dc/8").path, GameCacheUtils.cachePath("cache-saf", game(8, "dc")))
+        // Os outros consoles continuam como no Lemuroid.
+        assertEquals(File("cache-saf/psx").path, GameCacheUtils.cachePath("cache-saf", game(7, "psx")))
+    }
+
+    @Test
+    fun flashFromARealConsoleIsFoundByName() {
+        // O dc_flash.bin de um console de verdade guarda data e idioma: o CRC muda.
+        val flash = CartridgeBios.ALL.single { it.libretroFileName == "dc/dc_flash.bin" }
+        assertEquals("dc_flash.bin", flash.externalName)
+        assertEquals("C611B498", flash.externalCRC32)
     }
 }

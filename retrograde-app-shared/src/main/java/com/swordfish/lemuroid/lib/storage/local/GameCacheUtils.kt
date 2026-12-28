@@ -30,11 +30,25 @@ object GameCacheUtils {
         game: Game,
         context: Context,
     ): File {
-        val gamesCachePath = buildPath(folderName, game.systemId)
+        val gamesCachePath = cachePath(folderName, game)
         val gamesCacheDir = File(context.cacheDir, gamesCachePath)
         gamesCacheDir.mkdirs()
         return gamesCacheDir
     }
+
+    // Cartridge (spec 0013): no Dreamcast cada jogo tem a própria pasta. Muitos .gdi se chamam disc.gdi,
+    // com faixas track01.bin...; numa pasta só, o segundo jogo abriria os arquivos do primeiro.
+    private val systemsWithCachePerGame = setOf("dc")
+
+    fun cachePath(
+        folderName: String,
+        game: Game,
+    ): String =
+        if (game.systemId in systemsWithCachePerGame) {
+            buildPath(folderName, game.systemId, game.id.toString())
+        } else {
+            buildPath(folderName, game.systemId)
+        }
 
     private fun buildPath(vararg chunks: String): String = chunks.joinToString(separator = File.separator)
 }
