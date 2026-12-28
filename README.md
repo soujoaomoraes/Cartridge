@@ -22,7 +22,7 @@ Escolha uma pasta de jogos no app e crie dentro dela **uma pasta para cada conso
 
 - **Pasta obrigatória** (✔): arquivos como `.cue`, `.chd`, `.cso`, `.gcz`, `.rvz`, `.m3u` e `.zip` só são reconhecidos dentro de uma pasta com esse nome, porque a extensão sozinha não diz de qual console eles são. Alguns `.iso` e `.pbp` o app reconhece pelo conteúdo, mas use a pasta sempre.
 - **Pasta opcional**: o app reconhece pela extensão; a pasta só ajuda a organizar.
-- **BIOS**: coloque numa pasta `bios` dentro da pasta de jogos (ex.: `Jogos/bios/`; na verdade o app acha em qualquer lugar dentro da pasta de jogos). Ele reconhece a BIOS pelo conteúdo, então o nome do arquivo não importa; os nomes abaixo são só para você achar a certa. Uma BIOS de outra versão não é reconhecida, mesmo com o nome certo. O app não traz BIOS nem jogos: use os do seu próprio console.
+- **BIOS**: coloque numa pasta `bios` dentro da pasta de jogos (ex.: `Jogos/bios/`; na verdade o app acha em qualquer lugar dentro da pasta de jogos). Ele reconhece a BIOS pelo conteúdo, então o nome do arquivo não importa; os nomes abaixo são só para você achar a certa. Uma BIOS de outra versão não é reconhecida, mesmo com o nome certo. A exceção é o `neogeo.zip` (Neo Geo), reconhecido pelo nome: ele não aparece mais como jogo. O app não traz BIOS nem jogos: use os do seu próprio console.
 
 | Console | Pasta | Obrigatória | Arquivos | BIOS | Núcleo |
 |---|---|---|---|---|---|
@@ -46,7 +46,7 @@ Escolha uma pasta de jogos no app e crie dentro dela **uma pasta para cada conso
 | PlayStation | `psx` | ✔ | `.cue` `.chd` `.iso` `.pbp` `.m3u` | opcional: `scph5501.bin`, `scph1001.bin`, `scph7001.bin` ou `scph101.bin` | PCSX ReARMed |
 | PlayStation 2 | `ps2` | ✔ | `.iso` `.chd` `.cso` `.cue` `.m3u` | **sim**: `scph39001.bin`, `SCPH30004R.bin`, `ps2-0200j-20040614.bin` ou `ps2-0230a/e/j-20080220.bin` | ARMSX2 |
 | PSP | `psp` | ✔ | `.iso` `.cso` `.pbp` | não | PPSSPP |
-| Arcade (FBNeo) | `fbneo` | ✔ | `.zip` | jogos de Neo Geo: `neogeo.zip` na mesma pasta | FinalBurn Neo |
+| Arcade (FBNeo) | `fbneo` | ✔ | `.zip` | jogos de Neo Geo: `neogeo.zip` (na pasta `bios` ou junto dos jogos) | FinalBurn Neo |
 | Arcade (MAME 2003-Plus) | `mame2003plus` | ✔ | `.zip` | alguns jogos pedem o zip da placa na mesma pasta | MAME 2003-Plus |
 | PC Engine | `pce` | | `.pce` (ou `.bin` na pasta) | não | Beetle PCE Fast |
 | Neo Geo Pocket | `ngp` | | `.ngp` | não | Beetle NeoPop |

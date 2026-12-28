@@ -57,3 +57,9 @@ Com o arquivo no cache, a linha pode usar `-` no lugar da URL até a Release exi
 - **Tamanho (2026-12-27):** APK `freeBundle` arm64 com 140 MB (309 MB de `.so` sem compressão; FBNeo 78, MAME 43, Azahar 38, ARMSX2 32, Citra 31, PPSSPP 20, Dolphin 15). x86_64: 98 MB.
 - **Licenças:** os textos completos ficam em `lemuroid-app/src/main/assets/licenses/nucleos/<núcleo>.txt` (baixados dos repositórios de cada núcleo; o do FBNeo é o `src/license.txt` completo; o do Dolphin junta o `COPYING` e a GPL 2.0). O Sobre (`cartridge_credits`) lista cada núcleo com o link do código e a licença, e avisa que quatro proíbem uso comercial.
 - **Teste (2026-12-27):** no Galaxy M15 do João, Cadillacs and Dinosaurs (FBNeo) abriu, e `/proc/<pid>/maps` do processo do jogo mostrou o núcleo carregado de `/data/app/.../lib/arm64/libfbneo_libretro_android.so`, ou seja, do APK (havia uma cópia baixada antes em `files/cores/1.18`, que não foi usada).
+
+## Neo Geo: `neogeo.zip` é BIOS (2026-12-28)
+- Antes (herdado do Lemuroid), o `neogeo.zip` aparecia como jogo, e os jogos de Neo Geo no FBNeo só abriam depois de "abrir" o `neogeo.zip` uma vez: isso o copiava para a pasta temporária ao lado dos jogos, e o Android limpa essa pasta de vez em quando.
+- Agora `CartridgeBios` reconhece o `neogeo.zip` **pelo nome** (o CRC do zip muda conforme quem o montou), em qualquer pasta da pasta de jogos. A varredura (`LemuroidLibrary.buildScanEntry`) não o transforma em jogo; ele vai para `filesDir/system/neogeo.zip`, onde o FBNeo procura quando não acha ao lado do jogo (`libretro.cpp` do FBNeo).
+- Exceção: numa pasta `mame2003plus` ele continua como antes, porque o MAME 2003-Plus procura a BIOS ao lado dos jogos.
+- Testado no emulador com um `neogeo.zip` falso (copiado para a pasta de sistema, sem bloco "Arcade"). Teste: `NeoGeoBiosTest`.

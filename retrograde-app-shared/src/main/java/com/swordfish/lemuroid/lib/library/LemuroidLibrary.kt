@@ -22,6 +22,7 @@ package com.swordfish.lemuroid.lib.library
 import android.net.Uri
 import com.swordfish.lemuroid.common.coroutines.batchWithSizeAndTime
 import com.swordfish.lemuroid.lib.bios.BiosManager
+import com.swordfish.lemuroid.lib.bios.CartridgeBios
 import com.swordfish.lemuroid.lib.library.covers.CustomCoverManager
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.DataFile
@@ -137,7 +138,8 @@ class LemuroidLibrary(
         storageFile: GroupedStorageFiles,
         game: Game?,
     ): ScanEntry =
-        if (game != null) {
+        // Cartridge: BIOS reconhecida pelo nome (ex.: neogeo.zip) vai para a pasta de sistema, nunca vira jogo.
+        if (game != null && !CartridgeBios.isBiosFile(storageFile.primaryFile.name, storageFile.primaryFile.path)) {
             ScanEntry.GameFile(storageFile, game)
         } else {
             ScanEntry.File(storageFile)
