@@ -35,6 +35,12 @@ object SerialScanner {
                 byteArrayOf(0xC2.toByte(), 0x33, 0x9F.toByte(), 0x3D),
                 SystemID.GCN,
             ),
+            // Cartridge (spec 0012): disco de Wii (marca no byte 0x18).
+            MagicNumber(
+                0x0018,
+                byteArrayOf(0x5D, 0x1C, 0x9E.toByte(), 0xA3.toByte()),
+                SystemID.WII,
+            ),
         )
 
     private val SEGA_CD_REGEX = Regex("([A-Z]+)?-?([0-9]+) ?-?([0-9]*)")
@@ -150,6 +156,8 @@ object SerialScanner {
             SystemID.GCN ->
                 runCatching { extractInfoForGameCube(openedStream) }
                     .getOrDefault(DiskInfo(null, SystemID.GCN))
+
+            SystemID.WII -> DiskInfo(null, SystemID.WII)
 
             else -> DiskInfo(null, null)
         }

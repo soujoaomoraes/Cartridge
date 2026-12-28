@@ -144,6 +144,11 @@ enum class MetaSystemID(
         R.drawable.game_system_saturn,
         listOf(SystemID.SATURN),
     ),
+    WII(
+        R.string.game_system_title_wii,
+        R.drawable.game_system_wii,
+        listOf(SystemID.WII),
+    ),
     ;
 
     fun color(): Int = ColorUtils.color(ordinal.toFloat() / values().size)
@@ -181,6 +186,7 @@ enum class MetaSystemID(
                 SystemID.TIC80 -> TIC80
                 SystemID.PICO8 -> PICO8
                 SystemID.SATURN -> SATURN
+                SystemID.WII -> WII
             }
     }
 }

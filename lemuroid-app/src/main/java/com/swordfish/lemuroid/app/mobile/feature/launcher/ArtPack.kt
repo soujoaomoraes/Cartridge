@@ -93,6 +93,7 @@ object ArtPack {
             MetaSystemID.TIC80 to "tic80",
             MetaSystemID.PICO8 to "pico8",
             MetaSystemID.SATURN to "saturn",
+            MetaSystemID.WII to "wii",
         )
 
     /** Nome do arquivo (sem extensão) da arte de um bloco do launcher. */

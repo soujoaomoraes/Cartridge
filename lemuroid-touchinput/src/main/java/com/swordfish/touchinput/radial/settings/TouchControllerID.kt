@@ -57,6 +57,12 @@ import com.swordfish.touchinput.radial.layouts.WSLandscapeLeft
 import com.swordfish.touchinput.radial.layouts.WSLandscapeRight
 import com.swordfish.touchinput.radial.layouts.WSPortraitLeft
 import com.swordfish.touchinput.radial.layouts.WSPortraitRight
+import com.swordfish.touchinput.radial.layouts.WiiClassicLeft
+import com.swordfish.touchinput.radial.layouts.WiiClassicRight
+import com.swordfish.touchinput.radial.layouts.WiiNunchukLeft
+import com.swordfish.touchinput.radial.layouts.WiiNunchukRight
+import com.swordfish.touchinput.radial.layouts.WiiSidewaysLeft
+import com.swordfish.touchinput.radial.layouts.WiiSidewaysRight
 import gg.padkit.PadKitScope
 
 enum class TouchControllerID {
@@ -90,6 +96,9 @@ enum class TouchControllerID {
     // Cartridge (spec 0010): Saturn; o YabaSanshiro troca C e Z.
     SATURN,
     SATURN_YABASANSHIRO,
+    WII_NUNCHUK,
+    WII_SIDEWAYS,
+    WII_CLASSIC,
     ;
 
     class Config(
@@ -269,6 +278,21 @@ enum class TouchControllerID {
                     Config(
                         { modifier, settings -> SaturnLeft(modifier, settings, SaturnKeys.YABASANSHIRO) },
                         { modifier, settings -> SaturnRight(modifier, settings, SaturnKeys.YABASANSHIRO) },
+                    )
+                WII_NUNCHUK ->
+                    Config(
+                        { modifier, settings -> WiiNunchukLeft(modifier, settings) },
+                        { modifier, settings -> WiiNunchukRight(modifier, settings) },
+                    )
+                WII_SIDEWAYS ->
+                    Config(
+                        { modifier, settings -> WiiSidewaysLeft(modifier, settings) },
+                        { modifier, settings -> WiiSidewaysRight(modifier, settings) },
+                    )
+                WII_CLASSIC ->
+                    Config(
+                        { modifier, settings -> WiiClassicLeft(modifier, settings) },
+                        { modifier, settings -> WiiClassicRight(modifier, settings) },
                     )
             }
     }

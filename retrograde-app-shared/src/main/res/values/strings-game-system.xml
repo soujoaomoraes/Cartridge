@@ -41,6 +41,7 @@
     <string name="game_system_abbr_tic80" translatable="false">TIC-80</string>
     <string name="game_system_abbr_pico8" translatable="false">PICO-8</string>
     <string name="game_system_abbr_saturn" translatable="false">Saturn</string>
+    <string name="game_system_abbr_wii" translatable="false">Wii</string>
     <string name="game_system_abbr_pce">PCE</string>
     <string name="game_system_abbr_ngp">NGP</string>
     <string name="game_system_abbr_ngc">NGC</string>
@@ -72,6 +73,7 @@
     <string name="game_system_title_tic80" translatable="false">TIC-80</string>
     <string name="game_system_title_pico8" translatable="false">PICO-8</string>
     <string name="game_system_title_saturn" translatable="false">Sega Saturn</string>
+    <string name="game_system_title_wii" translatable="false">Nintendo Wii</string>
     <string name="game_system_title_pce">PCEngine</string>
     <string name="game_system_title_ngp">Neo Geo Pocket</string>
     <string name="game_system_title_ngc">Neo Geo Pocket Color</string>
