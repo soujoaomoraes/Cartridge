@@ -31,3 +31,12 @@ git status --short | awk '$1=="M"{print $2}' | grep "^lemuroid-app/src/main/java
 ## Ações fixadas por SHA
 
 As ações de terceiros ficam fixadas pelo SHA do commit, com a versão num comentário (por exemplo `actions/checkout@3d3c42e… # v7.0.1`). Assim, uma tag movida não muda o que roda. Para atualizar uma ação, busque o novo SHA com `gh api repos/<dono>/<ação>/git/ref/tags/<versão> --jq .object.sha`.
+
+## Proteção do `master` (2026-12-28)
+
+Ligada com OK do João (o GitHub sugeria "Protect this branch"; é grátis):
+- ninguém faz force push nem apaga o `master`;
+- o merge de um PR só entra com o check `build` (Checkstyle) verde. Se o nome do job mudar, atualize a regra (`gh api repos/soujoaomoraes/Cartridge/branches/master/protection`);
+- sem revisão obrigatória (projeto de uma pessoa só) e admins podem passar por cima em emergência (`enforce_admins` desligado).
+
+Se o CI travar no checkout (já aconteceu), cancele e rode de novo: `gh run cancel <id>` e `gh run rerun <id>`.
