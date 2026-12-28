@@ -46,7 +46,7 @@ Acrescentar o **Nintendo Wii** e testar de verdade o **GameCube**, que veio do L
 - [x] Launcher: nome, ano, cor, arte, wallpaper e ícone.
 - [x] Teste no emulador (GameCube e Wii).
 - [x] Docs (README, `docs/arquitetura/nucleos.md`) e revisão independente (consertos no histórico).
-- [ ] PR e merge.
+- [x] PR e merge (PR #59, 2026-12-28).
 - [ ] Teste no celular do João (velocidade, ponteiro e botões com um jogo de verdade); depois pedir o OK da Release.
 
 ## Histórico
