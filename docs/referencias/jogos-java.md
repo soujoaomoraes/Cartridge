@@ -34,7 +34,32 @@ Um núcleo do Cartridge que usa o motor do J2ME Loader por dentro do app: o jogo
 ## Plano decidido
 1. **Primeiro testar o SquirrelJME** (é o caminho mais simples: núcleo comum). Teste local, sem mudar o app: baixar o núcleo do buildbot (x86_64 para o emulador), ligar um sistema "Jogos Java" só numa mudança local e rodar os 6 jogos abaixo; comparar com o J2ME Loader (APK do GitHub oficial) no emulador.
 2. **Se não rodar bem** (provável nos 3D e nos jogos CLDC 1.1), seguir com a ponte do J2ME Loader.
-3. Depois, spec própria. **O teste ainda espera o OK do João** (downloads: núcleo ~250 KB do buildbot e APK ~10 MB do GitHub do J2ME Loader).
+3. Depois, spec própria. Teste feito em 2026-12-28 com o OK do João (ver "Resultado do teste" abaixo): **o SquirrelJME não serve; segue a ponte do J2ME Loader**.
+
+## Resultado do teste (2026-12-28, emulador x86_64)
+Downloads com OK do João: `squirreljme_libretro_android.so.zip` (x86_64, 254 KB, buildbot libretro, nightly de 2026-12-28; `.so` SHA-256 `cbd56255…ddf54d`) e `J2ME_Loader-1.9.1-open-release.apk` (11 MB, GitHub oficial, release 1.9.1; SHA-256 `e6ee4337…fabbc9`). Ficaram só na pasta temporária, fora do git.
+
+### SquirrelJME: não serve (por enquanto)
+- Teste com uma troca só local (o sistema TIC-80 apontado para o núcleo e aceitando `.jar`; nada foi para o git): **nenhum jogo abriu**. O LibretroDroid recebe `retro_load_game = false` ("Cannot load game") e o app mostra a tela de erro.
+- Causa: o núcleo exige a **biblioteca de classes do SquirrelJME** (`squirreljme-0.3.0.jar` ou `squirreljme.jar`) na pasta de sistema (`squirreljme_libretro.info`), e **não há versão pronta para baixar** (o README diz "no stable released versions"; só compilando o projeto inteiro com Gradle).
+- O próprio plano do autor (`route.mkd`, jun/2026) deixa o frontend libretro **desmarcado** ("[ ] RetroArch (libretro)").
+- Conclusão: não compensa compilar a biblioteca para um núcleo que o autor ainda não terminou. Rever quando sair a 0.4.0.
+
+### J2ME Loader 1.9.1: roda 5 dos 6
+| Jogo | Resultado |
+|---|---|
+| Bounce (Nokia, 2D) | Roda (menu e fase). No modo "Aceleração de HW" sobrou um pedaço da tela de abertura na imagem do emulador. |
+| Asphalt Urban GT (Gameloft 2004, MIDP 1.0) | **Não passa da carga**: erro do próprio jogo em `paint()` (`NullPointerException`, array nulo) em loop, nos modos HW e software e nas telas 240x320 e 176x208. Pode ser versão feita para outro aparelho; testar outra cópia depois. |
+| Prince of Persia: Sands of Time (Gameloft) | Roda (abertura, menu, história). Esta versão só aceita **5** e as teclas de função, não o "F" do teclado do J2ME Loader. |
+| Speedchaser 3D (M3G) | Roda, **corrida em 3D**. Menus são **listas nativas** (MIDP `List`), desenhadas pelo J2ME Loader como telas Android. |
+| Playman Winter Games 3D (M3G, Sony Ericsson) | Roda, prova em 3D. |
+| **Asphalt 3: Street Rules 3D** (o mais difícil) | **Roda, corrida em 3D** com HUD, velocímetro e posição; escolheu português sozinho. |
+
+### O que isso muda na ponte
+- **3D (M3G) é necessário**: 3 dos 6 jogos, inclusive o Asphalt 3, usam. A parte M3G do J2ME Loader é **EPL-1.0** (não combina com GPL): decisão do João antes da spec (peça separada como o FBNeo, deixar o 3D de fora, ou outra implementação).
+- **Telas nativas** (listas, formulários, alertas do MIDP) não são desenhadas no `Canvas`: a ponte precisa mostrá-las também (desenhar numa imagem ou abrir por cima do jogo).
+- **Teclas**: os jogos variam entre "5", "F" (FIRE) e as teclas de função; o controle decidido (5 no lugar do OK, Soft◀/Soft▶) cobre isso.
+- **Tamanho de tela por jogo**: cada jogo tinha um tamanho (176x208, 240x320...). O J2ME Loader guarda isso por jogo (`configs/<jogo>/config.json`); a ponte precisa de um padrão bom e de um ajuste.
 
 ## Jogos para o teste (do João; nunca no git)
 Estão no notebook em `Downloads/` (pacote `1000_J2ME_Games_Pack/1000JavaGames.zip`, 2.316 `.jar` de 2003 a 2006, e `Asphalt-3-3D-Street-Rules_J2ME_EN_v116.jar`).
