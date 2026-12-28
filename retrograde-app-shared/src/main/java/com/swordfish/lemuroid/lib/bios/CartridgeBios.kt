@@ -22,5 +22,26 @@ object CartridgeBios {
                 SystemID.SATURN,
                 "4AFCF0FA",
             ),
+            // Neo Geo do FinalBurn Neo: o núcleo procura em <system>/neogeo.zip quando não acha ao lado
+            // do jogo. Reconhecido pelo nome (o CRC do zip muda conforme quem o montou); sem MD5 fixo.
+            Bios(
+                "neogeo.zip",
+                "",
+                "Neo Geo (FinalBurn Neo)",
+                SystemID.FBNEO,
+                externalName = "neogeo.zip",
+            ),
         )
+
+    // BIOS reconhecidas só pelo nome: nunca entram na lista de jogos, mesmo dentro da pasta de um console.
+    private val byName = ALL.filter { it.externalCRC32 == null }.mapNotNull { b -> b.externalName?.let { it.lowercase() to b } }.toMap()
+
+    fun findByName(fileName: String): Bios? = byName[fileName.lowercase()]
+
+    fun isBiosFileName(fileName: String): Boolean = findByName(fileName) != null
+
+    // Na pasta do MAME 2003-Plus o arquivo continua como no Lemuroid: esse núcleo procura a BIOS ao lado
+    // dos jogos, e abrir o neogeo.zip uma vez é o que o põe lá.
+    fun isBiosFile(fileName: String, path: String?): Boolean =
+        isBiosFileName(fileName) && path?.contains("mame2003", ignoreCase = true) != true
 }

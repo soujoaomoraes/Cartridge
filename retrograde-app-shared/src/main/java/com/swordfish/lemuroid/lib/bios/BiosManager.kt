@@ -234,6 +234,6 @@ class BiosManager(
         private val crcLookup = SUPPORTED_BIOS.associateByNotNull { it.externalCRC32 }
         private val nameLookup = SUPPORTED_BIOS.associateByNotNull { it.externalName }
 
-        internal fun findBios(crc: String?, name: String): Bios? = crcLookup[crc] ?: nameLookup[name]
+        internal fun findBios(crc: String?, name: String): Bios? = crcLookup[crc] ?: nameLookup[name] ?: CartridgeBios.findByName(name)
     }
 }
