@@ -20,6 +20,8 @@ import com.swordfish.touchinput.radial.layouts.GBLeft
 import com.swordfish.touchinput.radial.layouts.GBRight
 import com.swordfish.touchinput.radial.layouts.GGLeft
 import com.swordfish.touchinput.radial.layouts.GGRight
+import com.swordfish.touchinput.radial.layouts.DreamcastLeft
+import com.swordfish.touchinput.radial.layouts.DreamcastRight
 import com.swordfish.touchinput.radial.layouts.GameCubeLeft
 import com.swordfish.touchinput.radial.layouts.GameCubeRight
 import com.swordfish.touchinput.radial.layouts.Genesis3Left
@@ -99,6 +101,9 @@ enum class TouchControllerID {
     WII_NUNCHUK,
     WII_SIDEWAYS,
     WII_CLASSIC,
+
+    // Cartridge (spec 0013).
+    DREAMCAST,
     ;
 
     class Config(
@@ -259,6 +264,11 @@ enum class TouchControllerID {
                         { modifier, settings -> WSPortraitRight(modifier, settings) },
                     )
 
+                DREAMCAST ->
+                    Config(
+                        { modifier, settings -> DreamcastLeft(modifier, settings) },
+                        { modifier, settings -> DreamcastRight(modifier, settings) },
+                    )
                 GCN ->
                     Config(
                         { modifier, settings -> GameCubeLeft(modifier, settings) },

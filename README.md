@@ -26,7 +26,7 @@ Se você procura um emulador estável para o dia a dia, use o Lemuroid oficial (
 
 - Nome e identificador próprios (`com.soujoaomoraes.cartridge`), para instalar lado a lado com o Lemuroid.
 - Tela inicial estilo EmulationStation com três temas (Artflix, estilo PS5 e estilo PS3), deitada ou em pé, paletas de cor, bloco ★ Favoritos e controle completo pelo gamepad. Artes e wallpapers dos consoles para baixar (Art Book Next e Epic Noir) e fundo próprio por console. Como funciona: [`docs/arquitetura/launcher.md`](docs/arquitetura/launcher.md).
-- Consoles a mais, com núcleos compilados pelo próprio projeto: **PICO-8** (pelo FAKE-08), **TIC-80** e **Sega Saturn** (Yabause sem BIOS; YabaSanshiro, mais rápido, com a BIOS do seu console). Como funciona: [`docs/arquitetura/nucleos.md`](docs/arquitetura/nucleos.md).
+- Consoles a mais, com núcleos compilados pelo próprio projeto: **PICO-8** (pelo FAKE-08), **TIC-80**, **Sega Saturn** (Yabause sem BIOS; YabaSanshiro, mais rápido, com a BIOS do seu console) e **Dreamcast** (Flycast, com ou sem BIOS). Como funciona: [`docs/arquitetura/nucleos.md`](docs/arquitetura/nucleos.md).
 - BIOS: crie uma pasta `bios` dentro da sua pasta de jogos e coloque lá as BIOS dos seus consoles. O app não traz BIOS nem jogos.
 - Consoles, pastas e BIOS: veja a tabela abaixo.
 
@@ -58,6 +58,7 @@ Escolha uma pasta de jogos no app e crie dentro dela **uma pasta para cada conso
 | Sega CD | `scd` | ✔ | `.cue` `.iso` `.chd` | **sim**: `bios_CD_U.bin`, `bios_CD_E.bin` ou `bios_CD_J.bin` (a da região do jogo, veja abaixo) | Genesis Plus GX |
 | Game Gear | `gg` | | `.gg` | não | Genesis Plus GX |
 | Sega Saturn | `saturn` | ✔ | `.cue` `.chd` `.iso` `.m3u` | só no YabaSanshiro: `sega_101.bin` ou `mpr-17933.bin` | Yabause (sem BIOS) ou YabaSanshiro (mais rápido) |
+| Dreamcast | `dc` | só para `.chd` e `.m3u` | `.gdi` `.cdi` `.chd` `.m3u` | opcional: `dc_boot.bin` e `dc_flash.bin` (sem elas, o Flycast usa uma BIOS própria) | Flycast |
 | PlayStation | `psx` | ✔ | `.cue` `.chd` `.iso` `.pbp` `.m3u` | opcional: `scph5501.bin`, `scph1001.bin`, `scph7001.bin` ou `scph101.bin` | PCSX ReARMed |
 | PlayStation 2 | `ps2` | ✔ | `.iso` `.chd` `.cso` `.cue` `.m3u` | **sim**: `scph39001.bin`, `SCPH30004R.bin`, `ps2-0200j-20040614.bin` ou `ps2-0230a/e/j-20080220.bin` | ARMSX2 |
 | PSP | `psp` | ✔ | `.iso` `.cso` `.pbp` | não | PPSSPP |
@@ -78,13 +79,13 @@ Escolha uma pasta de jogos no app e crie dentro dela **uma pasta para cada conso
 
 **Wii:** o controle de toque padrão é o Wiimote com Nunchuk; o analógico direito mira o ponteiro. Para jogos 2D, troque para "Wiimote deitado", e para jogos que aceitam, "Classic Controller" (menu do jogo › Configurações › Controle 1; vale ao abrir o jogo de novo). "≋" balança o Wiimote e "≋N", o Nunchuk; jogos que dependem muito de movimento ficam difíceis no toque. Não misture jogos de GameCube na pasta `wii`.
 
-**Jogos em vários discos** (PS1, PS2, Saturn, GameCube, Wii): crie um arquivo `.m3u` com o nome de cada disco, um por linha, e abra o `.m3u`.
+**Jogos em vários discos** (PS1, PS2, Saturn, Dreamcast, GameCube, Wii): crie um arquivo `.m3u` com o nome de cada disco, um por linha, e abra o `.m3u`.
 
-**Desempenho:** PS2, GameCube, Wii, 3DS e Saturn exigem um aparelho forte (veja a seção abaixo).
+**Desempenho:** PS2, GameCube, Wii, 3DS, Saturn e Dreamcast exigem um aparelho forte (veja a seção abaixo).
 
 ## Desempenho: depende do seu aparelho
 
-Consoles mais pesados (PS2, GameCube, Wii, Saturn, 3DS) exigem um celular ou TV box forte. Eles são testados no emulador do Android e só entram no app se funcionarem lá, mas **podem ficar lentos ou nem abrir em aparelhos de entrada**. O projeto é software livre: se no seu aparelho algo não roda bem, você pode trocar o núcleo nas Configurações, ou pegar o código e ajustar como quiser (núcleos, opções, controles). Correções e sugestões são bem-vindas.
+Consoles mais pesados (PS2, GameCube, Wii, Saturn, Dreamcast, 3DS) exigem um celular ou TV box forte. Eles são testados no emulador do Android e só entram no app se funcionarem lá, mas **podem ficar lentos ou nem abrir em aparelhos de entrada**. O projeto é software livre: se no seu aparelho algo não roda bem, você pode trocar o núcleo nas Configurações, ou pegar o código e ajustar como quiser (núcleos, opções, controles). Correções e sugestões são bem-vindas.
 
 Detalhes em [`docs/specs/`](docs/specs/). Para compilar, veja [`docs/referencias/ambiente-de-desenvolvimento.md`](docs/referencias/ambiente-de-desenvolvimento.md).
 

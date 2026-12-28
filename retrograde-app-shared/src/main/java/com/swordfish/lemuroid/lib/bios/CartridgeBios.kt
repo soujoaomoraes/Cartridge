@@ -22,6 +22,23 @@ object CartridgeBios {
                 SystemID.SATURN,
                 "4AFCF0FA",
             ),
+            // Dreamcast (spec 0013): opcional (o Flycast emula a BIOS); o núcleo procura em <system>/dc/.
+            Bios(
+                "dc/dc_boot.bin",
+                "E10C53C2F8B90BAB96EAD2D368858623",
+                "Dreamcast BIOS",
+                SystemID.DREAMCAST,
+                "89F2B1A1",
+            ),
+            Bios(
+                "dc/dc_flash.bin",
+                "0A93F7940C455905BEA6E392DFDE92A4",
+                "Dreamcast flash",
+                SystemID.DREAMCAST,
+                "C611B498",
+                // O flash de um console de verdade guarda data e idioma (o CRC muda): vale também pelo nome.
+                externalName = "dc_flash.bin",
+            ),
             // Neo Geo do FinalBurn Neo: o núcleo procura em <system>/neogeo.zip quando não acha ao lado
             // do jogo. Reconhecido pelo nome (o CRC do zip muda conforme quem o montou); sem MD5 fixo.
             Bios(

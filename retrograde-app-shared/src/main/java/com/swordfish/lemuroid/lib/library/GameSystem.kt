@@ -1552,6 +1552,38 @@ data class GameSystem(
                         ),
                     fastForwardSupport = false,
                 ),
+                // Cartridge (spec 0013): Flycast; BIOS opcional (emula a BIOS), a da pessoa vai para system/dc/.
+                GameSystem(
+                    SystemID.DREAMCAST,
+                    "Sega - Dreamcast",
+                    R.string.game_system_title_dreamcast,
+                    R.string.game_system_abbr_dreamcast,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.FLYCAST,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(DreamcastControllerConfigs.PAD),
+                                    1 to arrayListOf(DreamcastControllerConfigs.PAD),
+                                    2 to arrayListOf(DreamcastControllerConfigs.PAD),
+                                    3 to arrayListOf(DreamcastControllerConfigs.PAD),
+                                ),
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
+                        ),
+                    ),
+                    // .gdi e .cdi só existem no Dreamcast; .chd e .m3u só contam numa pasta "dc".
+                    // As faixas do .gdi entram junto pelo StorageFilesMerger (GdiTracks).
+                    uniqueExtensions = listOf("gdi", "cdi"),
+                    supportedExtensions = listOf("gdi", "cdi", "chd", "m3u"),
+                    scanOptions =
+                        ScanOptions(
+                            scanByFileName = false,
+                            scanByUniqueExtension = true,
+                            scanByPathAndFileName = false,
+                            scanByPathAndSupportedExtensions = true,
+                        ),
+                    hasMultiDiskSupport = true,
+                ),
             )
 
         private val byIdCache by lazy { mapOf(*SYSTEMS.map { it.id.dbname to it }.toTypedArray()) }

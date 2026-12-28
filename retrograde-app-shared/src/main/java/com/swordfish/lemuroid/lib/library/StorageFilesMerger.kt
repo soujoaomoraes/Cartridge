@@ -1,6 +1,5 @@
 package com.swordfish.lemuroid.lib.library
 
-import android.net.Uri
 import com.swordfish.lemuroid.common.files.readLines
 import com.swordfish.lemuroid.lib.storage.BaseStorageFile
 import com.swordfish.lemuroid.lib.storage.GroupedStorageFiles
@@ -85,9 +84,9 @@ object StorageFilesMerger {
 
         allFiles.keys
             .asSequence()
-            .filter { it.extension == "cue" }
+            .filter { it.extension in TRACK_LISTS }
             .forEach {
-                val requestedFileNames = extractBinFiles(storageProvider, it.uri).toSet()
+                val requestedFileNames = extractBinFiles(storageProvider, it).toSet()
                 val givenFileNames = allFiles[it]?.map { it.name }?.toSet() ?: setOf()
 
                 if (requestedFileNames != givenFileNames) toBeRemoved.add(it)
@@ -104,9 +103,9 @@ object StorageFilesMerger {
 
         allFiles.keys
             .asSequence()
-            .filter { it.extension == "cue" }
+            .filter { it.extension in TRACK_LISTS }
             .forEach { cueFile ->
-                val requestedBinFiles = extractBinFiles(storageProvider, cueFile.uri)
+                val requestedBinFiles = extractBinFiles(storageProvider, cueFile)
 
                 val binFiles =
                     allFiles
@@ -122,15 +121,19 @@ object StorageFilesMerger {
         toBeRemoved.forEach { allFiles.remove(it) }
     }
 
+    // Cartridge (spec 0013): o .gdi do Dreamcast também lista faixas, como o .cue.
+    private val TRACK_LISTS = setOf("cue", "gdi")
+
     private fun extractBinFiles(
         storageProvider: StorageProvider,
-        uri: Uri,
+        file: BaseStorageFile,
     ): List<String> =
         runCatching {
-            storageProvider
-                .getInputStream(uri)
-                ?.readLines()
-                ?.mapNotNull { Regex("FILE \"(.*)\"").find(it)?.groupValues?.get(1) }
-                ?: listOf()
+            val lines = storageProvider.getInputStream(file.uri)?.readLines() ?: listOf()
+            if (file.extension == "gdi") {
+                GdiTracks.parse(lines)
+            } else {
+                lines.mapNotNull { Regex("FILE \"(.*)\"").find(it)?.groupValues?.get(1) }
+            }
         }.getOrDefault(listOf())
 }
