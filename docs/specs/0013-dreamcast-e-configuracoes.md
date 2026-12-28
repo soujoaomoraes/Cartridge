@@ -55,17 +55,18 @@ Ajuda        Guia de uso · Sobre
 - Para continuar fácil de atualizar com o Lemuroid, a montagem nova fica em arquivos novos, e o `SettingsScreen.kt` só troca a ordem das chamadas.
 
 ## Passos
-- [ ] Flycast no `nucleos.yml`; compilar no CI (arm64 e x86_64).
-- [ ] Configurações: nova ordem e grupos, com testes antes do código.
-- [ ] Guia de uso e Sobre como telas com rolagem; texto novo do guia.
-- [ ] Testar as Configurações no emulador.
-- [ ] Dreamcast: sistema, extensões, junção do `.gdi`, BIOS, núcleo e controle, com testes antes (`DreamcastTest`).
-- [ ] Launcher: nome, ano, cor, arte, wallpaper e ícone.
-- [ ] Release `nucleos-*` com o Flycast, `cores.txt`, licenças e créditos.
+- [x] Flycast no `nucleos.yml`; compilar no CI (arm64 e x86_64). Run 52372507785, commit `fca27f0`.
+- [x] Configurações: nova ordem e grupos, com testes antes do código (`SettingsLayoutTest`).
+- [x] Guia de uso e Sobre como telas com rolagem; texto novo do guia (`HelpScreens.kt`, `HtmlParagraphsTest`).
+- [x] Testar as Configurações no emulador (dedo e direcional; o ⓘ do topo abre o Guia).
+- [x] Dreamcast: sistema, extensões, junção do `.gdi`, BIOS, núcleo e controle, com testes antes (`DreamcastTest`, 8 testes).
+- [x] Launcher: nome, ano, cor, arte, wallpaper e ícone.
+- [ ] Release `nucleos-2026-12-28` com o Flycast (o `cores.txt` já aponta para ela; por ora o `.so` vem do cache do Gradle), licenças e créditos (feitos).
 - [ ] Teste no emulador com homebrew (pedir OK dos downloads).
 - [ ] Revisão independente.
 - [ ] PR e merge; README (linha do Dreamcast) e docs de arquitetura.
 - [ ] Teste no celular do João.
 
 ## Histórico
+- 2026-12-28: Configurações e Dreamcast implementados no branch `cartridge/dreamcast-spec` (222 testes). No emulador: grupos na ordem nova, "Ajuda" no fim, Guia e Sobre rolam com o dedo e com o direcional (cada bloco recebe foco), o ⓘ do topo agora abre o Guia (antes abria a janela que cortava). Flycast: botões conferidos no código (`map_gamepad_button`: JOYPAD_B = A, JOYPAD_A = B, JOYPAD_Y = X, JOYPAD_X = Y; gatilho digital L2/R2 vira 100%), BIOS em `system/dc/dc_boot.bin` e `dc_flash.bin` (CRC do System.dat do libretro), VMU na pasta de saves. Falta testar com um jogo: proposto o 240p Test Suite (GPL, Artemio Urbina, SourceForge, 1,4 MB), que tem tela de teste de controle; download espera OK do João.
 - 2026-12-28: spec criada e aprovada pelo João. Flycast existe pronto no buildbot (arm64 ~6 MB, x86_64 ~5 MB), mas compilamos pelo nosso workflow, como os outros núcleos. Commit fixo `fca27f0` (2026-12-27).
