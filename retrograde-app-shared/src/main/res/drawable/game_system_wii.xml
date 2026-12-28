@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge (GPLv3): ícone próprio de um controle em pé (direcional, A, -, casa, +, 1, 2), sem logo da Nintendo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="360"
+    android:viewportHeight="360">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:fillType="evenOdd"
+      android:pathData="M154,56H206A30,30 0 0 1 236,86V284A30,30 0 0 1 206,314H154A30,30 0 0 1 124,284V86A30,30 0 0 1 154,56zM173,93h14v15h15v14h-15v15h-14v-15h-15v-14h15zM166,170a14,14 0 1 0 28,0a14,14 0 1 0 -28,0zM146,212a6,6 0 1 0 12,0a6,6 0 1 0 -12,0zM173,212a7,7 0 1 0 14,0a7,7 0 1 0 -14,0zM202,212a6,6 0 1 0 12,0a6,6 0 1 0 -12,0zM171,252a9,9 0 1 0 18,0a9,9 0 1 0 -18,0zM171,282a9,9 0 1 0 18,0a9,9 0 1 0 -18,0z" />
+</vector>

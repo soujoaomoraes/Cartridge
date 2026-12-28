@@ -878,7 +878,8 @@ data class GameSystem(
                         ),
                     ),
                     uniqueExtensions = listOf("gcm"),
-                    supportedExtensions = listOf("gcm", "iso", "gcz", "rvz", "m3u"),
+                    // Cartridge (spec 0012): "dol" e "elf" (homebrew), só pela pasta "gcn".
+                    supportedExtensions = listOf("gcm", "iso", "gcz", "rvz", "m3u", "dol", "elf"),
                     scanOptions =
                         ScanOptions(
                             scanByUniqueExtension = true,
@@ -1506,6 +1507,48 @@ data class GameSystem(
                             scanByPathAndSupportedExtensions = true,
                         ),
                     hasMultiDiskSupport = true,
+                ),
+                // Cartridge (spec 0012): o mesmo Dolphin do GameCube (só arm64 no APK).
+                GameSystem(
+                    SystemID.WII,
+                    "Nintendo - Wii",
+                    R.string.game_system_title_wii,
+                    R.string.game_system_abbr_wii,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.DOLPHIN,
+                            exposedSettings =
+                                listOf(
+                                    ExposedSetting("dolphin_efb_scale", R.string.setting_dolphin_efb_scale),
+                                ),
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to WiiControllerConfigs.ALL,
+                                    1 to WiiControllerConfigs.ALL,
+                                    2 to WiiControllerConfigs.ALL,
+                                    3 to WiiControllerConfigs.ALL,
+                                ),
+                            supportsLibretroVFS = true,
+                            supportedOnlyArchitectures = setOf("arm64-v8a"),
+                            defaultSettings =
+                                listOf(
+                                    CoreVariable("dolphin_main_cpu_thread", "disabled"),
+                                    CoreVariable("dolphin_crop_overscan", "enabled"),
+                                    // Ponteiro pelo analógico direito, relativo: fica onde parou ao soltar.
+                                    CoreVariable("dolphin_ir_mode", "0"),
+                                ),
+                        ),
+                    ),
+                    uniqueExtensions = listOf("wbfs"),
+                    supportedExtensions = listOf("wbfs", "rvz", "iso", "gcz", "ciso", "wia", "dol", "elf", "m3u"),
+                    scanOptions =
+                        ScanOptions(
+                            scanByFileName = false,
+                            scanByUniqueExtension = true,
+                            scanByPathAndFileName = false,
+                            scanByPathAndSupportedExtensions = true,
+                        ),
+                    fastForwardSupport = false,
                 ),
             )
 

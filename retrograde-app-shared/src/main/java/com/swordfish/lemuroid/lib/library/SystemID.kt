@@ -37,4 +37,7 @@ enum class SystemID(
 
     // Cartridge (spec 0010).
     SATURN("saturn"),
+
+    // Cartridge (spec 0012).
+    WII("wii"),
 }

@@ -37,7 +37,7 @@ fun PadKitScope.GameCubeLeft(
             SecondaryAnalogLeft()
             LemuroidControlButton(
                 modifier = Modifier.radialPosition(120f),
-                id = Id.Key(KeyEvent.KEYCODE_BUTTON_L1),
+                id = Id.Key(GameCubeKeys.L),
                 label = "L",
             )
             Box(
@@ -79,12 +79,12 @@ fun PadKitScope.GameCubeRight(
             SecondaryButtonMenu(settings)
             LemuroidControlButton(
                 modifier = Modifier.radialPosition(90f),
-                id = Id.Key(KeyEvent.KEYCODE_BUTTON_R2),
+                id = Id.Key(GameCubeKeys.Z),
                 label = "Z",
             )
             LemuroidControlButton(
                 modifier = Modifier.radialPosition(60f),
-                id = Id.Key(KeyEvent.KEYCODE_BUTTON_R1),
+                id = Id.Key(GameCubeKeys.R),
                 label = "R",
             )
         },

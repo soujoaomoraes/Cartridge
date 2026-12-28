@@ -15,7 +15,8 @@ val TILT_CONFIGURATION_ANALOG_RIGHT = TiltConfiguration.Analog(2)
 val TILT_CONFIGURATION_L_R = TiltConfiguration.ButtonPair(KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1)
 val TILT_CONFIGURATION_L1_R1 = TiltConfiguration.ButtonPair(KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1)
 val TILT_CONFIGURATION_L2_R2 = TiltConfiguration.ButtonPair(KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2)
-val TILT_CONFIGURATION_Z = TiltConfiguration.RightButton(KeyEvent.KEYCODE_BUTTON_R2)
+// Cartridge (spec 0012): só o GameCube usa; no Dolphin o Z é o R1 (o R2 é o gatilho R).
+val TILT_CONFIGURATION_Z = TiltConfiguration.RightButton(KeyEvent.KEYCODE_BUTTON_R1)
 
 sealed interface TiltConfiguration : Serializable {
     fun process(values: FloatArray): InputState

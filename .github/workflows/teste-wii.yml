@@ -1,0 +1,83 @@
+# Cartridge (GPLv3): material só para testar Wii e GameCube no emulador (spec 0012).
+# 1) Núcleo Dolphin para x86_64 (o do LemuroidCores tem 0 byte nessa arquitetura), commit e NDK fixos.
+# 2) Exemplos homebrew do devkitPro (wii-examples e gamecube-examples), compilados do código.
+# Saem só como artefato do workflow (7 dias): nunca entram no git, no APK, na página nem numa Release.
+name: Teste do Wii e GameCube
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths:
+      - ".github/workflows/teste-wii.yml"
+
+permissions:
+  contents: read
+
+env:
+  DOLPHIN_COMMIT: fd4b3e586735f274e58df5178568e8dd65938374  # mesma época do Dolphin do APK ("2606-339", LemuroidCores 1.18)
+  NDK_VERSION: 30.0.16248370
+
+jobs:
+  dolphin-x86_64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Código do Dolphin (libretro, GPL-2.0+)
+        run: |
+          git init src && cd src
+          git remote add origin https://github.com/libretro/dolphin.git
+          git fetch --depth 1 origin "$DOLPHIN_COMMIT"
+          git checkout FETCH_HEAD
+          git submodule update --init --recursive --depth 1 --jobs 8
+      - name: NDK fixo e ferramentas
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          [ -d "$NDK" ] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          echo "NDK=$NDK" >> "$GITHUB_ENV"
+      - name: Compilar
+        run: |
+          cmake -S src -B build -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=24 -DANDROID_STL=c++_static \
+            -DCMAKE_BUILD_TYPE=Release -DLIBRETRO=ON -DENABLE_LTO=OFF
+          cmake --build build -j4
+      - name: Juntar
+        run: |
+          mkdir out
+          so=$(find build -name 'dolphin_libretro*.so' | head -1)
+          echo "achado: $so"
+          cp "$so" out/libdolphin_libretro_android.so
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" out/libdolphin_libretro_android.so
+          cp src/COPYING out/dolphin-COPYING.txt
+          (cd out && sha256sum *.so > SHA256SUMS && cat SHA256SUMS && ls -la)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dolphin-x86_64
+          path: out
+          retention-days: 7
+
+  homebrew:
+    runs-on: ubuntu-24.04
+    container: devkitpro/devkitppc:latest
+    steps:
+      - name: Compilar exemplos
+        run: |
+          git clone --depth 1 https://github.com/devkitPro/wii-examples.git wii
+          git clone --depth 1 https://github.com/devkitPro/gamecube-examples.git gc
+          mkdir -p out/wii out/gc
+          for d in devices/wiimote graphics/gx/gxSprites graphics/gx/neheGX/lesson05; do
+            make -C "wii/$d"
+            cp wii/$d/*.dol "out/wii/$(echo "$d" | tr '/' '-').dol"
+          done
+          for d in graphics/gx/gxSprites graphics/gx/neheGX/lesson05 templates/application; do
+            make -C "gc/$d"
+            cp gc/$d/*.dol "out/gc/$(echo "$d" | tr '/' '-').dol"
+          done
+          ls -laR out
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: wii-gc-homebrew
+          path: out
+          retention-days: 7

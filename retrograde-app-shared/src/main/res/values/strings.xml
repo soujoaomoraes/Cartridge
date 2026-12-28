@@ -11,6 +11,10 @@
     <string name="controller_default">Default</string>
     <string name="controller_dualshock">DualShock</string>
     <string name="controller_standard">Standard</string>
+    <!-- Cartridge (spec 0012): controles do Wii. -->
+    <string name="controller_wii_nunchuk">Wiimote + Nunchuk</string>
+    <string name="controller_wii_sideways">Wiimote (sideways)</string>
+    <string name="controller_wii_classic">Classic Controller</string>
     <string name="controller_landscape">Landscape</string>
     <string name="controller_portrait">Portrait</string>
 

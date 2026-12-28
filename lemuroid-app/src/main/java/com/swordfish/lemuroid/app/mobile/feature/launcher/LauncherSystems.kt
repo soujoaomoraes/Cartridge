@@ -41,6 +41,7 @@ object LauncherSystems {
             MetaSystemID.TIC80 to LauncherSystemInfo("Nesbox", 2017, 0xFF1A1C2C),
             MetaSystemID.PICO8 to LauncherSystemInfo("Console de fantasia", 2015, 0xFF7E2553),
             MetaSystemID.SATURN to LauncherSystemInfo("Sega", 1994, 0xFF3B3F5C),
+            MetaSystemID.WII to LauncherSystemInfo("Nintendo", 2006, 0xFF3A8FC4),
         )
 
     fun info(id: MetaSystemID): LauncherSystemInfo? = table[id]
