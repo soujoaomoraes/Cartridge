@@ -47,7 +47,9 @@ Acrescentar o **Nintendo Wii** e testar de verdade o **GameCube**, que veio do L
 - [x] Teste no emulador (GameCube e Wii).
 - [x] Docs (README, `docs/arquitetura/nucleos.md`) e revisão independente (consertos no histórico).
 - [x] PR e merge (PR #59, 2026-12-28).
-- [ ] Teste no celular do João (velocidade, ponteiro e botões com um jogo de verdade); depois pedir o OK da Release.
+- [x] Teste no celular do João (2026-12-28): Mario Kart Wii e New Super Mario Bros. Wii abrem e os controles funcionam; GameCube roda bem melhor.
+- [ ] Ajuste de desempenho do Wii (decidir com o João; ver histórico).
+- Release: **não haverá v0.4**; o Wii sai na **v1.0** junto com Dreamcast e Jogos Java (decisão do João, 2026-12-28).
 
 ## Histórico
 - 2026-12-28: pesquisa. O Dolphin do APK (LemuroidCores 1.18, arm64) já tem os controles do Wii e as opções de ponteiro; o `.so` x86_64 do LemuroidCores tem 0 byte. Nenhuma extensão nova conflita (`wbfs`, `dol`, `elf` não são usadas por outro console). Decidido (minhas escolhas técnicas, o João deixou comigo): mesmo núcleo, três controles com Wiimote + Nunchuk como padrão, ponteiro pelo analógico direito.
@@ -63,3 +65,6 @@ Acrescentar o **Nintendo Wii** e testar de verdade o **GameCube**, que veio do L
   - **Capa do Wii** no formato de caixa de DVD, como o GameCube.
   - Testado no emulador: o app liga a porta com 1281; o layout do Nunchuk mostra o "≋N" sem encostar em nada; sair salvando o estado não derruba o app. O exemplo não mostra o estado dos botões: o L/R do Classic fica conferido pelo `Input.cpp`.
   - **Deixado como está (menor):** pegar falta de memória no salvamento automático; a queda vista era dentro do código nativo (checagem de JNI), então um `try/catch` no Kotlin não garante nada; o `largeHeap` resolveu no teste. Limitações registradas em `docs/arquitetura/nucleos.md`.
+- 2026-12-28: **teste no celular do João** (Galaxy M15, build de teste do `master`). Mario Kart Wii abriu e rodou com os controles funcionando, mas travou (como o PS2 no aparelho); New Super Mario Bros. Wii com pequenos engasgos; GameCube "rodou muito melhor", com um travamento pequeno. O João acha que é o limite do aparelho. **Ideia de ajuste (não feita, espera OK):** os engasgos curtos do Dolphin costumam ser a preparação de gráficos novos (shaders); hoje o app usa o modo mais seguro. Testar: compilação de shaders assíncrona (gráficos preparados com o jogo rodando) e `dolphin_main_cpu_thread` ligado (dois núcleos do processador; mais rápido, pode ser instável em alguns jogos).
+- 2026-12-28: no caminho do teste, o seletor de pastas do Android 16 do celular travou (lista vazia e aviso de privacidade em qualquer pasta). Não era o app: reiniciar o celular resolveu. A pasta de jogos do João foi movida para `/sdcard/jogos` (com OK dele).
+- 2026-12-28: **decisão do João sobre a Release:** não lançar a v0.4; lançar a **v1.0** quando tiver Wii + Dreamcast + Jogos Java.

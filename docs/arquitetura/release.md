@@ -5,6 +5,7 @@ Como sai um APK instalável. Os núcleos têm Release própria (`nucleos-*`), de
 ## Regra do João
 - A primeira Release com APK (v0.1, pré-lançamento) foi aprovada em 2026-12-26.
 - **Para as próximas, avisar o João antes** de enviar a tag.
+- **Plano (João, 2026-12-28):** sem v0.4. A próxima Release com APK é a **v1.0**, quando tiver Wii/GameCube (já no `master`), **Dreamcast** e **Jogos Java**. Ainda pede o OK dele.
 - O João só testa no celular dele a versão final. Todo teste antes disso é no emulador `Cartridge_Leve`.
 
 ## Como publicar uma versão

@@ -31,3 +31,11 @@ Descartados por ora: Atari Jaguar (núcleo fraco), 3DO (licença dos núcleos a 
 Os leves (riscados na tabela) ficaram de fora por decisão do João.
 
 **Celular liberado (2026-12-27):** o João ligou a depuração USB no Galaxy M15 e liberou testar direto no aparelho. Como o Dolphin do app é arm64, GameCube e Wii podem ser testados no celular sem compilar o x86_64; o emulador continua sendo o primeiro teste do resto.
+
+## Conversa de 2026-12-28 (depois do Wii)
+- **Ordem decidida:** Dreamcast (Flycast) e depois **Jogos Java** (pesquisa e decisões em [`jogos-java.md`](jogos-java.md)). A **v1.0** sai quando tiver os dois (ver `docs/arquitetura/release.md`).
+- **PS1:** fica o **PCSX ReARMed** (feito para processador de celular, o mais leve). O **recompilador** dele (`pcsx_rearmed_drc`) vem **desligado** por padrão desde o Lemuroid; dá para ligar no menu do jogo (segurar ☰ › Configurações). **A fazer (com OK do João):** testar ligado no celular dele e, se não der problema, virar o padrão.
+- **DuckStation não entra:** em 2024 mudou para licença que proíbe uso comercial e versões modificadas e pediu a retirada da versão libretro. O **SwanStation** (cópia livre do DuckStation de ~2021-2022, GPL) tem imagem melhor que o PCSX, mas é mais pesado e quase sem manutenção: **decidido não adicionar** (João, 2026-12-28).
+- **PSP:** já tem ajuste de desempenho no menu do jogo (pular quadros, tipo de CPU, resolução, texturas), herdado do Lemuroid.
+- **Jogos de Windows (`.exe`), ideia para depois:** Winlator (LGPL-2.1, ~600 MB de código) e WinNative (GPL-3.0) poderiam ser aproveitados pela licença, mas trazer Wine + tradutor x86→ARM + drivers para dentro do app é um projeto maior que o Cartridge inteiro (APK passaria de 300 MB). Viraria um console "PC (Windows)" no launcher. Um jogo de PS2/Wii não vira `.exe`: rodar o emulador de PC dentro do Winlator seria mais lento que os núcleos atuais.
+- **Testar Android no notebook:** não há nada muito melhor que o emulador atual (redroid só em Linux; o WSA da Microsoft acabou em 2025). Se um dia valer a pena: telas do app como programa de Windows (Compose Desktop) e núcleos no RetroArch para Windows; velocidade só no celular.
