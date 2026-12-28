@@ -128,7 +128,6 @@ flowchart TD
    - Configurações em grupos (Ajuda no fim), Guia de uso e Sobre em telas com rolagem.
 
 ## O que vem (ver `CLAUDE.md`)
-- **Dreamcast:** falta o teste no celular do João.
 - **Jogos Java**: ver [`../referencias/jogos-java.md`](../referencias/jogos-java.md).
   - **Primeira opção:** o núcleo SquirrelJME. Ele entra na caixa "Núcleo libretro" do diagrama, como qualquer console.
   - **Se ele não servir:** uma "ponte" para o motor do J2ME Loader dentro do app. Para a pessoa, fica igual.
