@@ -10,6 +10,7 @@ on:
     branches: ["**"]
     paths:
       - ".github/workflows/nucleos.yml"
+      - "cartridge-cores/patches/**"
 
 permissions:
   contents: read
@@ -146,11 +147,16 @@ jobs:
       matrix:
         abi: [arm64-v8a, x86_64]
     steps:
-      - name: Baixar o Flycast (GPL-2.0)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cartridge
+          sparse-checkout: cartridge-cores/patches
+      - name: Baixar o Flycast (GPL-2.0) e aplicar o patch do Cartridge
         run: |
           git clone https://github.com/flyinghead/flycast.git src
           git -C src checkout "$FLYCAST_COMMIT"
           git -C src submodule update --init --recursive
+          git -C src apply -v "$GITHUB_WORKSPACE/cartridge/cartridge-cores/patches/flycast-tamanho-da-imagem.patch"
       - name: NDK fixo
         run: |
           NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
@@ -169,6 +175,7 @@ jobs:
           cp build/flycast_libretro.so "$so"
           "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" "$so"
           cp src/LICENSE out/flycast-LICENSE.txt
+          cp cartridge/cartridge-cores/patches/flycast-tamanho-da-imagem.patch out/
           # Bibliotecas de core/deps ficam dentro do .so: os avisos delas vão junto.
           for f in $(find src/core/deps -maxdepth 3 -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' \) | sort); do
             printf '\n===== %s =====\n\n' "${f#src/}" >> out/flycast-THIRD-PARTY.txt

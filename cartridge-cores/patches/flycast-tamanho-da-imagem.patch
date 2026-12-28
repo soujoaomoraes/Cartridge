@@ -1,0 +1,22 @@
+Cartridge: o LibretroDroid desenha a imagem no tamanho-base que o núcleo informa.
+O Flycast informava sempre 640x480, e os jogos em 320x240 ocupavam só um quarto da tela.
+Aplicado pelo workflow nucleos.yml (GPL-2.0, como o Flycast).
+
+diff --git a/shell/libretro/libretro.cpp b/shell/libretro/libretro.cpp
+index 2f29b91..b84369e 100644
+--- a/shell/libretro/libretro.cpp
++++ b/shell/libretro/libretro.cpp
+@@ -736,9 +736,10 @@ static void setGameGeometry(retro_game_geometry& geometry)
+ 	geometry.max_width = std::max(maxFramebufferWidth, framebufferWidth);
+ 	geometry.max_height = geometry.max_width;
+ 
+-	// Avoid gigantic window size at startup
+-	geometry.base_width = 640;
+-	geometry.base_height = 480;
++	// Cartridge: o LibretroDroid dimensiona a imagem pelo tamanho-base, então ele precisa
++	// ser o tamanho do quadro que o núcleo desenha (320x240 nos jogos em baixa resolução).
++	geometry.base_width = framebufferWidth > 0 ? framebufferWidth : 640;
++	geometry.base_height = framebufferHeight > 0 ? framebufferHeight : 480;
+ }
+ 
+ bool setAVInfo(retro_system_av_info& avinfo)
