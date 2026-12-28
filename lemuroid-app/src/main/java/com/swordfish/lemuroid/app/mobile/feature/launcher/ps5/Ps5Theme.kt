@@ -583,9 +583,14 @@ object Ps5Theme : LauncherTheme {
                     .fillMaxWidth()
                     .height(s.dp(height * 1.15f))
                     .alpha(if (focusOnGames) 1f else 0.55f)
-                    .swipeSteps(stepPx) { delta ->
-                        if (focusOnGames) actions.onSelectGame(wrap(state.selectedGame + delta, games.size))
-                    },
+                    // Com o foco nos consoles, o arrastar passa para a tela toda (troca de console).
+                    .then(
+                        if (focusOnGames) {
+                            Modifier.swipeSteps(stepPx) { delta -> actions.onSelectGame(wrap(state.selectedGame + delta, games.size)) }
+                        } else {
+                            Modifier
+                        },
+                    ),
             ) {
                 // Só as capas que cabem: com mais jogos, a fileira rola mantendo a escolhida à vista.
                 val fit = Ps5Layout.fitting(refWidth - MARGIN - width * (COVER_GROW - 1f), width, COVER_GAP.toFloat())
