@@ -1,0 +1,121 @@
+/* Cartridge (GPLv3): página do app. Fonte Bebas Neue (SIL OFL 1.1, ver fonts/OFL.txt). */
+@font-face {
+  font-family: "Bebas Neue";
+  src: url("fonts/bebas_neue.ttf") format("truetype");
+  font-display: swap;
+}
+
+:root {
+  --fundo: #14102a;
+  --fundo-2: #1e1840;
+  --texto: #f2eefc;
+  --suave: #b9b0d8;
+  --destaque: #ff4f7b;
+  --destaque-2: #7b5cff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+a { color: #c9b8ff; }
+
+h1, h2, h3 {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-weight: normal;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+  margin: 0 0 0.4em;
+}
+
+.hero {
+  min-height: 88vh;
+  display: flex;
+  align-items: center;
+  padding: 48px 6vw;
+  background:
+    linear-gradient(90deg, rgba(20, 16, 42, 0.97) 0%, rgba(20, 16, 42, 0.75) 42%, rgba(20, 16, 42, 0) 70%),
+    url("img/capa.webp") center right / cover no-repeat;
+}
+
+.hero-text { max-width: 560px; }
+.logo { border-radius: 18px; display: block; margin-bottom: 12px; }
+.hero h1 { font-size: clamp(64px, 11vw, 120px); }
+.lead { font-size: 1.2em; color: var(--texto); }
+
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 28px 0 12px; }
+
+.botao {
+  display: inline-block;
+  padding: 14px 30px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--destaque-2), var(--destaque));
+  color: #fff;
+  text-decoration: none;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 1.7em;
+  letter-spacing: 0.05em;
+  box-shadow: 0 8px 30px rgba(255, 79, 123, 0.35);
+}
+.botao:hover, .botao:focus-visible { filter: brightness(1.12); }
+.botao:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.versao { color: var(--suave); }
+.aviso { color: var(--suave); font-size: 0.9em; }
+
+main { max-width: 1080px; margin: 0 auto; padding: 24px 6vw 40px; }
+section { margin: 56px 0; }
+section h2 { font-size: 3em; }
+
+.cards {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.cards li { background: var(--fundo-2); border-radius: 16px; padding: 20px 22px; }
+.cards h3 { font-size: 1.7em; color: #fff; }
+.cards p { margin: 0; color: var(--suave); }
+
+.consoles { font-size: 1.1em; }
+.nota { color: var(--suave); }
+
+.passos { padding-left: 1.3em; }
+.passos li { margin: 6px 0; }
+
+.galeria {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+}
+.galeria img {
+  height: 420px;
+  width: auto;
+  border-radius: 14px;
+  scroll-snap-align: start;
+  background: var(--fundo-2);
+}
+
+.creditos p { color: var(--suave); }
+.marcas { font-size: 0.9em; }
+
+footer { text-align: center; padding: 32px 6vw 48px; color: var(--suave); }
+
+@media (max-width: 700px) {
+  .hero {
+    align-items: flex-end;
+    background:
+      linear-gradient(0deg, rgba(20, 16, 42, 1) 35%, rgba(20, 16, 42, 0.2) 75%),
+      url("img/capa.webp") 70% top / cover no-repeat;
+  }
+  .galeria img { height: 340px; }
+}
