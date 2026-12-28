@@ -6,6 +6,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.swordfish.lemuroid.BuildConfig
@@ -57,11 +59,14 @@ fun GuideScreen(navController: NavController) {
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                folders.forEach { (name, folder) ->
-                    FocusableBlock {
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(name, Modifier.weight(1f))
-                            Text(folder, fontFamily = FontFamily.Monospace)
+                // Lista compacta: uma coluna só, sem o espaço de 16 dp entre os blocos da página.
+                Column {
+                    folders.forEach { (name, folder) ->
+                        FocusableBlock(vertical = 2.dp) {
+                            Row(Modifier.fillMaxWidth()) {
+                                Text(name, Modifier.weight(1f))
+                                Text(folder, fontFamily = FontFamily.Monospace)
+                            }
                         }
                     }
                 }
@@ -88,7 +93,10 @@ fun AboutScreen(navController: NavController) {
 
 /** Bloco que recebe o foco do controle: ao descer com o direcional, a página rola até ele. */
 @Composable
-private fun FocusableBlock(content: @Composable () -> Unit) {
+private fun FocusableBlock(
+    vertical: Dp = 8.dp,
+    content: @Composable () -> Unit,
+) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val outline = if (focused) MaterialTheme.colorScheme.primary else Color.Transparent
@@ -98,7 +106,7 @@ private fun FocusableBlock(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .border(2.dp, outline, RoundedCornerShape(8.dp))
             .focusable(interactionSource = interaction)
-            .padding(8.dp),
+            .padding(horizontal = 8.dp, vertical = vertical),
     ) {
         content()
     }

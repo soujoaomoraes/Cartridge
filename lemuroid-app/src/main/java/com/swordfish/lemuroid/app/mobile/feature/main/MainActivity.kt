@@ -243,8 +243,9 @@ class MainActivity :
             gameInteractor.onFavoriteToggle(game, isFavorite)
         }
 
+        // Cartridge (spec 0013): o ⓘ abre o Guia de uso, com rolagem, em vez da janela que cortava o texto.
         val onHelpPressed = {
-            infoDialogDisplayed.value = true
+            navController.navigateToRoute(MainRoute.SETTINGS_GUIDE)
         }
 
         val mainUIState =
