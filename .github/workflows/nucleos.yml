@@ -187,3 +187,27 @@ jobs:
           name: flycast-${{ matrix.abi }}
           path: out
           retention-days: 90
+
+  # Código-fonte exato do Flycast (com os submódulos) e o patch, para anexar na Release (GPL-2.0).
+  flycast-fonte:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cartridge
+          sparse-checkout: cartridge-cores/patches
+      - name: Empacotar o código-fonte
+        run: |
+          short="${FLYCAST_COMMIT:0:7}"
+          git clone https://github.com/flyinghead/flycast.git "flycast-$short"
+          git -C "flycast-$short" checkout "$FLYCAST_COMMIT"
+          git -C "flycast-$short" submodule update --init --recursive
+          mkdir out
+          tar --exclude-vcs -czf "out/flycast-src-$short.tar.gz" "flycast-$short"
+          cp cartridge/cartridge-cores/patches/flycast-tamanho-da-imagem.patch out/
+          (cd out && sha256sum * | tee SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: flycast-fonte
+          path: out
+          retention-days: 90

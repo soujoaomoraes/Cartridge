@@ -20,7 +20,7 @@ x86_64 libyabasanshiro_libretro_android.so 8d96c60b78be3cdea3d1bfdb6ad6780e29e89
 # Yabause (GPL-2.0+, github.com/libretro/yabause @ 80f30eb): sem BIOS, sem dynarec (lento).
 arm64-v8a libyabause_libretro_android.so 41ea8f3b018f2f0afc89210dfe1f45dc0a3be9d6cce661b187b291430686fdc4 https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-27/libyabause_libretro_android-arm64-v8a.so
 x86_64 libyabause_libretro_android.so d6aa54070ac219ba3f4c0fbd75e02affcc4c66de56be5f4a7e48d2cc430e9f19 https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-27/libyabause_libretro_android-x86_64.so
-# Dreamcast (spec 0013): Flycast (GPL-2.0, github.com/flyinghead/flycast @ fca27f0), workflow de 2026-12-28
+# Dreamcast (spec 0013): Flycast (GPL-2.0, github.com/flyinghead/flycast @ fca27f0 + patches/flycast-tamanho-da-imagem.patch), workflow de 2026-12-28
 # (run 52372507785), Release nucleos-2026-12-28 (só núcleos).
-arm64-v8a libflycast_libretro_android.so 2b5c9f41d2012685c2aaeb152fdc29107cfcba8c062bc564e65c4e0b63076f8d https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-28/libflycast_libretro_android-arm64-v8a.so
-x86_64 libflycast_libretro_android.so f40f0cc782d024a4e4c1d9493cbe3be83f78bebf8164d8eff3f841d88d9728e7 https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-28/libflycast_libretro_android-x86_64.so
+arm64-v8a libflycast_libretro_android.so c58490d37f0179f16d9cc767fcb263a74632db9e2872a1c2f59c1fface3db76e https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-28/libflycast_libretro_android-arm64-v8a.so
+x86_64 libflycast_libretro_android.so 6249afe17639f24d4cfe6c15a5bc4ce6ad3e8150db96b2505d5d2ec3a3d28aae https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-28/libflycast_libretro_android-x86_64.so
