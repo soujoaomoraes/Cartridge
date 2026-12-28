@@ -45,3 +45,4 @@ O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatór
 |---|---|---|---|
 | v0.1 | 1 | 2026-12-26 | primeiro pré-lançamento |
 | v0.2 | 2 | 2026-12-28 | frontend único, núcleos no APK (arm64, 108 MB), Android 7.0+ |
+| v0.3 | 3 | 2026-12-28 | `neogeo.zip` como BIOS, arrastar na tela toda, README e página próprios (108 MB) |
