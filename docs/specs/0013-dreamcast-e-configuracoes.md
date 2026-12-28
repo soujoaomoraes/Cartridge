@@ -1,0 +1,71 @@
+# Spec 0013: Dreamcast e Configurações reorganizadas
+
+**Status:** em andamento. **Criada:** 2026-12-28. **Atualizada:** 2026-12-28.
+
+## O que é
+Duas entregas na mesma spec, como o João pediu ("Fazendo também com Dreamcast. E aproveitar", 2026-12-28):
+1. **Dreamcast** como console novo, pelo núcleo Flycast. É o terceiro dos consoles escolhidos para a v1.0 (Wii e GameCube já estão no app).
+2. **Configurações reorganizadas.** O "Sobre" corta o texto (janela sem rolagem), mistura guia e créditos e fica no meio da lista, onde o João não o achou.
+
+O João aprovou a proposta abaixo em 2026-12-28 ("do jeito que você faria e recomendou").
+
+## Casos de uso
+- Como jogador, coloco meus jogos de Dreamcast (`.chd`, `.cdi`, `.gdi` com as faixas, `.m3u`) numa pasta `dc` e eles aparecem no launcher com a arte do console.
+- Como jogador sem BIOS, jogo assim mesmo. Quem tem a BIOS dele coloca na pasta `bios`.
+- Como jogador, uso o controle de toque com A B X Y no círculo, direcional, analógico, gatilhos L e R e Start.
+- Como pessoa nova no app, abro **Ajuda › Guia de uso** no fim das Configurações e leio, rolando, como montar a pasta de jogos.
+- Como pessoa curiosa, abro **Ajuda › Sobre** e vejo a versão, a origem no Lemuroid, a licença e todos os créditos.
+
+## Fora do escopo
+- Trazer BIOS ou jogos no app: nunca.
+- Naomi e Atomiswave (fliperamas do Flycast). Ficam para depois, se pedirem.
+- Capas e nomes de jogos de Dreamcast. A base de dados do app não tem o Dreamcast, então os jogos aparecem pelo nome do arquivo, como no Saturn.
+- Mudar o que existe dentro de "Configurações avançadas" e nas telas de controles, núcleos, BIOS e sincronização: só mudam de lugar.
+- Traduzir os textos novos para as outras línguas herdadas do Lemuroid. Ficam em pt-BR e inglês.
+
+## Como vai funcionar
+
+### Dreamcast
+- **Núcleo:** Flycast (`flyinghead/flycast`, GPL-2.0), compilado pelo `nucleos.yml` com commit e NDK fixos, para arm64-v8a e x86_64. Usa a mesma receita do CI do libretro. Vai para uma Release `nucleos-*` e para o `cartridge-cores/cores.txt` com SHA-256, como o Saturn, e para dentro do APK (sabor `freeBundle`).
+- **Sistema:** `SystemID.DREAMCAST("dc")`, `MetaSystemID.DC`, Sega · 1998.
+  - `.gdi` e `.cdi` só existem no Dreamcast e são achados em qualquer pasta.
+  - `.chd` e `.m3u` também são de PS1, Saturn etc., então só contam numa pasta `dc`.
+  - `.gdi` lista várias faixas (`track01.bin`, `track02.raw`...). O app junta as faixas ao `.gdi`, como já faz com `.cue`/`.bin` (`StorageFilesMerger`), para elas não virarem jogos soltos e irem junto quando o jogo abrir.
+- **BIOS:** opcional (o Flycast emula a BIOS). `dc_boot.bin` e `dc_flash.bin` são reconhecidos pelo MD5 e vão para `system/dc/`, onde o Flycast procura.
+- **Controle de toque:** layout próprio. A B X Y no círculo, na posição do controle de verdade (Y em cima, X à esquerda, B à direita, A embaixo), direcional, analógico, L e R (gatilhos) e Start. Conferir no código do Flycast como os gatilhos digitais L2/R2 chegam ao jogo, porque o LibretroDroid não manda eixo analógico de gatilho (lição do Wii).
+- **Launcher:** `LauncherSystems` (Sega · 1998, cor), `ArtPack` (`dreamcast` no Art Book Next; conferir o nome no Epic Noir), ícone vetorial próprio.
+- **Créditos e licenças:** `assets/licenses/nucleos/` e o texto do Sobre.
+- **Teste:** no emulador, com jogos *homebrew* livres de Dreamcast. Os downloads pedem OK do João com nome, origem e tamanho. Depois, no celular dele.
+
+### Configurações
+Nova ordem dos grupos (a última linha é nova):
+```
+Jogos        Pasta de jogos · Procurar jogos de novo · BIOS
+Aparência    Tema · Paleta · Artes · Fundo dos consoles
+Tela e jogo  Salvar sozinho · Tela cheia · Modo HD · Qualidade · Filtro
+Controles    Vibração ao tocar · Controles físicos
+Avançado     Sincronizar saves (quando houver) · Núcleos · Configurações avançadas
+Ajuda        Guia de uso · Sobre
+```
+- Os itens e as chaves de preferência continuam os mesmos: só mudam o grupo e a ordem. Ninguém perde ajuste.
+- **Guia de uso** e **Sobre** viram **telas inteiras com rolagem**: rolam com o dedo e com o controle e funcionam na TV. As duas usam o mesmo `HtmlText` de hoje dentro de uma coluna com `verticalScroll`.
+- **Guia de uso** (texto novo, curto): escolher a pasta; uma pasta por console, com a lista "Console → pasta" gerada pelo código (não escrita à mão); BIOS na pasta `bios`; menu do jogo segurando ☰; jogo que não aparece.
+- **Sobre:** versão do app, o Cartridge como fork do Lemuroid, licença GPLv3 e código-fonte, e o `cartridge_credits` inteiro. Nenhum crédito sai.
+- O grupo "Cartridge" deixa de existir: "Fundo dos consoles" vai para Aparência e o "Sobre" para Ajuda.
+- Para continuar fácil de atualizar com o Lemuroid, a montagem nova fica em arquivos novos, e o `SettingsScreen.kt` só troca a ordem das chamadas.
+
+## Passos
+- [ ] Flycast no `nucleos.yml`; compilar no CI (arm64 e x86_64).
+- [ ] Configurações: nova ordem e grupos, com testes antes do código.
+- [ ] Guia de uso e Sobre como telas com rolagem; texto novo do guia.
+- [ ] Testar as Configurações no emulador.
+- [ ] Dreamcast: sistema, extensões, junção do `.gdi`, BIOS, núcleo e controle, com testes antes (`DreamcastTest`).
+- [ ] Launcher: nome, ano, cor, arte, wallpaper e ícone.
+- [ ] Release `nucleos-*` com o Flycast, `cores.txt`, licenças e créditos.
+- [ ] Teste no emulador com homebrew (pedir OK dos downloads).
+- [ ] Revisão independente.
+- [ ] PR e merge; README (linha do Dreamcast) e docs de arquitetura.
+- [ ] Teste no celular do João.
+
+## Histórico
+- 2026-12-28: spec criada e aprovada pelo João. Flycast existe pronto no buildbot (arm64 ~6 MB, x86_64 ~5 MB), mas compilamos pelo nosso workflow, como os outros núcleos. Commit fixo `fca27f0` (2026-12-27).
