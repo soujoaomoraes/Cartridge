@@ -135,6 +135,17 @@ enum class MainRoute(
         titleId = R.string.settings_title_save_sync,
         parent = SETTINGS,
     ),
+    // Cartridge (spec 0013): Guia de uso e Sobre como telas com rolagem.
+    SETTINGS_GUIDE(
+        route = "settings/guide",
+        titleId = R.string.cartridge_settings_guide,
+        parent = SETTINGS,
+    ),
+    SETTINGS_ABOUT(
+        route = "settings/about",
+        titleId = R.string.cartridge_settings_about,
+        parent = SETTINGS,
+    ),
     ;
 
     val root = root()

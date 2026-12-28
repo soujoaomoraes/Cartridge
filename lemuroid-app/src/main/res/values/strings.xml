@@ -321,5 +321,21 @@
     <string name="cartridge_wallpaper_chosen">Your image</string>
     <string name="cartridge_wallpaper_default">Default background</string>
     <string name="cartridge_settings_about">About Cartridge</string>
-    <string name="cartridge_settings_about_description">Console folders, licenses and credits</string>
+    <string name="cartridge_settings_about_description">Version, license and credits</string>
+    <string name="cartridge_settings_section_games">Games</string>
+    <string name="cartridge_settings_section_appearance">Appearance</string>
+    <string name="cartridge_settings_section_screen">Screen and game</string>
+    <string name="cartridge_settings_section_advanced">Advanced</string>
+    <string name="cartridge_settings_section_help">Help</string>
+    <string name="cartridge_settings_guide">User guide</string>
+    <string name="cartridge_settings_guide_description">How to set up your games folder</string>
+    <string name="cartridge_guide_folders_title">Folder for each console</string>
+    <string name="cartridge_about_version"><![CDATA[<b>Cartridge %1$s</b>]]></string>
+    <string-array name="cartridge_guide_sections">
+        <item><![CDATA[<b>1. Pick your games folder</b><br/>In Games › Directory, pick the folder on your phone where your games are. It may have subfolders.]]></item>
+        <item><![CDATA[<b>2. One folder per console</b><br/>Inside it, create one folder per console named as in the list below (e.g. <i>Games/psx</i>). Files such as .cue, .chd, .iso and .zip are only recognized inside the right folder.]]></item>
+        <item><![CDATA[<b>3. BIOS</b><br/>Some consoles need the BIOS from your own console. Put it in a <i>bios</i> folder inside your games folder and tap Rescan. Games › BIOS shows what was found.]]></item>
+        <item><![CDATA[<b>4. While playing</b><br/>Hold ☰ to open the menu: save, load, swap discs and tune speed and picture in Settings.]]></item>
+        <item><![CDATA[<b>5. A game is missing?</b><br/>Check that it is in the right console folder. If it is compressed, try extracting it. Then tap Rescan. The app ships no games or BIOS: use the ones from your own console.]]></item>
+    </string-array>
 </resources>

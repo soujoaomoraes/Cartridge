@@ -8,10 +8,10 @@
     <string name="recent">Recentes</string>
     <string name="favorites">Favoritos</string>
     <string name="discover">Descubra</string>
-    <string name="rescan">Verificar novamente</string>
+    <string name="rescan">Procurar jogos de novo</string>
     <string name="stop">Parar</string>
     <string name="none">Nenhuma</string>
-    <string name="directory">Diretório</string>
+    <string name="directory">Pasta de jogos</string>
     <string name="display_filter">Filtro de exibição</string>
     <string name="roms">ROMs</string>
     <string name="ok">OK</string>
@@ -239,5 +239,21 @@
     <string name="cartridge_wallpaper_chosen">Imagem escolhida por você</string>
     <string name="cartridge_wallpaper_default">Fundo padrão</string>
     <string name="cartridge_settings_about">Sobre o Cartridge</string>
-    <string name="cartridge_settings_about_description">Pastas dos consoles, licenças e créditos</string>
+    <string name="cartridge_settings_about_description">Versão, licença e créditos</string>
+    <string name="cartridge_settings_section_games">Jogos</string>
+    <string name="cartridge_settings_section_appearance">Aparência</string>
+    <string name="cartridge_settings_section_screen">Tela e jogo</string>
+    <string name="cartridge_settings_section_advanced">Avançado</string>
+    <string name="cartridge_settings_section_help">Ajuda</string>
+    <string name="cartridge_settings_guide">Guia de uso</string>
+    <string name="cartridge_settings_guide_description">Como montar a pasta de jogos</string>
+    <string name="cartridge_guide_folders_title">Pasta de cada console</string>
+    <string name="cartridge_about_version"><![CDATA[<b>Cartridge %1$s</b>]]></string>
+    <string-array name="cartridge_guide_sections">
+        <item><![CDATA[<b>1. Escolha a pasta de jogos</b><br/>Em Jogos › Pasta de jogos, escolha a pasta do celular onde ficam os seus jogos. Ela pode ter subpastas.]]></item>
+        <item><![CDATA[<b>2. Uma pasta por console</b><br/>Dentro dela, crie uma pasta para cada console com o nome da lista abaixo (ex.: <i>Jogos/psx</i>). Arquivos como .cue, .chd, .iso e .zip só são reconhecidos dentro da pasta certa.]]></item>
+        <item><![CDATA[<b>3. BIOS</b><br/>Alguns consoles precisam da BIOS do seu próprio aparelho. Coloque numa pasta <i>bios</i> dentro da pasta de jogos e toque em Procurar jogos de novo. Em Jogos › BIOS você vê o que foi achado.]]></item>
+        <item><![CDATA[<b>4. Durante o jogo</b><br/>Segure ☰ para abrir o menu: salvar, carregar, trocar o disco e ajustar a velocidade e a imagem em Configurações.]]></item>
+        <item><![CDATA[<b>5. Um jogo não aparece?</b><br/>Confira se está na pasta do console certo. Se estiver compactado, tente descompactar. Depois toque em Procurar jogos de novo. O app não traz jogos nem BIOS: use os do seu próprio console.]]></item>
+    </string-array>
 </resources>
