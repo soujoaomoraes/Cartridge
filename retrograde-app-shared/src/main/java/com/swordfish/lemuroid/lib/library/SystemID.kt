@@ -40,4 +40,7 @@ enum class SystemID(
 
     // Cartridge (spec 0012).
     WII("wii"),
+
+    // Cartridge (spec 0013).
+    DREAMCAST("dc"),
 }

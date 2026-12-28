@@ -71,6 +71,7 @@ object ShaderChooser {
             SystemID.PICO8 -> ShaderConfig.Sharp
             SystemID.SATURN -> ShaderConfig.CRT
             SystemID.WII -> ShaderConfig.CRT
+            SystemID.DREAMCAST -> ShaderConfig.CRT
         }
 
     private fun getHDShaderForSystem(
@@ -298,5 +299,6 @@ object ShaderChooser {
             SystemID.PICO8 -> upscale8Bits
             SystemID.SATURN -> upscale32Bits
             SystemID.WII -> modern
+            SystemID.DREAMCAST -> modern
         }
 }

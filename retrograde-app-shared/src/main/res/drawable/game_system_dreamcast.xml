@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge (GPLv3): ícone próprio de um controle com tela de memória (VMU) no meio, sem logo da Sega. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="360"
+    android:viewportHeight="360">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:fillType="evenOdd"
+      android:pathData="M110,100H250C290,100 310,130 310,170L300,250C296,275 270,282 254,262L230,232H130L106,262C90,282 64,275 60,250L50,170C50,130 70,100 110,100zM150,118h60a6,6 0 0 1 6,6v50a6,6 0 0 1 -6,6h-60a6,6 0 0 1 -6,-6v-50a6,6 0 0 1 6,-6zM96,150h14v18h18v14h-18v18h-14v-18h-18v-14h18zM248,150a10,10 0 1 0 20,0a10,10 0 1 0 -20,0zM228,172a10,10 0 1 0 20,0a10,10 0 1 0 -20,0zM268,172a10,10 0 1 0 20,0a10,10 0 1 0 -20,0zM248,194a10,10 0 1 0 20,0a10,10 0 1 0 -20,0zM120,214a16,16 0 1 0 32,0a16,16 0 1 0 -32,0z" />
+</vector>

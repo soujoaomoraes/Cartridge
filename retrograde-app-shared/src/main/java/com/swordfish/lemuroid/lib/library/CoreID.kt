@@ -155,6 +155,13 @@ enum class CoreID(
         "Yabause",
         "libyabause_libretro_android.so",
     ),
+
+    // Cartridge (spec 0013): Dreamcast, pelo cartridge-cores.
+    FLYCAST(
+        "flycast",
+        "Flycast",
+        "libflycast_libretro_android.so",
+    ),
     ;
 
     companion object {

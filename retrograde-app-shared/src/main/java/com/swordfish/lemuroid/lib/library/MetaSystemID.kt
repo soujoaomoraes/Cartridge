@@ -144,6 +144,11 @@ enum class MetaSystemID(
         R.drawable.game_system_saturn,
         listOf(SystemID.SATURN),
     ),
+    DC(
+        R.string.game_system_title_dreamcast,
+        R.drawable.game_system_dreamcast,
+        listOf(SystemID.DREAMCAST),
+    ),
     WII(
         R.string.game_system_title_wii,
         R.drawable.game_system_wii,
@@ -187,6 +192,7 @@ enum class MetaSystemID(
                 SystemID.PICO8 -> PICO8
                 SystemID.SATURN -> SATURN
                 SystemID.WII -> WII
+                SystemID.DREAMCAST -> DC
             }
     }
 }
