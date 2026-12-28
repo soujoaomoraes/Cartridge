@@ -44,3 +44,4 @@ O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatór
 | Versão | versionCode | Data | Notas |
 |---|---|---|---|
 | v0.1 | 1 | 2026-12-26 | primeiro pré-lançamento |
+| v0.2 | 2 | 2026-12-28 | frontend único, núcleos no APK (arm64, 108 MB), Android 7.0+ |
