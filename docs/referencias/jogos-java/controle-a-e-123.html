@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #111; font-family: Roboto, "Segoe UI", sans-serif; }
+  .phone { position: relative; width: 1600px; height: 720px; background: #000; overflow: hidden; }
+  .screen { position: absolute; left: 320px; top: 0; width: 960px; height: 720px;
+            background: linear-gradient(160deg, #2b3a55, #0f1726); display: flex;
+            align-items: center; justify-content: center; color: #8fa3c7; font-size: 34px; }
+  .title { position: absolute; left: 24px; top: 16px; color: #fff; font-size: 30px; font-weight: 700;
+           background: rgba(0,0,0,.55); padding: 6px 14px; border-radius: 10px; z-index: 5; }
+  .dial { position: absolute; width: 330px; height: 330px; border-radius: 50%;
+          background: rgba(255,255,255,.10); }
+  .b { position: absolute; border-radius: 50%; background: rgba(200,200,200,.62); color: #333;
+       display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .big { width: 104px; height: 104px; font-size: 40px; }
+  .mid { width: 84px; height: 84px; font-size: 30px; }
+  .small { width: 72px; height: 72px; font-size: 22px; }
+  .tiny { width: 70px; height: 70px; font-size: 26px; }
+  .hl { background: rgba(240,170,170,.75); }
+  .note { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; color: #fff;
+          font-size: 22px; background: rgba(0,0,0,.55); padding: 6px; z-index: 5; }
+</style>
+</head>
+<body>
+
+<!-- A: círculos simples (direcional + 5/0/*/#) -->
+<div class="phone" id="a">
+  <div class="title">A · Círculos simples</div>
+  <div class="screen">Tela do jogo (320×240)</div>
+  <!-- esquerda: direcional -->
+  <div class="dial" style="left:155px; top:137px"></div>
+  <div class="b big" style="left:269px; top:153px">▲</div>
+  <div class="b big" style="left:269px; top:346px">▼</div>
+  <div class="b big hl" style="left:172px; top:250px">◀</div>
+  <div class="b big" style="left:365px; top:250px">▶</div>
+  <div class="b small" style="left:167px; top:63px">Soft◀</div>
+  <div class="b small" style="left:400px; top:63px">123</div>
+  <!-- direita: 5 (OK), 0, *, # -->
+  <div class="dial" style="left:1115px; top:137px"></div>
+  <div class="b big" style="left:1227px; top:153px">#</div>
+  <div class="b big" style="left:1227px; top:346px">0</div>
+  <div class="b big" style="left:1130px; top:250px">*</div>
+  <div class="b big hl" style="left:1323px; top:250px">5</div>
+  <div class="b small" style="left:1360px; top:63px">Soft▶</div>
+  <div class="b small" style="left:1125px; top:63px">C</div>
+  <div class="b small hl" style="left:1359px; top:467px">☰</div>
+  <div class="note">Direcional = 2/4/6/8 · "5" = OK/acelerar · "123" abre o teclado numérico completo por cima</div>
+</div>
+
+<br>
+
+<!-- B: teclado completo em círculos (aberto pelo "123") -->
+<div class="phone" id="b">
+  <div class="title">B · Teclado numérico em círculos</div>
+  <div class="screen">Tela do jogo (320×240)</div>
+  <div class="dial" style="left:155px; top:137px"></div>
+  <div class="b big" style="left:269px; top:153px">▲</div>
+  <div class="b big" style="left:269px; top:346px">▼</div>
+  <div class="b big" style="left:172px; top:250px">◀</div>
+  <div class="b big" style="left:365px; top:250px">▶</div>
+  <div class="b small" style="left:167px; top:63px">Soft◀</div>
+  <div class="b small hl" style="left:400px; top:63px">123</div>
+  <!-- teclado 3x4 -->
+  <div class="b tiny" style="left:1180px; top:120px">1</div>
+  <div class="b tiny" style="left:1270px; top:120px">2</div>
+  <div class="b tiny" style="left:1360px; top:120px">3</div>
+  <div class="b tiny" style="left:1180px; top:210px">4</div>
+  <div class="b tiny hl" style="left:1270px; top:210px">5</div>
+  <div class="b tiny" style="left:1360px; top:210px">6</div>
+  <div class="b tiny" style="left:1180px; top:300px">7</div>
+  <div class="b tiny" style="left:1270px; top:300px">8</div>
+  <div class="b tiny" style="left:1360px; top:300px">9</div>
+  <div class="b tiny" style="left:1180px; top:390px">*</div>
+  <div class="b tiny" style="left:1270px; top:390px">0</div>
+  <div class="b tiny" style="left:1360px; top:390px">#</div>
+  <div class="b small" style="left:1360px; top:30px">Soft▶</div>
+  <div class="b small hl" style="left:1359px; top:500px">☰</div>
+  <div class="note">Para jogos que usam os números (quebra-cabeças, RPG). Toque em "123" de novo para voltar ao A</div>
+</div>
+
+</body>
+</html>

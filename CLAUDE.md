@@ -14,7 +14,18 @@ App Android de emulação, fork público de `Swordfish90/Lemuroid` (GPLv3). Obje
 - Não suba os `.so` dos núcleos nem jogos (ROMs) para o git.
 - Push, PR e merge do Cartridge liberados pelo João em 2026-12-26 ("não fica me pedindo confirmação"). Releases: a de núcleos foi liberada; a **primeira Release com APK (0.1, pré-lançamento)** foi aprovada pelo João em 2026-12-26 dentro do plano abaixo ("podemos seguir dessa forma que sugeriu"). Releases de APK seguintes: avisar antes.
 
-## Onde paramos (atualizado 2026-12-27)
+## Onde paramos (atualizado 2026-12-28 16h)
+- **AGORA (2026-12-28, ler primeiro):**
+  - **Wii + GameCube no `master`** (spec 0012, PRs #59 a #61) e **testados no celular do João**: abrem e os controles funcionam; Wii com engasgos e travamentos (limite do Galaxy M15, provavelmente), GameCube bem melhor. Mapa geral do app com diagrama: `docs/arquitetura/visao-geral.md`.
+  - **Release:** **sem v0.4.** A próxima é a **v1.0**, quando tiver Wii + **Dreamcast** + **Jogos Java** (decisão do João). Ainda pede OK.
+  - **Próximos passos, nesta ordem (cada um espera o OK do João, que quis conversar antes):**
+    1. **Ajustar o "Sobre"** (pedido do João): hoje é um `LemuroidAlertDialog` **sem rolagem** (`CartridgeSettings.kt`), por isso o texto corta embaixo; ele junta o guia de pastas (`lemuroid_help_content`) com os créditos (`cartridge_credits`). Pedido: rolar, **separar em "Guia de uso" e "Sobre"**, talvez encurtar o texto, e pôr o grupo **no fim das Configurações** (ele não achou; hoje é chamado em `SettingsScreen.kt:78`). Nunca remover créditos/licenças.
+    2. **Dreamcast** (Flycast; `docs/referencias/consoles-candidatos.md`), spec própria.
+    3. **Jogos Java**: pesquisa, decisões, controle escolhido (A + "123") e jogos de teste em `docs/referencias/jogos-java.md`. Primeiro testar o núcleo SquirrelJME (fraco, segundo o próprio autor) contra o J2ME Loader no emulador; o teste espera OK (downloads).
+    4. Opcionais combinados: ajuste de desempenho do Wii (shaders assíncronos, dois núcleos; histórico da spec 0012) e recompilador do PS1 ligado por padrão (testar no celular).
+  - **Decidido:** PS1 fica no PCSX ReARMed (SwanStation não entra; DuckStation tem licença fechada). Jogos `.exe` (Winlator/WinNative) só como ideia para depois. Tudo em `docs/referencias/consoles-candidatos.md`.
+  - **Celular do João:** pasta de jogos agora é **`/sdcard/jogos`** (movida de `Download/jogos` com OK dele; criada `jogos/wii`); a v0.3 dele precisa escolher a pasta nova. O seletor de pastas do Android 16 travou e **reiniciar o celular resolveu**. Sobrou uma pasta vazia `/sdcard/Jogos (1)` que o João autorizou apagar (ainda não apagada: a conexão caiu). Build de teste com Wii instalado (`.debug`). A porta do Wi-Fi muda a cada reinício.
+  - **Emulador:** debug com Wii; Dolphin x86_64 em `files/cores/1.18`; homebrew em `ROMs/{gcn,wii}`; controle 1 do Wii = Nunchuk.
 - **Feito:** fork público `github.com/soujoaomoraes/Cartridge`; app renomeado para **Cartridge** (`com.soujoaomoraes.cartridge`) com créditos ao Lemuroid (spec 0001, já no `master`). Compila e roda no emulador `Cartridge_Leve` (em pt-BR) com 10 jogos em `/sdcard/ROMs/{gba,md,snes}`.
 - **Decidido com o João:** launcher no estilo **Artflix** (ES-DE) como tela inicial, só paisagem por enquanto; **5 paletas** (Claro, Escuro, Noite, Cor do console, Retrô) aprovadas; bloco **★ Favoritos** primeiro. Depois: tema B (PS5) e C (PS3 com consoles na **vertical**), escolhidos nas Configurações. Ele deixou as decisões técnicas e a ordem dos próximos passos comigo ("faça e pode escolher por qual começar", 2026-12-26).
 - **Launcher tema A no `master`** (PR #1, merge com OK do João em 2026-12-25). Spec 0002; como funciona: `docs/arquitetura/launcher.md`. Depois do teste dele: paleta padrão **Cor do console**, painel até a borda, botão **⚙ AJUSTES**.
