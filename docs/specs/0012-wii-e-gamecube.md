@@ -39,14 +39,18 @@ Acrescentar o **Nintendo Wii** e testar de verdade o **GameCube**, que veio do L
 - **Release:** a v0.4 com o Wii pede o OK do João antes.
 
 ## Passos
-- [ ] Workflow `teste-wii.yml`: Dolphin x86_64 e homebrew.
-- [ ] Testes antes do código (`WiiTest`): sistema, extensões, cabeçalho, núcleo, controles e mapa de botões, launcher.
-- [ ] Sistema Wii, extensões do GameCube e leitura do cabeçalho.
-- [ ] Controles e layouts de toque do Wii.
-- [ ] Launcher: nome, ano, cor, arte, wallpaper e ícone.
-- [ ] Teste no emulador (GameCube e Wii) ou, se não der, no celular.
-- [ ] Docs (README com a pasta `wii`, `docs/arquitetura/nucleos.md`), revisão independente, PR e merge.
-- [ ] Teste no celular do João; depois pedir o OK da Release.
+- [x] Workflow `teste-wii.yml`: Dolphin x86_64 (8 min no CI) e homebrew.
+- [x] Testes antes do código (`WiiTest`, 17 testes): sistema, extensões, cabeçalho, núcleo, controles e mapas de botões, gatilhos do GameCube, memória grande, launcher.
+- [x] Sistema Wii, extensões do GameCube e leitura do cabeçalho.
+- [x] Controles e layouts de toque do Wii; gatilhos do GameCube consertados.
+- [x] Launcher: nome, ano, cor, arte, wallpaper e ícone.
+- [x] Teste no emulador (GameCube e Wii).
+- [ ] Docs (README, `docs/arquitetura/nucleos.md`), revisão independente, PR e merge.
+- [ ] Teste no celular do João (velocidade, ponteiro e botões com um jogo de verdade); depois pedir o OK da Release.
 
 ## Histórico
 - 2026-12-28: pesquisa. O Dolphin do APK (LemuroidCores 1.18, arm64) já tem os controles do Wii e as opções de ponteiro; o `.so` x86_64 do LemuroidCores tem 0 byte. Nenhuma extensão nova conflita (`wbfs`, `dol`, `elf` não são usadas por outro console). Decidido (minhas escolhas técnicas, o João deixou comigo): mesmo núcleo, três controles com Wiimote + Nunchuk como padrão, ponteiro pelo analógico direito.
+- 2026-12-28: o Dolphin do APK se identifica como "Dolphin 2606-339"; pelas opções do `.so` (sem MotionPlus, sem a opção de mouse de 8 de agosto) é do `libretro/dolphin` de julho/agosto de 2026. O x86_64 de teste passou a usar o commit `fd4b3e5` (5 de agosto).
+- 2026-12-28: achado no GameCube herdado do Lemuroid: o toque mandava L1, R1 e R2, mas o Dolphin libretro usa L2 = L, R2 = R e R1 = Z desde 2022. Consertado (`GameCubeKeys`).
+- 2026-12-28: teste no emulador (Dolphin x86_64 em `files/cores/1.18/` por `run-as`). GameCube: o exemplo de sprites desenha. Wii: modo Wii, quatro Wiimotes conectados, o app liga o tipo 769; o 3D desenha; o Home do toque fecha o exemplo. Os três controles aparecem no menu do jogo; a troca vale ao reabrir (o Classic ligou a porta com 1025).
+- 2026-12-28: defeito achado no teste: ao sair do jogo do Wii pelo menu, o app caía (`OutOfMemoryError`: o estado salvo tem ~109 MB e o limite da memória Java era 192 MB). Consertado com `android:largeHeap` (teste `gameProcessAsksForALargeHeap`); depois disso sair, salvar e carregar funcionam.

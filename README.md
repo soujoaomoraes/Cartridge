@@ -46,7 +46,8 @@ Escolha uma pasta de jogos no app e crie dentro dela **uma pasta para cada conso
 | NES | `nes` | | `.nes` | não | FCEUmm |
 | Super Nintendo | `snes` | | `.smc` `.sfc` | não | Snes9x |
 | Nintendo 64 | `n64` | | `.n64` `.z64` | não | Mupen64Plus-Next |
-| GameCube | `gcn` | ✔ | `.iso` `.gcm` `.gcz` `.rvz` `.m3u` | não | Dolphin |
+| GameCube | `gcn` | ✔ | `.iso` `.gcm` `.gcz` `.rvz` `.m3u` `.dol` | não | Dolphin |
+| Wii | `wii` | ✔ (menos `.wbfs`) | `.wbfs` `.rvz` `.iso` `.gcz` `.wia` `.ciso` `.dol` `.m3u` | não | Dolphin |
 | Game Boy | `gb` | | `.gb` | não | Gambatte |
 | Game Boy Color | `gbc` | | `.gbc` | não | Gambatte |
 | Game Boy Advance | `gba` | | `.gba` | não | mGBA |
@@ -75,9 +76,11 @@ Escolha uma pasta de jogos no app e crie dentro dela **uma pasta para cada conso
 
 **Sega CD:** o app escolhe a BIOS pela região no nome do jogo, `(USA)`, `(Europe)` ou `(Japan)`. Se o nome não tiver a região, ele pede as três BIOS; então ponha a região no nome do arquivo ou tenha as três.
 
-**Jogos em vários discos** (PS1, PS2, Saturn, GameCube): crie um arquivo `.m3u` com o nome de cada disco, um por linha, e abra o `.m3u`.
+**Wii:** o controle de toque padrão é o Wiimote com Nunchuk; o analógico direito mira o ponteiro. Para jogos 2D, troque para "Wiimote deitado", e para jogos que aceitam, "Classic Controller" (menu do jogo › Configurações › Controle 1; vale ao abrir o jogo de novo). Jogos que dependem de balançar o Wiimote ficam difíceis no toque.
 
-**Desempenho:** PS2, GameCube, 3DS e Saturn exigem um aparelho forte (veja a seção abaixo).
+**Jogos em vários discos** (PS1, PS2, Saturn, GameCube, Wii): crie um arquivo `.m3u` com o nome de cada disco, um por linha, e abra o `.m3u`.
+
+**Desempenho:** PS2, GameCube, Wii, 3DS e Saturn exigem um aparelho forte (veja a seção abaixo).
 
 ## Desempenho: depende do seu aparelho
 

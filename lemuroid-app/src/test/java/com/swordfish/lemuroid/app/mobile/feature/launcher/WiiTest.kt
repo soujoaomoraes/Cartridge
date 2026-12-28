@@ -156,6 +156,15 @@ class WiiTest {
     }
 
     @Test
+    fun gameProcessAsksForALargeHeap() {
+        // O estado salvo do Wii tem ~109 MB e é criado de uma vez na memória Java: com o limite normal
+        // (192 MB no emulador) o app caía ao sair do jogo pelo menu (salvar estado automático).
+        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        val application = Regex("<application[^>]*>").find(manifest)!!.value
+        assertTrue(application.contains("android:largeHeap=\"true\""))
+    }
+
+    @Test
     fun appearsAsItsOwnConsole() = assertEquals(MetaSystemID.WII, MetaSystemID.fromSystemID(SystemID.WII))
 
     @Test
