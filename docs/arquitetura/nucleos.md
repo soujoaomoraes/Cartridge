@@ -1,4 +1,4 @@
-# Núcleos extras do Cartridge (TIC-80, PICO-8, Saturn, Wii)
+# Núcleos extras do Cartridge (TIC-80, PICO-8, Saturn, Wii, Dreamcast)
 
 Como os núcleos que não vêm do Lemuroid entram no app. Specs: `docs/specs/0007-nucleos-tic80-pico8.md` e `docs/specs/0010-saturn.md`.
 
@@ -41,6 +41,14 @@ Com o arquivo no cache, a linha pode usar `-` no lugar da URL até a Release exi
 - **Licenças:** os dois núcleos são GPL-2.0+; as bibliotecas dentro deles (libchdr, libFLAC, LZMA, zlib, Musashi, libretro-common e, no Yabause, Play! e Tsunami) estão em `assets/licenses/saturn-THIRD-PARTY.txt`. A Release `nucleos-2026-12-27` traz também o código-fonte dos dois commits.
 - **Achado herdado do Lemuroid:** o cache de arquivos do SAF achata tudo em `cache/storage-framework-games/<sistema>/<arquivo>`. Dois jogos em pastas diferentes com o mesmo nome de `.bin` (ex.: `game.bin`) se sobrescrevem e abrem o mesmo jogo. Nomes de arquivo diferentes evitam.
 - **Outro achado herdado:** a busca por pasta olha o caminho inteiro, com o nome do arquivo. Um `.cue` com "saturn" no nome dentro de `ROMs/psx` vira jogo de Saturn (o nome mais longo é testado primeiro). O contrário não acontece: um `.cue` em `ROMs/saturn` nunca vai para PS1, Sega CD ou PC Engine.
+
+## Dreamcast (spec 0013, 2026-12-28)
+- **Núcleo:** Flycast (GPL-2.0, `flyinghead/flycast` @ `fca27f0`), compilado pelo job `flycast` do `nucleos.yml` (CMake, `-DLIBRETRO=ON`, só `arm64-v8a` e `x86_64`, ~19 MB cada). Release `nucleos-2026-12-28` com os `.so`, licenças, avisos de terceiros (`flycast-THIRD-PARTY.txt`), o patch e o código-fonte com os submódulos (job `flycast-fonte`). As opções do núcleo começam com `reicast_` (nome antigo).
+- **Patch do Cartridge** (`cartridge-cores/patches/flycast-tamanho-da-imagem.patch`): o LibretroDroid cria a área de desenho com o `base_width/base_height` do núcleo e ignora o tamanho de cada quadro (o RetroArch usa esse tamanho). O Flycast informava sempre 640x480; jogos em 320x240 ficavam num quarto da tela e uma resolução interna maior sairia cortada. Agora o tamanho-base é o do quadro desenhado. Primeiro patch nosso num núcleo: ao atualizar o commit, conferir se ele ainda aplica (o job falha se não aplicar).
+- **Arquivos:** `.gdi` e `.cdi` em qualquer pasta; `.chd` e `.m3u` só numa pasta com "dc" no caminho. As faixas do `.gdi` vão junto pelo `StorageFilesMerger` (`GdiTracks`, como o `.cue`). Sem `.bin` solto (é faixa).
+- **BIOS opcional:** `dc/dc_boot.bin` e `dc/dc_flash.bin` (CRC do System.dat em `CartridgeBios`); sem elas o Flycast usa a "reios" (BIOS própria, HLE), testado. VMU (cartão de memória) na pasta de saves.
+- **Controle** (`DreamcastControllerConfigs`, `libretroId = 1`; toque em `radial/layouts/Dreamcast.kt`): o Flycast troca A/B e X/Y em relação ao RetroPad (A = JOYPAD_B, B = JOYPAD_A, X = JOYPAD_Y, Y = JOYPAD_X); L e R do Dreamcast são gatilhos analógicos (L2/R2; o toque aperta 100%).
+- **Teste no emulador (2026-12-28):** 240p Test Suite (GPL, Artemio Urbina) em `ROMs/dc/`. Com a GPU do PC o emulador mostra tela preta (`cannot delete VAO 0`, defeito do tradutor de GPU do emulador); com `-gpu swiftshader_indirect` funciona: imagem inteira (com o patch), direcional, A e B certos, tempo real e salvamento automático ao sair. O ☰ não abre o menu por `adb input` no emulador em nenhum console (não é do Dreamcast). Velocidade de verdade: só no celular.
 
 ## Testes
 `Tic80Test` e `Pico8Test` (extensões, sistema, núcleo, launcher, artes). No emulador (2026-12-26): os dois consoles aparecem, os cartuchos abrem, direcional e botões funcionam, o `time()` do PICO-8 anda em tempo real e "salvar estado" funciona.
