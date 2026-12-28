@@ -785,7 +785,9 @@ data class GameSystem(
                                 ),
                             defaultSettings =
                                 listOf(
-                                    CoreVariable("pcsx_rearmed_drc", "disabled"),
+                                    // Cartridge: recompilador ligado, como no RetroArch (o Lemuroid desligou em 2020,
+                                    // antes do recompilador arm64 próprio do núcleo). Dá para desligar no menu do jogo.
+                                    CoreVariable("pcsx_rearmed_drc", "enabled"),
                                 ),
                             rumbleSupported = true,
                             supportsLibretroVFS = true,
