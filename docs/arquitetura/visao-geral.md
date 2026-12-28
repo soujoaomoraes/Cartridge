@@ -81,7 +81,7 @@ flowchart TD
 6. **Salvar:** o `GameViewModelSaves` grava a memória do cartucho (`.srm`) e os estados (`.state`, com salvamento automático ao sair), pelo `SavesManager` e pelo `StatesManager`.
 
 ## Onde ficam os núcleos
-- **APK de Release (`freeBundle`, só arm64):** todos os núcleos vão dentro do APK. Os do Lemuroid vêm do submódulo `lemuroid-cores` (LemuroidCores 1.18). Os do Cartridge (TIC-80, PICO-8, Saturn) vêm do módulo `cartridge-cores`: baixados na compilação das Releases `nucleos-*`, com SHA-256 conferido.
+- **APK de Release (`freeBundle`, só arm64):** todos os núcleos vão dentro do APK. Os do Lemuroid vêm do submódulo `lemuroid-cores` (LemuroidCores 1.18). Os do Cartridge (TIC-80, PICO-8, Saturn, Dreamcast) vêm do módulo `cartridge-cores`: baixados na compilação das Releases `nucleos-*`, com SHA-256 conferido.
 - **Build de teste (`freeDynamic`):** baixa cada núcleo do GitHub na primeira vez que o console abre (`CoreUpdaterImpl`). Se o arquivo já estiver em `files/cores/1.18/`, usa esse. É assim que testamos no emulador núcleos que só existem para celular, como o Dolphin x86_64 compilado pelo `teste-wii.yml`.
 - **Licenças:** a de cada núcleo fica em `assets/licenses/nucleos/` e aparece no Sobre.
 
@@ -89,7 +89,7 @@ flowchart TD
 | Workflow | O que faz |
 |---|---|
 | `checkstyle.yml` | CI de cada PR: ktlint no `cartridge-cores`, testes e APK de teste. É o check `build`, que o `master` protegido exige. |
-| `nucleos.yml` | Compila os núcleos próprios do Cartridge com NDK e commits fixos e publica as Releases `nucleos-*`. |
+| `nucleos.yml` | Compila os núcleos próprios do Cartridge com NDK e commits fixos (e os patches de `cartridge-cores/patches/`) e gera os arquivos das Releases `nucleos-*`. |
 | `teste-saturn.yml`, `teste-wii.yml` | Só teste: núcleos x86_64 e homebrew para o emulador. Nunca distribuídos. |
 | `publish.yml` | Tag `v*`: compila, assina e publica o APK como pré-lançamento. Pede o OK do João. |
 | `pages.yml` | Página do app no GitHub Pages (pasta `site/`). |
@@ -123,9 +123,12 @@ flowchart TD
    - núcleos dentro do APK;
    - Releases v0.2 e v0.3.
 8. **0012**, Wii e conserto dos gatilhos do GameCube: mesmo núcleo Dolphin, três controles e `largeHeap`.
+9. **0013**, Dreamcast e Configurações:
+   - Flycast com um patch nosso (tamanho da imagem), Release `nucleos-2026-12-28`, cache por jogo;
+   - Configurações em grupos (Ajuda no fim), Guia de uso e Sobre em telas com rolagem.
 
 ## O que vem (ver `CLAUDE.md`)
-- **Dreamcast** (Flycast): núcleo comum, como os outros.
+- **Dreamcast:** falta o teste no celular do João.
 - **Jogos Java**: ver [`../referencias/jogos-java.md`](../referencias/jogos-java.md).
   - **Primeira opção:** o núcleo SquirrelJME. Ele entra na caixa "Núcleo libretro" do diagrama, como qualquer console.
   - **Se ele não servir:** uma "ponte" para o motor do J2ME Loader dentro do app. Para a pessoa, fica igual.
