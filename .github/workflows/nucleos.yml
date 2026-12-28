@@ -17,6 +17,7 @@ permissions:
 env:
   FAKE08_COMMIT: 814991a2571ad3970e386cef48f3b148aa1c27b9
   TIC80_COMMIT: 3f80fb39cdb07e1d4d71ec631edae0b6dc94dd21
+  FLYCAST_COMMIT: fca27f0acddac84e997ecf4bfb2e6e12a8df8ecc
   NDK_VERSION: 30.0.16248370
 
 jobs:
@@ -135,5 +136,47 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ matrix.core }}
+          path: out
+          retention-days: 90
+
+  # Dreamcast (spec 0013): Flycast (GPL-2.0), mesma receita do CI do libretro (.gitlab-ci.yml do Flycast).
+  flycast:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - name: Baixar o Flycast (GPL-2.0)
+        run: |
+          git clone https://github.com/flyinghead/flycast.git src
+          git -C src checkout "$FLYCAST_COMMIT"
+          git -C src submodule update --init --recursive
+      - name: NDK fixo
+        run: |
+          NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          [ -d "$NDK" ] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          echo "NDK=$NDK" >> "$GITHUB_ENV"
+      - name: Compilar
+        run: |
+          cmake -S src -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DLIBRETRO=ON -DUSE_OPENMP=OFF -DANDROID_PLATFORM=android-21 \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_STL=c++_static -DANDROID_ABI=${{ matrix.abi }} -DANDROID_ARM_MODE=arm \
+            -DANDROID_WEAK_API_DEFS=ON
+          cmake --build build --target flycast_libretro -j4
+          mkdir -p "out/${{ matrix.abi }}"
+          so="out/${{ matrix.abi }}/libflycast_libretro_android.so"
+          cp build/flycast_libretro.so "$so"
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" "$so"
+          cp src/LICENSE out/flycast-LICENSE.txt
+          # Bibliotecas de core/deps ficam dentro do .so: os avisos delas vão junto.
+          for f in $(find src/core/deps -maxdepth 3 -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' \) | sort); do
+            printf '\n===== %s =====\n\n' "${f#src/}" >> out/flycast-THIRD-PARTY.txt
+            cat "$f" >> out/flycast-THIRD-PARTY.txt
+          done
+          (cd out && sha256sum */*.so | tee SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: flycast-${{ matrix.abi }}
           path: out
           retention-days: 90
