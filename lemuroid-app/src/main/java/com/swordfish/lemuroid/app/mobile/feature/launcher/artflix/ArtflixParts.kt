@@ -75,6 +75,7 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHint
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHints
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSwipe
 import com.swordfish.lemuroid.app.mobile.feature.launcher.label
 import com.swordfish.lemuroid.app.mobile.feature.launcher.onClick
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -471,12 +472,12 @@ internal fun Modifier.swipeSteps(
     val currentOnStep by rememberUpdatedState(onStep)
     return pointerInput(step) {
         var acc = 0f
-        detectHorizontalDragGestures(onDragEnd = { acc = 0f }) { _, dx ->
-            acc += dx
-            while (abs(acc) > step / 2) {
-                currentOnStep(if (acc < 0) 1 else -1)
-                acc += if (acc < 0) step else -step
-            }
+        detectHorizontalDragGestures(onDragEnd = { acc = 0f }, onDragCancel = { acc = 0f }) { change, dx ->
+            change.consume()
+            // Soma os passos e avisa uma vez só: duas chamadas no mesmo evento usariam o estado velho.
+            val r = LauncherSwipe.accumulate(acc, dx, step)
+            acc = r.acc
+            if (r.steps != 0) currentOnStep(r.steps)
         }
     }
 }

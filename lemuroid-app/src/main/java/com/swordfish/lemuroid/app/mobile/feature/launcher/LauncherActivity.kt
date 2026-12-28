@@ -15,12 +15,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -28,6 +31,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.ArtflixTheme
+import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.swipeSteps
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ps3.Ps3Theme
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ps5.Ps5Theme
 import com.swordfish.lemuroid.app.mobile.feature.main.MainActivity
@@ -52,6 +56,10 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.math.abs
+
+/** Quanto o dedo anda na tela toda para trocar um item: meio passo já conta. */
+private val SWIPE_STEP = 72.dp
 
 /**
  * Tela inicial do Cartridge: os temas são o frontend único (spec 0011). Da interface antiga do Lemuroid
@@ -119,7 +127,15 @@ class LauncherActivity :
                 if (!state.themeLoaded) return@LemuroidTheme
                 val theme = themeOf(state.theme)
                 // Com a pesquisa aberta, o tema por baixo não recebe foco (setas do controle ficam na pesquisa).
-                Box(if (searchOpen.value) Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup() else Modifier) {
+                // Arrastar para os lados em qualquer ponto da tela faz o mesmo que ◀ ▶ do controle (as fileiras
+                // têm o seu próprio arrastar, que vale quando o dedo está em cima delas).
+                val swipeStep = with(LocalDensity.current) { SWIPE_STEP.toPx() }
+                val swipe = if (searchOpen.value || state.isEmpty) Modifier else Modifier.swipeSteps(swipeStep, ::swipe)
+                Box(
+                    (if (searchOpen.value) Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup() else Modifier)
+                        .fillMaxSize()
+                        .then(swipe),
+                ) {
                     if (state.openBlock != null) theme.Games(state, actions) else theme.Systems(state, actions)
                 }
                 if (searchOpen.value) {
@@ -204,6 +220,22 @@ class LauncherActivity :
         startActivity(Intent(this, MainActivity::class.java).putExtra(EXTRA_ROUTE, ROUTE_SETTINGS))
     }
 
+    /** Uma seta, lida do estado de agora. */
+    private fun navigate(
+        nav: LauncherNav,
+        repeatCount: Int,
+    ) {
+        val state = viewModel.state.value
+        val verticalGames = themeOf(state.theme).verticalGames
+        navigate(LauncherNavigation.move(nav, state.openBlock != null, verticalGames, state.selectedGame), repeatCount)
+    }
+
+    /** Arrasto na tela toda: cada passo vale um toque em ◀ ▶ (no PS3 com a coluna aberta, troca de console). */
+    private fun swipe(steps: Int) {
+        if (searchOpen.value) return
+        repeat(abs(steps)) { navigate(LauncherSwipe.nav(steps), repeatCount = 0) }
+    }
+
     private fun navigate(
         move: LauncherMove,
         repeatCount: Int,
@@ -243,8 +275,7 @@ class LauncherActivity :
                 else -> null
             }
         if (nav != null) {
-            val verticalGames = themeOf(state.theme).verticalGames
-            navigate(LauncherNavigation.move(nav, inGames, verticalGames, state.selectedGame), event.repeatCount)
+            navigate(nav, event.repeatCount)
             return true
         }
         when (event.keyCode) {
