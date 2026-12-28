@@ -33,7 +33,8 @@ object WiiControllerConfigs {
             R.string.controller_wii_sideways,
             TouchControllerID.WII_SIDEWAYS,
             libretroId = device(2),
-            tiltConfigurations = listOf(TILT_CONFIGURATION_DISABLED, TILT_CONFIGURATION_CROSS),
+            // Sem Nunchuk, a inclinação do Wiimote vem do analógico esquerdo (ex.: corrida com o Wiimote deitado).
+            tiltConfigurations = listOf(TILT_CONFIGURATION_DISABLED, TILT_CONFIGURATION_ANALOG_LEFT, TILT_CONFIGURATION_CROSS),
         )
 
     val CLASSIC =
@@ -42,7 +43,9 @@ object WiiControllerConfigs {
             R.string.controller_wii_classic,
             TouchControllerID.WII_CLASSIC,
             allowTouchRotation = true,
-            libretroId = device(4),
+            // CC_PRO: tudo digital (ZL/ZR = L2/R2, L/R = L1/R1). No CC (4) os gatilhos L/R são eixos
+            // analógicos que o LibretroDroid não manda, então L e R não funcionariam.
+            libretroId = device(5),
             tiltConfigurations = listOf(TILT_CONFIGURATION_DISABLED, TILT_CONFIGURATION_CROSS, TILT_CONFIGURATION_ANALOG_LEFT),
         )
 

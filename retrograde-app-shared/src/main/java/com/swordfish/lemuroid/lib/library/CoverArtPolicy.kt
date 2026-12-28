@@ -36,6 +36,7 @@ object CoverArtPolicy {
             SystemID.SEGACD to Ratios(usa = 0.5919f, japanese = 1.0079f),
             SystemID.SMS to Ratios(0.7058f),
             SystemID.SNES to Ratios(usa = 1.4342f, japanese = 0.5527f),
+            SystemID.WII to Ratios(0.7052f), // Cartridge: caixa de DVD, como o GameCube
             SystemID.WS to Ratios(0.8037f),
             SystemID.WSC to Ratios(0.6900f),
         )

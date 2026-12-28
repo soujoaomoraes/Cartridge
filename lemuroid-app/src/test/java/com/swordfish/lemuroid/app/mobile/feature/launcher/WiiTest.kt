@@ -1,13 +1,21 @@
 package com.swordfish.lemuroid.app.mobile.feature.launcher
 
 import android.view.KeyEvent
+import com.swordfish.lemuroid.lib.library.ControllerConfigs
 import com.swordfish.lemuroid.lib.library.CoreID
+import com.swordfish.lemuroid.lib.library.CoverArtPolicy
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.MetaSystemID
 import com.swordfish.lemuroid.lib.library.SystemID
+import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.storage.scanner.SerialScanner
 import com.swordfish.touchinput.radial.layouts.GameCubeKeys
 import com.swordfish.touchinput.radial.layouts.WiiKeys
+import com.swordfish.touchinput.radial.sensors.TILT_CONFIGURATION_ANALOG_LEFT
+import com.swordfish.touchinput.radial.sensors.TILT_CONFIGURATION_L1_R1
+import com.swordfish.touchinput.radial.sensors.TILT_CONFIGURATION_L2_R2
+import com.swordfish.touchinput.radial.sensors.TILT_CONFIGURATION_Z
+import com.swordfish.touchinput.radial.sensors.TiltConfiguration
 import com.swordfish.touchinput.radial.settings.TouchControllerID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -86,7 +94,8 @@ class WiiTest {
     fun threeControllersWithNunchukFirst() {
         // Tipos de controle do Dolphin: (n << 8) | RETRO_DEVICE_JOYPAD.
         val pads = wii.systemCoreConfigs.single().controllerConfigs.getValue(0)
-        assertEquals(listOf(769, 513, 1025), pads.map { it.libretroId })
+        // Classic = CC_PRO (5): no CC (4) os gatilhos L/R são só eixos analógicos, que o LibretroDroid não manda.
+        assertEquals(listOf(769, 513, 1281), pads.map { it.libretroId })
         assertEquals(
             listOf(TouchControllerID.WII_NUNCHUK, TouchControllerID.WII_SIDEWAYS, TouchControllerID.WII_CLASSIC),
             pads.map { it.touchControllerID },
@@ -108,6 +117,7 @@ class WiiTest {
                 "+" to KeyEvent.KEYCODE_BUTTON_R1,
                 "Home" to KeyEvent.KEYCODE_BUTTON_THUMBR,
                 "Shake" to KeyEvent.KEYCODE_BUTTON_R2,
+                "ShakeN" to KeyEvent.KEYCODE_BUTTON_L2,
             )
         assertEquals(expected, WiiKeys.NUNCHUK)
     }
@@ -136,10 +146,10 @@ class WiiTest {
                 "b" to KeyEvent.KEYCODE_BUTTON_B,
                 "x" to KeyEvent.KEYCODE_BUTTON_X,
                 "y" to KeyEvent.KEYCODE_BUTTON_Y,
-                "L" to KeyEvent.KEYCODE_BUTTON_L2,
-                "R" to KeyEvent.KEYCODE_BUTTON_R2,
-                "ZL" to KeyEvent.KEYCODE_BUTTON_L1,
-                "ZR" to KeyEvent.KEYCODE_BUTTON_R1,
+                "L" to KeyEvent.KEYCODE_BUTTON_L1,
+                "R" to KeyEvent.KEYCODE_BUTTON_R1,
+                "ZL" to KeyEvent.KEYCODE_BUTTON_L2,
+                "ZR" to KeyEvent.KEYCODE_BUTTON_R2,
                 "−" to KeyEvent.KEYCODE_BUTTON_SELECT,
                 "+" to KeyEvent.KEYCODE_BUTTON_START,
                 "Home" to KeyEvent.KEYCODE_BUTTON_THUMBR,
@@ -153,6 +163,29 @@ class WiiTest {
         assertEquals(KeyEvent.KEYCODE_BUTTON_L2, GameCubeKeys.L)
         assertEquals(KeyEvent.KEYCODE_BUTTON_R2, GameCubeKeys.R)
         assertEquals(KeyEvent.KEYCODE_BUTTON_R1, GameCubeKeys.Z)
+    }
+
+    @Test
+    fun sidewaysWiimoteTiltsWithTheLeftStick() {
+        // Sem Nunchuk, o Dolphin liga a inclinação do Wiimote ao analógico esquerdo (X0/Y0).
+        val sideways = wii.systemCoreConfigs.single().controllerConfigs.getValue(0)[1]
+        assertTrue(TILT_CONFIGURATION_ANALOG_LEFT in sideways.tiltConfigurations)
+    }
+
+    @Test
+    fun gameCubeTiltUsesTheRealTriggers() {
+        val tilts = ControllerConfigs.GCN.tiltConfigurations
+        assertTrue(TILT_CONFIGURATION_L2_R2 in tilts)
+        assertTrue(TILT_CONFIGURATION_L1_R1 !in tilts)
+        assertEquals(TiltConfiguration.RightButton(GameCubeKeys.Z), TILT_CONFIGURATION_Z)
+    }
+
+    @Test
+    fun wiiCoversUseTheDvdCase() {
+        val game =
+            Game(fileName = "a.iso", fileUri = "x", title = "A", systemId = "wii", developer = null,
+                coverFrontUrl = null, lastIndexedAt = 0)
+        assertEquals(0.7052f, CoverArtPolicy.aspectRatio(game), 0.0001f)
     }
 
     @Test

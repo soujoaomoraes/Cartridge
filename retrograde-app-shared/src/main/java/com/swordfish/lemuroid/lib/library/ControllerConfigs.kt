@@ -163,7 +163,8 @@ object ControllerConfigs {
                     TILT_CONFIGURATION_CROSS,
                     TILT_CONFIGURATION_ANALOG_LEFT,
                     TILT_CONFIGURATION_ANALOG_RIGHT,
-                    TILT_CONFIGURATION_L1_R1,
+                    // Cartridge: no Dolphin os gatilhos L/R do GameCube são L2/R2 (spec 0012).
+                    TILT_CONFIGURATION_L2_R2,
                     TILT_CONFIGURATION_Z,
                 ),
         )

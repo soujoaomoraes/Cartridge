@@ -24,7 +24,7 @@ import kotlinx.collections.immutable.persistentMapOf
 /**
  * Tecla do Android (RetroPad) de cada botão do Wii, por tipo de controle. Tirado do Dolphin libretro
  * (`Source/Core/DolphinLibretro/Input.cpp`, mesma época do núcleo do APK). "Home" é o R3 (apertar o
- * analógico direito também chama o Home); "Shake" balança o Wiimote.
+ * analógico direito também chama o Home); "Shake" balança o Wiimote e "ShakeN", o Nunchuk.
  */
 object WiiKeys {
     val NUNCHUK =
@@ -39,6 +39,7 @@ object WiiKeys {
             "+" to KeyEvent.KEYCODE_BUTTON_R1,
             "Home" to KeyEvent.KEYCODE_BUTTON_THUMBR,
             "Shake" to KeyEvent.KEYCODE_BUTTON_R2,
+            "ShakeN" to KeyEvent.KEYCODE_BUTTON_L2,
         )
 
     val SIDEWAYS =
@@ -59,10 +60,10 @@ object WiiKeys {
             "b" to KeyEvent.KEYCODE_BUTTON_B,
             "x" to KeyEvent.KEYCODE_BUTTON_X,
             "y" to KeyEvent.KEYCODE_BUTTON_Y,
-            "L" to KeyEvent.KEYCODE_BUTTON_L2,
-            "R" to KeyEvent.KEYCODE_BUTTON_R2,
-            "ZL" to KeyEvent.KEYCODE_BUTTON_L1,
-            "ZR" to KeyEvent.KEYCODE_BUTTON_R1,
+            "L" to KeyEvent.KEYCODE_BUTTON_L1,
+            "R" to KeyEvent.KEYCODE_BUTTON_R1,
+            "ZL" to KeyEvent.KEYCODE_BUTTON_L2,
+            "ZR" to KeyEvent.KEYCODE_BUTTON_R2,
             "−" to KeyEvent.KEYCODE_BUTTON_SELECT,
             "+" to KeyEvent.KEYCODE_BUTTON_START,
             "Home" to KeyEvent.KEYCODE_BUTTON_THUMBR,
@@ -74,6 +75,7 @@ private fun shortLabel(name: String) =
     when (name) {
         "Home" -> "⌂"
         "Shake" -> "≋"
+        "ShakeN" -> "≋N"
         else -> name
     }
 
@@ -128,6 +130,7 @@ fun PadKitScope.WiiNunchukLeft(
             WiiButton(keys, "Z", 120f)
             WiiButton(keys, "C", 90f)
             WiiButton(keys, "−", 60f)
+            WiiButton(keys, "ShakeN", 30f)
             SecondaryButtonMenuPlaceholder(settings)
             SecondaryAnalogLeft()
         },

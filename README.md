@@ -76,7 +76,7 @@ Escolha uma pasta de jogos no app e crie dentro dela **uma pasta para cada conso
 
 **Sega CD:** o app escolhe a BIOS pela região no nome do jogo, `(USA)`, `(Europe)` ou `(Japan)`. Se o nome não tiver a região, ele pede as três BIOS; então ponha a região no nome do arquivo ou tenha as três.
 
-**Wii:** o controle de toque padrão é o Wiimote com Nunchuk; o analógico direito mira o ponteiro. Para jogos 2D, troque para "Wiimote deitado", e para jogos que aceitam, "Classic Controller" (menu do jogo › Configurações › Controle 1; vale ao abrir o jogo de novo). Jogos que dependem de balançar o Wiimote ficam difíceis no toque.
+**Wii:** o controle de toque padrão é o Wiimote com Nunchuk; o analógico direito mira o ponteiro. Para jogos 2D, troque para "Wiimote deitado", e para jogos que aceitam, "Classic Controller" (menu do jogo › Configurações › Controle 1; vale ao abrir o jogo de novo). "≋" balança o Wiimote e "≋N", o Nunchuk; jogos que dependem muito de movimento ficam difíceis no toque. Não misture jogos de GameCube na pasta `wii`.
 
 **Jogos em vários discos** (PS1, PS2, Saturn, GameCube, Wii): crie um arquivo `.m3u` com o nome de cada disco, um por linha, e abra o `.m3u`.
 
