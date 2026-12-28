@@ -34,7 +34,7 @@ Acrescentar o **Nintendo Wii** e testar de verdade o **GameCube**, que veio do L
   - Layouts de toque novos, um por tipo, num arquivo próprio (`radial/layouts/Wii.kt`).
 - **Launcher:** Nintendo · 2006, uma cor; arte `wii` (Art Book Next e Epic Noir), ícone vetorial próprio.
 - **Créditos:** o Dolphin já está no Sobre e em `assets/licenses/nucleos/dolphin.txt`; só citar que agora também roda Wii.
-- **Teste no emulador:** o workflow `teste-wii.yml` compila o Dolphin x86_64 (commit `d53ba41`, NDK fixo) e exemplos homebrew do devkitPro (Wii e GameCube; sem licença declarada, por isso só artefato de 7 dias, nunca distribuídos). O `.so` x86_64 entra só no build de teste, pela pasta de núcleos baixados do app (`run-as`), com o GameCube e o Wii liberados para x86_64 só numa mudança local que não vai para o git. Se o Dolphin não abrir no emulador (exige OpenGL ES 3), o teste passa para o celular.
+- **Teste no emulador:** o workflow `teste-wii.yml` compila o Dolphin x86_64 (commit `fd4b3e5`, de agosto de 2026, a mesma época do `.so` do APK, que se identifica como "Dolphin 2606-339"; NDK fixo) e exemplos homebrew do devkitPro (Wii e GameCube; sem licença declarada, por isso só artefato de 7 dias, nunca distribuídos). O `.so` x86_64 entra só no build de teste, pela pasta de núcleos baixados do app (`run-as`), com o GameCube e o Wii liberados para x86_64 só numa mudança local que não vai para o git. Se o Dolphin não abrir no emulador (exige OpenGL ES 3), o teste passa para o celular.
 - **Teste no celular:** com o núcleo arm64 de verdade, quando o João liberar o aparelho.
 - **Release:** a v0.4 com o Wii pede o OK do João antes.
 

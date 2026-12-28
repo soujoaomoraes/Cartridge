@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 env:
-  DOLPHIN_COMMIT: d53ba41be239378f32b449d3afb28ce0bd1baf8b
+  DOLPHIN_COMMIT: fd4b3e586735f274e58df5178568e8dd65938374  # mesma época do Dolphin do APK ("2606-339", LemuroidCores 1.18)
   NDK_VERSION: 30.0.16248370
 
 jobs:
