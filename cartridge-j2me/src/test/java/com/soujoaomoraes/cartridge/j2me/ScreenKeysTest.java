@@ -65,6 +65,17 @@ public class ScreenKeysTest {
 	}
 
 	@Test
+	public void soEngoleOSoltarDaTeclaQueOMenuUsou() {
+		ScreenKeys.Pairs pairs = new ScreenKeys.Pairs();
+		pairs.downUsed(KeyEvent.KEYCODE_SOFT_LEFT);
+		// A seta foi apertada antes de o menu abrir: o soltar vai para o jogo.
+		assertEquals(false, pairs.upUsed(KeyEvent.KEYCODE_DPAD_RIGHT));
+		assertEquals(true, pairs.upUsed(KeyEvent.KEYCODE_SOFT_LEFT));
+		// Cada apertar vale um soltar só.
+		assertEquals(false, pairs.upUsed(KeyEvent.KEYCODE_SOFT_LEFT));
+	}
+
+	@Test
 	public void outrasTeclasSeguemComoAntes() {
 		for (int key : new int[] {KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_0, KeyEvent.KEYCODE_DEL,
 				KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BUTTON_SELECT,

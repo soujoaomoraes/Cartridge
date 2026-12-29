@@ -38,6 +38,22 @@ public final class ScreenKeys {
 	private ScreenKeys() {
 	}
 
+	/**
+	 * Teclas cujo apertar o menu de comandos usou: só o soltar delas fica com o menu. As outras
+	 * (apertadas antes de o menu abrir) soltam no jogo, senão ficariam presas.
+	 */
+	public static final class Pairs {
+		private final java.util.Set<Integer> used = new java.util.HashSet<>();
+
+		public void downUsed(int keyCode) {
+			used.add(keyCode);
+		}
+
+		public boolean upUsed(int keyCode) {
+			return used.remove(keyCode);
+		}
+	}
+
 	/** O que a tecla faz numa tela nativa. Com um campo de texto em foco, o 5 escreve "5". */
 	public static int action(int keyCode, boolean textEditor) {
 		switch (keyCode) {
@@ -74,19 +90,19 @@ public final class ScreenKeys {
 		return Math.max(0, Math.min(index, count - 1));
 	}
 
-	/** Se o ponto da tela (coordenadas absolutas) cai numa camada do controle de toque. */
-	public static boolean isOnTouchControls(View view, float rawX, float rawY) {
+	/** Se o ponto (coordenadas da janela) cai numa camada do controle de toque. */
+	public static boolean isOnTouchControls(View view, float x, float y) {
 		if (view == null || view.getVisibility() != View.VISIBLE) {
 			return false;
 		}
 		if (TOUCH_CONTROLS_TAG.equals(view.getTag())) {
 			Rect rect = new Rect();
-			return view.getGlobalVisibleRect(rect) && rect.contains((int) rawX, (int) rawY);
+			return view.getGlobalVisibleRect(rect) && rect.contains((int) x, (int) y);
 		}
 		if (view instanceof ViewGroup) {
 			ViewGroup group = (ViewGroup) view;
 			for (int i = 0; i < group.getChildCount(); i++) {
-				if (isOnTouchControls(group.getChildAt(i), rawX, rawY)) {
+				if (isOnTouchControls(group.getChildAt(i), x, y)) {
 					return true;
 				}
 			}

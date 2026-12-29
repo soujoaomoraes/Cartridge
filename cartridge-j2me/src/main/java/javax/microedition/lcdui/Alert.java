@@ -21,6 +21,7 @@ package javax.microedition.lcdui;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.graphics.drawable.BitmapDrawable;
+import android.view.KeyEvent;
 import android.view.View;
 
 import androidx.appcompat.app.AlertDialog;
@@ -29,6 +30,8 @@ import java.util.Arrays;
 
 import javax.microedition.lcdui.event.SimpleEvent;
 import javax.microedition.util.ContextHolder;
+
+import com.soujoaomoraes.cartridge.j2me.ScreenKeys;
 
 public class Alert extends Screen implements DialogInterface.OnClickListener {
 	public static final int FOREVER = -2;
@@ -235,6 +238,17 @@ public class Alert extends Screen implements DialogInterface.OnClickListener {
 		}
 
 		alertDialog = builder.create();
+		// Cartridge: no controle físico as teclas vão para o diálogo; X e Y/Start clicam os botões.
+		alertDialog.setOnKeyListener((dialog, keyCode, event) -> {
+			int action = ScreenKeys.action(keyCode, false);
+			if (action != ScreenKeys.SOFT_LEFT && action != ScreenKeys.SOFT_RIGHT) {
+				return false;
+			}
+			if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+				clickDialogButton(action == ScreenKeys.SOFT_RIGHT);
+			}
+			return true;
+		});
 		if (listener == DEFAULT_LISTENER) {
 			alertDialog.setCancelable(true);
 			alertDialog.setCanceledOnTouchOutside(true);

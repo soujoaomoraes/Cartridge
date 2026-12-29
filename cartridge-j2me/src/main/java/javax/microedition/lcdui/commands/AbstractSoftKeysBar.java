@@ -80,6 +80,12 @@ public abstract class AbstractSoftKeysBar {
 			adapter.setNotifyOnChange(true);
 			lv.setAdapter(adapter);
 			lv.setOnItemClickListener(this::onMenuItemClick);
+			// Cartridge: no controle físico as teclas vão para o popup; as soft keys (X, Y, Start) fecham.
+			lv.setOnKeyListener((v, keyCode, event) -> {
+				int action = ScreenKeys.action(keyCode, false);
+				return (action == ScreenKeys.SOFT_LEFT || action == ScreenKeys.SOFT_RIGHT)
+						&& dispatchMenuKey(event, action);
+			});
 			popup.setOnDismissListener(() -> adapter.clear());
 		}
 		adapter.addAll(skip == 0 ? commands : commands.subList(skip, commands.size()));
@@ -130,8 +136,9 @@ public abstract class AbstractSoftKeysBar {
 
 	// Cartridge: com o menu de comandos aberto, as teclas do controle de toque vão para ele
 	// (elas chegam à tela de trás, não ao popup). Setas e 5 escolhem; soft keys e C fecham
-	// ao apertar (o Canvas abre o menu ao apertar), e o soltar dessa tecla não segue adiante.
-	private int closedByKey;
+	// ao apertar (o Canvas abre o menu ao apertar). Só o soltar das teclas que o menu usou fica
+	// com ele; o das outras segue para o jogo.
+	private final ScreenKeys.Pairs menuKeys = new ScreenKeys.Pairs();
 	// A posição fica aqui e não na lista do Android: cada toque no controle põe a janela no modo de
 	// toque, e a lista perde a seleção.
 	private int menuIndex = -1;
@@ -144,51 +151,60 @@ public abstract class AbstractSoftKeysBar {
 	}
 
 	public boolean dispatchMenuKey(KeyEvent event, int action) {
-		if (event.getAction() == KeyEvent.ACTION_UP && event.getKeyCode() == closedByKey) {
-			closedByKey = 0;
+		int key = event.getKeyCode();
+		boolean showing = popup != null && popup.isShowing();
+		if (action == ScreenKeys.MOVE && key == KeyEvent.KEYCODE_DPAD_CENTER) {
+			action = ScreenKeys.CONFIRM;
+		}
+		if (event.getAction() == KeyEvent.ACTION_UP) {
+			if (!menuKeys.upUsed(key)) {
+				return false;
+			}
+			if (showing && action == ScreenKeys.CONFIRM && confirmPending && !event.isCanceled()
+					&& menuIndex >= 0 && menuIndex < adapter.getCount()) {
+				confirmPending = false;
+				target.fireCommandAction(adapter.getItem(menuIndex));
+				popup.dismiss();
+			}
 			return true;
 		}
-		if (popup == null || !popup.isShowing()) {
+		if (!showing || event.getAction() != KeyEvent.ACTION_DOWN) {
 			return false;
 		}
 		ListView list = (ListView) popup.getContentView();
 		int count = adapter.getCount();
-		boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
-		if (action == ScreenKeys.MOVE && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) {
-			action = ScreenKeys.CONFIRM;
-		}
+		boolean first = event.getRepeatCount() == 0;
 		switch (action) {
 			case ScreenKeys.MOVE:
-				if (down && count > 0) {
+				if (count > 0) {
 					// A primeira seta só marca o primeiro item.
-					selectMenuItem(list, menuIndex < 0 ? 0 : ScreenKeys.menuStep(menuIndex, event.getKeyCode(), count));
+					selectMenuItem(list, menuIndex < 0 ? 0 : ScreenKeys.menuStep(menuIndex, key, count));
 				}
-				return true;
+				break;
 			case ScreenKeys.CONFIRM:
-				if (down && event.getRepeatCount() == 0 && menuIndex < 0 && count > 0) {
+				// Sem item marcado, o primeiro 5 só marca o primeiro item.
+				if (first && menuIndex < 0 && count > 0) {
 					selectMenuItem(list, 0);
 					confirmPending = false;
-				} else if (down && event.getRepeatCount() == 0) {
+				} else if (first) {
 					confirmPending = true;
-				} else if (!down && confirmPending && !event.isCanceled() && menuIndex < count) {
-					confirmPending = false;
-					target.fireCommandAction(adapter.getItem(menuIndex));
-					popup.dismiss();
 				}
-				return true;
+				break;
 			case ScreenKeys.SOFT_LEFT:
 			case ScreenKeys.SOFT_RIGHT:
+				if (first) {
+					closeMenu();
+				}
 				break;
 			default:
-				int key = event.getKeyCode();
 				if (key != KeyEvent.KEYCODE_DEL && key != KeyEvent.KEYCODE_BUTTON_B) {
 					return false;
 				}
+				if (first) {
+					closeMenu();
+				}
 		}
-		if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-			closeMenu();
-			closedByKey = event.getKeyCode();
-		}
+		menuKeys.downUsed(key);
 		return true;
 	}
 

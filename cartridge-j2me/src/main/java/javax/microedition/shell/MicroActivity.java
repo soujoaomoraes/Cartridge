@@ -450,7 +450,7 @@ public class MicroActivity extends AppCompatActivity {
 	public boolean dispatchTouchEvent(MotionEvent event) {
 		if (event.getActionMasked() == MotionEvent.ACTION_DOWN && current != null
 				&& Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-				&& !ScreenKeys.isOnTouchControls(getWindow().getDecorView(), event.getRawX(), event.getRawY())
+				&& !ScreenKeys.isOnTouchControls(getWindow().getDecorView(), event.getX(), event.getY())
 				&& current.closeMenuIfShowing()) {
 			return true;
 		}
@@ -564,6 +564,10 @@ public class MicroActivity extends AppCompatActivity {
 
 	@Override
 	public void openOptionsMenu() {
+		// Cartridge: o menu do motor não abre por cima do menu de comandos do jogo.
+		if (current != null) {
+			current.closeMenuIfShowing();
+		}
 		if (!actionBarEnabled && current instanceof Canvas) {
 			showSystemUI();
 		}
