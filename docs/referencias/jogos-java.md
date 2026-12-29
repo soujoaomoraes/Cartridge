@@ -70,8 +70,8 @@ Licenças conferidas no código do J2ME Loader (`master`, 2026-12-28):
 |---|---|---|---|
 | 3D da Nokia (M3G, JSR-184), Java | `app/src/main/java/javax/microedition/m3g/` (34 arquivos) | EPL-1.0 (Nokia, código do Symbian) | módulo separado |
 | 3D da Nokia, nativo | `app/src/main/cpp/m3g/` (gera `libjavam3g.so`, usa GLES 1.1) | EPL-1.0 | módulo separado |
-| 3D da Sony Ericsson (Mascot Capsule v3) | `com/mascotcapsule/micro3d/v3/`, `ru/woesss/j2me/micro3d/`, `cpp/micro3d/` | Apache-2.0 (Yury Kharchenko) | dentro do app |
-| 3D da Motorola iDEN | `com/motorola/iden/micro3d/` | a conferir | a decidir |
+| 3D da Sony Ericsson (Mascot Capsule v3) | `com/mascotcapsule/micro3d/v3/`, `ru/woesss/j2me/micro3d/`, `cpp/micro3d/` (o `utils.cpp` não tem cabeçalho: vale o `LICENSE` Apache-2.0 do repo) | Apache-2.0 (Yury Kharchenko) | dentro do app |
+| 3D da Motorola iDEN | `com/motorola/iden/micro3d/` (18 arquivos) | Apache-2.0 (Yury Kharchenko) | dentro do app |
 
 Separação: fora do próprio pacote, o M3G só é citado em **uma linha** (`MicroLoader.java`: `Graphics3D.setUnlitTexturesWorkaround(...)`), que vira chamada por reflexão. O módulo depende do app (`javax.microedition.lcdui.Graphics`), não o contrário. Plano técnico: o módulo é um par `m3g.jar` (dex) + `libjavam3g.so` por ABI na pasta `bios`; o app copia para a pasta privada (somente leitura, exigência do Android 14+ para dex), põe o dex na cadeia de classloaders dos jogos e carrega o `.so` por caminho (`System.load`) em vez de `System.loadLibrary`. Sem o módulo, os jogos 2D e os da Mascot Capsule rodam e os M3G mostram um aviso.
 
