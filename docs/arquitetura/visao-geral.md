@@ -1,8 +1,9 @@
 # Visão geral: como o Cartridge funciona
 
-**Atualizado:** 2026-12-28. Este é o mapa. Os detalhes de cada parte ficam nos outros documentos de `docs/arquitetura/`:
+**Atualizado:** 2026-12-29. Este é o mapa. Os detalhes de cada parte ficam nos outros documentos de `docs/arquitetura/`:
 - [`launcher.md`](launcher.md): tela inicial e temas;
 - [`nucleos.md`](nucleos.md): núcleos, BIOS, Saturn, Wii e GameCube;
+- [`jogos-java.md`](jogos-java.md): Jogos Java (motor do J2ME Loader, fora do LibretroDroid);
 - [`ci.md`](ci.md): CI;
 - [`release.md`](release.md): APK;
 - [`pagina.md`](pagina.md): site.
@@ -103,6 +104,8 @@ flowchart TD
 | `lemuroid-metadata-libretro-db` | Reconhece o jogo pelo banco do libretro. |
 | `lemuroid-app-ext-free` | Baixa núcleos no build de teste (`CoreUpdaterImpl`). |
 | `cartridge-cores` | Núcleos próprios do Cartridge (lista fixa `cores.txt`). |
+| `cartridge-j2me` | Motor dos Jogos Java (J2ME Loader, **Apache-2.0**; nunca depende do código GPL do app). Ver [`jogos-java.md`](jogos-java.md). |
+| `cartridge-j2me-dexlib` | Conversor de `.jar` para dex do J2ME Loader (Apache-2.0). |
 | `lemuroid-cores` (submódulo) | Núcleos do LemuroidCores para o APK de Release. |
 
 ## Como foi construído (specs)
@@ -127,8 +130,10 @@ flowchart TD
    - Flycast com um patch nosso (tamanho da imagem), Release `nucleos-2026-12-28`, cache por jogo;
    - Configurações em grupos (Ajuda no fim), Guia de uso e Sobre em telas com rolagem.
 
+10. **0014**, Jogos Java:
+   - motor do J2ME Loader no módulo `cartridge-j2me` (Apache), aberto pela `JavaGameActivity` em vez do LibretroDroid; o SquirrelJME não abriu nenhum jogo de teste;
+   - controle A + "123", telas nativas, menu ☰ e tamanho de tela automático;
+   - 3D da Nokia (EPL) "como uma BIOS", no repositório separado `cartridge-m3g`.
+
 ## O que vem (ver `CLAUDE.md`)
-- **Jogos Java**: ver [`../referencias/jogos-java.md`](../referencias/jogos-java.md).
-  - **Primeira opção:** o núcleo SquirrelJME. Ele entra na caixa "Núcleo libretro" do diagrama, como qualquer console.
-  - **Se ele não servir:** uma "ponte" para o motor do J2ME Loader dentro do app. Para a pessoa, fica igual.
-- **v1.0:** a próxima Release com APK, quando tiver Dreamcast e Jogos Java.
+- **v1.0:** a próxima Release com APK (Wii, GameCube, Dreamcast e Jogos Java). Pede o OK do João.
