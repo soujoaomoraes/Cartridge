@@ -142,7 +142,10 @@ public class Config {
 		if (!new File(file, MIDLET_CONFIG_FILE).exists()) {
 			//noinspection ResultOfMethodCallIgnored
 			file.mkdirs();
-			if (!ProfilesManager.saveConfig(new ProfileModel(file))) {
+			ProfileModel params = new ProfileModel(file);
+			params.showKeyboard = false; // Cartridge: o controle de toque é o do Cartridge (A + "123")
+			params.screenBackgroundColor = 0x000000; // Cartridge: fundo preto, como nos outros consoles
+			if (!ProfilesManager.saveConfig(params)) {
 				Log.e("Config", "Cartridge: não consegui criar a configuração em " + file);
 				return false;
 			}
