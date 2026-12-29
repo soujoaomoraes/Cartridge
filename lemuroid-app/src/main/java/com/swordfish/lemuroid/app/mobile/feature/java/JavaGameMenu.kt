@@ -26,19 +26,25 @@ object JavaGameMenu {
     /**
      * Espaço do controle de toque, medido de cada borda da tela (esquerda, cima, direita, baixo), a partir
      * dos retângulos (esquerda, cima, direita, baixo) das duas camadas. Em pé o controle fica embaixo;
-     * deitado, dos lados.
+     * deitado, dos lados. Se sobrar menos de um terço da janela para o jogo (tela dividida, janela
+     * flutuante), não reserva nada e o controle fica por cima, como antes.
      */
     fun controlsArea(
         rootWidth: Int,
         rootHeight: Int,
         left: IntArray,
         right: IntArray,
-    ): IntArray =
-        if (rootWidth > rootHeight) {
-            intArrayOf(left[2], 0, rootWidth - right[0], 0)
-        } else {
-            intArrayOf(0, 0, 0, rootHeight - minOf(left[1], right[1]))
-        }
+    ): IntArray {
+        val area =
+            if (rootWidth > rootHeight) {
+                intArrayOf(left[2], 0, rootWidth - right[0], 0)
+            } else {
+                intArrayOf(0, 0, 0, rootHeight - minOf(left[1], right[1]))
+            }
+        val freeWidth = rootWidth - area[0] - area[2]
+        val freeHeight = rootHeight - area[1] - area[3]
+        return if (freeWidth * 3 < rootWidth || freeHeight * 3 < rootHeight) IntArray(4) else area
+    }
 
     fun orientationIndex(orientation: Int): Int =
         when (orientation) {

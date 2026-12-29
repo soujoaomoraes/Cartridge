@@ -129,6 +129,7 @@ public class MicroActivity extends AppCompatActivity {
 	private String appPath;
 	// Cartridge: menu ☰ do app (no lugar do menu do motor) e espaço do controle de toque.
 	private Runnable cartridgeMenu;
+	private boolean menuPaused; // o jogo só volta quando o menu ☰ fecha, mesmo depois de sair e voltar ao app
 	private final Rect controlsArea = new Rect();
 
 	public ActivityMicroBinding binding;
@@ -241,7 +242,7 @@ public class MicroActivity extends AppCompatActivity {
 	public void onResume() {
 		super.onResume();
 		visible = true;
-		if (!pauseSuppressed) {
+		if (!pauseSuppressed && !menuPaused) { // Cartridge: com o menu ☰ aberto, o jogo segue pausado
 			MidletThread.resumeApp();
 		}
 	}
@@ -927,10 +928,12 @@ public class MicroActivity extends AppCompatActivity {
 
 	// Cartridge: o menu ☰ pausa o jogo enquanto está aberto, como nos outros consoles.
 	public void pauseGame() {
+		menuPaused = true;
 		MidletThread.pauseApp();
 	}
 
 	public void resumeGame() {
+		menuPaused = false;
 		MidletThread.resumeApp();
 	}
 

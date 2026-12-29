@@ -90,6 +90,7 @@
         <!-- Cartridge: reabre um Jogo Java ("Reiniciar" e troca de tamanho de tela), no processo do app. -->
         <activity
             android:name="com.swordfish.lemuroid.app.mobile.feature.java.JavaRestartActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />

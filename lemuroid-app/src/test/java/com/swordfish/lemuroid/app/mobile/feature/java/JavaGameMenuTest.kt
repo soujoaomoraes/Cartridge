@@ -45,6 +45,28 @@ class JavaGameMenuTest {
     }
 
     @Test
+    fun janelaPequenaNaoSomeComATela() {
+        // Tela dividida deitada: os dois lados ocupariam a largura toda; o controle fica por cima.
+        val deitada =
+            JavaGameMenu.controlsArea(
+                800,
+                720,
+                intArrayOf(0, 200, 400, 720),
+                intArrayOf(400, 200, 800, 720),
+            )
+        assertArrayEquals(intArrayOf(0, 0, 0, 0), deitada)
+        // Em pé numa janela baixa: sobraria menos de um terço da altura.
+        val baixa =
+            JavaGameMenu.controlsArea(
+                720,
+                600,
+                intArrayOf(0, 132, 360, 600),
+                intArrayOf(360, 132, 720, 600),
+            )
+        assertArrayEquals(intArrayOf(0, 0, 0, 0), baixa)
+    }
+
+    @Test
     fun girarATelaTemTresEscolhas() {
         assertEquals(0, JavaGameMenu.orientationIndex(MicroActivity.ORIENTATION_DEFAULT))
         assertEquals(0, JavaGameMenu.orientationIndex(MicroActivity.ORIENTATION_AUTO))
