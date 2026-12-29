@@ -38,7 +38,9 @@ class GameLauncher(
         GlobalScope.launch {
             val system = GameSystem.findById(game.systemId)
             val coreConfig = coresSelection.getCoreConfigForSystem(system)
-            gameLaunchTaskHandler.handleGameStart(activity.applicationContext)
+            // Cartridge (spec 0014): o jogo Java não devolve resultado, então não há handleGameFinish para
+            // reagendar as tarefas de fundo; não as cancela.
+            if (system.id != SystemID.J2ME) gameLaunchTaskHandler.handleGameStart(activity.applicationContext)
             withContext(Dispatchers.Main) {
                 // Cartridge (spec 0014): os Jogos Java abrem no motor do J2ME Loader, não no LibretroDroid.
                 if (system.id == SystemID.J2ME) {

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Process
 import android.util.Log
 import android.view.Gravity
 import android.widget.TextView
@@ -24,9 +25,12 @@ import javax.microedition.util.ContextHolder
 /**
  * Cartridge (spec 0014): porta de entrada dos Jogos Java. Roda no processo :game, converte o .jar na
  * primeira vez (files/java/converted/<chave>) e entrega o jogo à tela do motor do J2ME Loader
- * (MicroActivity), que fecha o processo ao sair do jogo.
+ * (MicroActivity), que fecha o processo ao sair do jogo. Se sair daqui sem abrir o jogo (erro), fecha o
+ * processo também: senão a trava do processo :game ficaria presa e nenhum jogo abriria.
  */
 class JavaGameActivity : ComponentActivity() {
+    private var gameStarted = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(
@@ -38,11 +42,11 @@ class JavaGameActivity : ComponentActivity() {
                 textSize = 18f
             },
         )
-        if (savedInstanceState != null) return
-
+        // Girar a tela não recria esta tela (configChanges no manifesto), então a preparação não é cortada.
         val fileUri = intent.getStringExtra(EXTRA_FILE_URI)
+        val fileName = intent.getStringExtra(EXTRA_FILE_NAME)
         val title = intent.getStringExtra(EXTRA_TITLE) ?: ""
-        if (fileUri == null) {
+        if (fileUri == null || fileName == null) {
             finish()
             return
         }
@@ -50,7 +54,7 @@ class JavaGameActivity : ComponentActivity() {
         lifecycleScope.launch {
             val appDir =
                 withContext(Dispatchers.IO) {
-                    runCatching { prepare(Uri.parse(fileUri), gameKey(fileUri)) }
+                    runCatching { prepare(Uri.parse(fileUri), gameKey(fileName)) }
                         .onFailure { Log.e(TAG, "Não consegui preparar $fileUri", it) }
                         .getOrNull()
                 }
@@ -58,9 +62,18 @@ class JavaGameActivity : ComponentActivity() {
                 (contentView() as? TextView)?.setText(R.string.cartridge_java_error)
                 return@launch
             }
-            Config.startApp(this@JavaGameActivity, title, appDir.path, false)
+            if (!Config.startApp(this@JavaGameActivity, title, appDir.path, false)) {
+                (contentView() as? TextView)?.setText(R.string.cartridge_java_error)
+                return@launch
+            }
+            gameStarted = true
             finish()
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing && !gameStarted) Process.killProcess(Process.myPid())
     }
 
     private fun contentView() = findViewById<android.view.ViewGroup>(android.R.id.content)?.getChildAt(0)
@@ -84,11 +97,15 @@ class JavaGameActivity : ComponentActivity() {
     companion object {
         private const val TAG = "JavaGameActivity"
         const val EXTRA_FILE_URI = "cartridge.java.FILE_URI"
+        const val EXTRA_FILE_NAME = "cartridge.java.FILE_NAME"
         const val EXTRA_TITLE = "cartridge.java.TITLE"
 
-        /** Chave estável do jogo a partir do endereço do arquivo: nome da pasta dos dados dele. */
-        fun gameKey(fileUri: String): String {
-            val digest = MessageDigest.getInstance("SHA-256").digest(fileUri.toByteArray())
+        /**
+         * Chave do jogo (nome da pasta dos saves e da configuração), pelo nome do arquivo: trocar ou
+         * reescolher a pasta de jogos muda o endereço, mas os saves continuam os mesmos.
+         */
+        fun gameKey(fileName: String): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(fileName.lowercase().toByteArray())
             return "j" + digest.take(10).joinToString("") { "%02x".format(it) }
         }
 
@@ -99,6 +116,7 @@ class JavaGameActivity : ComponentActivity() {
             activity.startActivity(
                 Intent(activity, JavaGameActivity::class.java)
                     .putExtra(EXTRA_FILE_URI, game.fileUri)
+                    .putExtra(EXTRA_FILE_NAME, game.fileName)
                     .putExtra(EXTRA_TITLE, game.title),
             )
         }

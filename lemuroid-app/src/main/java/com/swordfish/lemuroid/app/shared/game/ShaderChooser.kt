@@ -72,7 +72,7 @@ object ShaderChooser {
             SystemID.SATURN -> ShaderConfig.CRT
             SystemID.WII -> ShaderConfig.CRT
             SystemID.DREAMCAST -> ShaderConfig.CRT
-            SystemID.J2ME -> ShaderConfig.Sharp
+            SystemID.J2ME -> ShaderConfig.Sharp // Cartridge (spec 0014)
         }
 
     private fun getHDShaderForSystem(
@@ -301,6 +301,6 @@ object ShaderChooser {
             SystemID.SATURN -> upscale32Bits
             SystemID.WII -> modern
             SystemID.DREAMCAST -> modern
-            SystemID.J2ME -> upscale8Bits
+            SystemID.J2ME -> upscale8Bits // Cartridge (spec 0014)
         }
 }

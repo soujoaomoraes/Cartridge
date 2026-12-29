@@ -154,6 +154,7 @@ enum class MetaSystemID(
         R.drawable.game_system_wii,
         listOf(SystemID.WII),
     ),
+    // Cartridge (spec 0014): Jogos Java.
     J2ME(
         R.string.game_system_title_j2me,
         R.drawable.game_system_j2me,
@@ -198,7 +199,7 @@ enum class MetaSystemID(
                 SystemID.SATURN -> SATURN
                 SystemID.WII -> WII
                 SystemID.DREAMCAST -> DC
-                SystemID.J2ME -> J2ME
+                SystemID.J2ME -> J2ME // Cartridge (spec 0014)
             }
     }
 }

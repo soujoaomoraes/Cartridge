@@ -30,6 +30,7 @@ Ao atualizar o J2ME Loader: copie o novo commit, apague o que está em "O que fi
 8. `javax/microedition/io/Connector.java`: todo `open*` passa por `Sandbox.checkConnection`.
 9. `javax/microedition/media/Manager.java`: `createPlayer(String)` chama `Sandbox.checkPlayerLocator` (sem `capture://`).
 10. `src/main/assets/licenses.html`: sem a entrada "Symbian OS".
+11. `javax/microedition/shell/MicroActivity.java`: se a configuração do jogo não abre, apaga e fecha o processo (antes reabria o jogo pela tela de configurações, que não existe aqui); o diálogo de saída não tem o botão "Configurações". `Config.startApp` devolve se abriu o jogo.
 
 ## Arquivos novos do Cartridge (Apache-2.0)
 - `src/cartridge/java/org/acra/`: `ACRA` e `ErrorReporter` sem envio de nada, só para o motor funcionar igual.

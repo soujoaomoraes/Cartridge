@@ -54,10 +54,10 @@ class JogosJavaTest {
 
     @Test
     fun gameKeyIsStableAndSafeForFolderNames() {
-        val uri = "content://com.android.externalstorage.documents/tree/primary%3Ajogos/document/primary%3Ajogos%2Fjava%2FBounce.jar"
-        val key = JavaGameActivity.gameKey(uri)
-        assertEquals(key, JavaGameActivity.gameKey(uri))
+        // A chave vem do nome do arquivo: trocar a pasta de jogos não perde os saves.
+        val key = JavaGameActivity.gameKey("Bounce.jar")
+        assertEquals(key, JavaGameActivity.gameKey("bounce.JAR"))
         assertTrue(key, key.matches(Regex("[A-Za-z0-9_-]{1,64}")))
-        assertNotEquals(key, JavaGameActivity.gameKey(uri.replace("Bounce", "Bounce2")))
+        assertNotEquals(key, JavaGameActivity.gameKey("Bounce2.jar"))
     }
 }

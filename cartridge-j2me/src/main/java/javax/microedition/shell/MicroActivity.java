@@ -185,8 +185,12 @@ public class MicroActivity extends AppCompatActivity {
 		MidletSystem.setProperty("com.nokia.mid.cmdline.instance", "1");
 		microLoader = new MicroLoader(this, appPath);
 		if (!microLoader.init()) {
-			Config.startApp(this, appName, appPath, true, arguments);
+			// Cartridge: sem a tela de configurações do J2ME Loader. Configuração ilegível: apaga e fecha
+			// (a próxima abertura cria a padrão). Reabrir aqui virava um laço sem fim.
+			File config = new File(Config.getConfigsDir(), new File(appPath).getName() + Config.MIDLET_CONFIG_FILE);
+			android.util.Log.e("MicroActivity", "Cartridge: configuração ilegível, apagada: " + config + " " + config.delete());
 			finish();
+			android.os.Process.killProcess(android.os.Process.myPid());
 			return;
 		}
 		microLoader.applyConfiguration();
@@ -428,11 +432,7 @@ public class MicroActivity extends AppCompatActivity {
 					hideSoftInput();
 					MidletThread.destroyApp();
 				})
-				.setNeutralButton(R.string.action_settings, (d, w) -> {
-					hideSoftInput();
-					Config.startApp(this, appName, appPath, true);
-					MidletThread.destroyApp();
-				})
+				// Cartridge: sem o botão "Configurações" (a tela do J2ME Loader não existe aqui).
 				.setNegativeButton(android.R.string.cancel, null);
 		alertBuilder.create().show();
 	}

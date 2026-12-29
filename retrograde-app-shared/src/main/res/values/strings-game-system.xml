@@ -43,6 +43,7 @@
     <string name="game_system_abbr_saturn" translatable="false">Saturn</string>
     <string name="game_system_abbr_wii" translatable="false">Wii</string>
     <string name="game_system_abbr_dreamcast" translatable="false">Dreamcast</string>
+    <!-- Cartridge (spec 0014): Jogos Java -->
     <string name="game_system_abbr_j2me" translatable="false">Java</string>
     <string name="game_system_abbr_pce">PCE</string>
     <string name="game_system_abbr_ngp">NGP</string>
