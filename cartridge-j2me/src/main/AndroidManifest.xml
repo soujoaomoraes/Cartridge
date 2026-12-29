@@ -12,7 +12,10 @@
             android:exported="false"
             android:theme="@style/AppTheme.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
+            android:enableOnBackInvokedCallback="false"
             android:process=":game" />
+        <!-- Cartridge: sem o "voltar preditivo" (padrão do Android 16 com alvo 36), a tecla voltar
+             continua chegando ao jogo e abre o menu ☰ do Cartridge. -->
     </application>
 
 </manifest>

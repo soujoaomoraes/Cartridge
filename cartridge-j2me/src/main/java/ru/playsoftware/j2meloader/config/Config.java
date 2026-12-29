@@ -33,6 +33,11 @@ import androidx.annotation.Keep;
 import androidx.preference.PreferenceManager;
 
 import java.io.File;
+import java.util.Collections;
+import java.util.Map;
+
+import com.soujoaomoraes.cartridge.j2me.ScreenSize;
+import ru.woesss.j2me.jar.Descriptor;
 
 import javax.microedition.shell.MicroActivity;
 import javax.microedition.util.ContextHolder;
@@ -145,6 +150,10 @@ public class Config {
 			ProfileModel params = new ProfileModel(file);
 			params.showKeyboard = false; // Cartridge: o controle de toque é o do Cartridge (A + "123")
 			params.screenBackgroundColor = 0x000000; // Cartridge: fundo preto, como nos outros consoles
+			// Cartridge: tamanho de tela do manifesto do jogo (senão 240x320); o menu ☰ troca depois.
+			int[] size = ScreenSize.forGame(readManifest(appDir));
+			params.screenWidth = size[0];
+			params.screenHeight = size[1];
 			if (!ProfilesManager.saveConfig(params)) {
 				Log.e("Config", "Cartridge: não consegui criar a configuração em " + file);
 				return false;
@@ -158,6 +167,16 @@ public class Config {
 			context.startActivity(intent);
 		}
 		return true;
+	}
+
+	// Cartridge: atributos do manifesto do jogo já convertido; vazio se não der para ler.
+	public static Map<String, String> readManifest(File appDir) {
+		try {
+			return new Descriptor(new File(appDir, MIDLET_MANIFEST_FILE), false).getAttrs();
+		} catch (Exception e) {
+			Log.w("Config", "Cartridge: não li o manifesto de " + appDir, e);
+			return Collections.emptyMap();
+		}
 	}
 
 	private static void initDirs(String path) {

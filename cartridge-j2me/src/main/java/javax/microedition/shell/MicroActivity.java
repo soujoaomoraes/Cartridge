@@ -29,6 +29,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
@@ -105,10 +106,11 @@ import ru.playsoftware.j2meloader.util.Constants;
 import ru.playsoftware.j2meloader.util.LogUtils;
 
 public class MicroActivity extends AppCompatActivity {
-	private static final int ORIENTATION_DEFAULT = 0;
-	private static final int ORIENTATION_AUTO = 1;
-	private static final int ORIENTATION_PORTRAIT = 2;
-	private static final int ORIENTATION_LANDSCAPE = 3;
+	// Cartridge: públicas para o menu ☰ do Cartridge ("Girar a tela").
+	public static final int ORIENTATION_DEFAULT = 0;
+	public static final int ORIENTATION_AUTO = 1;
+	public static final int ORIENTATION_PORTRAIT = 2;
+	public static final int ORIENTATION_LANDSCAPE = 3;
 
 	private Displayable current;
 	private boolean visible;
@@ -125,6 +127,10 @@ public class MicroActivity extends AppCompatActivity {
 	private int toolbarHeight;
 	private int menuKey;
 	private String appPath;
+	// Cartridge: menu ☰ do app (no lugar do menu do motor) e espaço do controle de toque.
+	private Runnable cartridgeMenu;
+	private boolean menuPaused; // o jogo só volta quando o menu ☰ fecha, mesmo depois de sair e voltar ao app
+	private final Rect controlsArea = new Rect();
 
 	public ActivityMicroBinding binding;
 
@@ -236,7 +242,7 @@ public class MicroActivity extends AppCompatActivity {
 	public void onResume() {
 		super.onResume();
 		visible = true;
-		if (!pauseSuppressed) {
+		if (!pauseSuppressed && !menuPaused) { // Cartridge: com o menu ☰ aberto, o jogo segue pausado
 			MidletThread.resumeApp();
 		}
 	}
@@ -261,7 +267,8 @@ public class MicroActivity extends AppCompatActivity {
 	@Override
 	public void onWindowFocusChanged(boolean hasFocus) {
 		super.onWindowFocusChanged(hasFocus);
-		if (hasFocus && current instanceof Canvas) {
+		// Cartridge: as barras do sistema ficam escondidas também nas telas nativas.
+		if (hasFocus && current != null) {
 			hideSystemUI();
 		}
 	}
@@ -568,6 +575,11 @@ public class MicroActivity extends AppCompatActivity {
 		if (current != null) {
 			current.closeMenuIfShowing();
 		}
+		// Cartridge: o ☰ abre o menu do Cartridge, quando o app deu um.
+		if (cartridgeMenu != null) {
+			cartridgeMenu.run();
+			return;
+		}
 		if (!actionBarEnabled && current instanceof Canvas) {
 			showSystemUI();
 		}
@@ -610,6 +622,10 @@ public class MicroActivity extends AppCompatActivity {
 
 	@Override
 	public boolean onCreateOptionsMenu(Menu menu) {
+		// Cartridge: com o menu do Cartridge, a barra de título não mostra o menu do motor.
+		if (cartridgeMenu != null) {
+			return false;
+		}
 		MenuInflater inflater = getMenuInflater();
 		inflater.inflate(R.menu.midlet_displayable, menu);
 		menu.findItem(R.id.action_lock_orientation).setVisible(true);
@@ -876,7 +892,7 @@ public class MicroActivity extends AppCompatActivity {
 					layoutParams.height = toolbarHeight;
 				}
 			} else {
-				showSystemUI();
+				hideSystemUI(); // Cartridge: antes showSystemUI(); a tela do jogo fica inteira, como no Canvas.
 				actionBar.show();
 				final String title = next != null ? next.getTitle() : null;
 				actionBar.setTitle(title == null ? appName : title);
@@ -888,8 +904,95 @@ public class MicroActivity extends AppCompatActivity {
 			binding.toolbar.setPadding(0, toolbarPadding, 0, 0);
 			invalidateOptionsMenu();
 			if (next != null) {
-				binding.displayableContainer.addView(next.getDisplayableView());
+				View view = next.getDisplayableView();
+				// Cartridge: atrás do controle o fundo é preto (setControlsArea); a tela nativa leva o fundo
+				// claro do tema, senão o texto escuro dela some no preto.
+				if (!(next instanceof Canvas) && view.getBackground() == null) {
+					view.setBackgroundColor(screenBackground());
+				}
+				binding.displayableContainer.addView(view);
 			}
+		}
+	}
+
+	// Cartridge: o menu ☰ do app. Com ele, o menu do motor não aparece mais.
+	public void setCartridgeMenu(Runnable menu) {
+		cartridgeMenu = menu;
+		invalidateOptionsMenu();
+	}
+
+	// Cartridge: pasta do jogo convertido (o nome dela é a chave da configuração do jogo).
+	public String getAppPath() {
+		return appPath;
+	}
+
+	// Cartridge: o menu ☰ pausa o jogo enquanto está aberto, como nos outros consoles.
+	public void pauseGame() {
+		menuPaused = true;
+		MidletThread.pauseApp();
+	}
+
+	public void resumeGame() {
+		menuPaused = false;
+		MidletThread.resumeApp();
+	}
+
+	// Cartridge: "Sair" e "Reiniciar" do menu ☰ (sem a pergunta de confirmação do motor).
+	public void exitGame() {
+		hideSoftInput();
+		MidletThread.destroyApp();
+	}
+
+	// Cartridge: gira a tela sem reabrir o jogo (o menu ☰ guarda a escolha na configuração do jogo).
+	public void setScreenOrientation(int orientation) {
+		setOrientation(orientation);
+	}
+
+	/**
+	 * Cartridge: espaço que o controle de toque ocupa, medido de cada borda da janela. A tela do jogo
+	 * (Canvas ou tela nativa) fica fora dele, então o controle nunca cobre a imagem nem os botões
+	 * "OK"/"Voltar" das telas nativas.
+	 */
+	public void setControlsArea(int left, int top, int right, int bottom) {
+		controlsArea.set(left, top, right, bottom);
+		if (binding == null) {
+			return;
+		}
+		View container = binding.displayableContainer;
+		if (container.getTag(R.id.displayable_container) == null) {
+			container.setTag(R.id.displayable_container, Boolean.TRUE);
+			// Atrás do controle fica preto, como nos outros consoles (o fundo do tema é claro).
+			binding.midletFrame.setBackgroundColor(Color.BLACK);
+			container.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> applyControlsArea());
+		}
+		applyControlsArea();
+	}
+
+	private int screenBackground() {
+		TypedArray ta = obtainStyledAttributes(new int[]{android.R.attr.colorBackground});
+		int color = ta.getColor(0, Color.WHITE);
+		ta.recycle();
+		return color;
+	}
+
+	private void applyControlsArea() {
+		if (binding == null) {
+			return;
+		}
+		View container = binding.displayableContainer;
+		View root = getWindow().getDecorView();
+		if (container.getWidth() == 0 || root.getWidth() == 0) {
+			return;
+		}
+		int[] pos = new int[2];
+		container.getLocationInWindow(pos);
+		int left = Math.max(0, controlsArea.left - pos[0]);
+		int top = Math.max(0, controlsArea.top - pos[1]);
+		int right = Math.max(0, controlsArea.right - (root.getWidth() - pos[0] - container.getWidth()));
+		int bottom = Math.max(0, controlsArea.bottom - (root.getHeight() - pos[1] - container.getHeight()));
+		if (left != container.getPaddingLeft() || top != container.getPaddingTop()
+				|| right != container.getPaddingRight() || bottom != container.getPaddingBottom()) {
+			container.setPadding(left, top, right, bottom);
 		}
 	}
 
