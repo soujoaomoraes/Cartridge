@@ -1,6 +1,6 @@
 # Jogos Java (J2ME) no Cartridge: pesquisa e decisões
 
-**Criado:** 2026-12-28. Ainda **não é spec**: é a pesquisa e o que o João decidiu na conversa. Vira spec própria depois do Dreamcast.
+**Criado:** 2026-12-28. É a pesquisa e o que o João decidiu na conversa. A entrega está na [spec 0014](../specs/0014-jogos-java.md).
 
 ## O que o João quer
 - Jogar os jogos Java dos celulares antigos (Nokia, Sony Ericsson etc.; ex.: Asphalt, que ele jogava no Nokia C3) **como mais um console do Cartridge**: pasta própria, launcher, capas, favoritos, os nossos controles em círculo e o menu ☰.
@@ -24,9 +24,9 @@ O João escolheu o **controle A com o botão "123"** ("foi genial"). Mockup: [`j
 | Como entra no Cartridge | Igual aos outros consoles: um `.so` a mais, controles, sistema | **Ponte** (ver abaixo): o motor vai no código do app | Não serve |
 
 ### Terceiros do J2ME Loader (`app/src/main/assets/licenses.html`)
-Quase tudo é Apache, MIT, BSD, LGPL (MobileFFmpeg 3.0, MicroEmulator 2.1/Apache) ou MPL-2.0. **Exceção:** a implementação do **3D da Nokia (M3G)** vem de código da Nokia/Symbian sob **Eclipse Public License 1.0**, que não combina com a GPL. Caminhos: levar como peça separada (como o FBNeo, já aceito pelo João), deixar o 3D de fora (2D funciona) ou outra implementação. O 3D da Sony Ericsson (Mascot Capsule) vem do FreeJ2ME (licença a conferir).
+Quase tudo é Apache, MIT, BSD, LGPL (MobileFFmpeg 3.0, MicroEmulator 2.1/Apache) ou MPL-2.0. **Exceção:** a implementação do **3D da Nokia (M3G)** vem de código da Nokia/Symbian sob **Eclipse Public License 1.0**, que não combina com a GPL. Decidido em 2026-12-29: o M3G vai "como uma BIOS" (seção abaixo). O 3D da Sony Ericsson (Mascot Capsule) e o da Motorola são Apache-2.0 (conferido no código) e vão dentro do app.
 
-**O "3D" não é BIOS:** os celulares antigos tinham uma biblioteca 3D de fábrica que os jogos chamavam; o emulador traz uma cópia em código. A pessoa não coloca nada.
+**O "3D" dos celulares** era uma biblioteca de fábrica que os jogos chamavam; o emulador traz uma cópia em código. Só o 3D da Nokia, por causa da licença EPL, a pessoa põe na pasta `bios` (ver abaixo).
 
 ### A ponte (se o SquirrelJME não servir)
 Um núcleo do Cartridge que usa o motor do J2ME Loader por dentro do app: o jogo desenha numa imagem escondida, o núcleo manda a imagem para a tela de jogo do Cartridge (como os outros) e os círculos mandam as teclas. Para a pessoa fica igual aos outros consoles (sem salvar estado). Mais trabalho e risco que um núcleo comum; testar antes com um jogo livre.
@@ -61,7 +61,7 @@ Downloads com OK do João: `squirreljme_libretro_android.so.zip` (x86_64, 254 KB
 - **Teclas**: os jogos variam entre "5", "F" (FIRE) e as teclas de função; o controle decidido (5 no lugar do OK, Soft◀/Soft▶) cobre isso.
 - **Tamanho de tela por jogo**: cada jogo tinha um tamanho (176x208, 240x320...). O J2ME Loader guarda isso por jogo (`configs/<jogo>/config.json`); a ponte precisa de um padrão bom e de um ajuste.
 
-## 3D "como uma BIOS" (decisão de 2026-12-28)
+## 3D "como uma BIOS" (decisão de 2026-12-29)
 Opções vistas: (1) arquivo separado que a pessoa põe na pasta `bios`; (2) o app baixa sozinho, como o FBNeo; (3) mandar os jogos 3D para o app J2ME Loader instalado à parte; (4) reescrever o M3G em GPL (meses). **Escolhida a 1**: o Cartridge nunca traz nem baixa o código EPL; quem junta as duas coisas é a pessoa, no próprio celular (a GPL permite). O módulo é publicado num repositório separado, só com o código do 3D e a licença EPL-1.0 dele, e o README e o aviso do app apontam para ele.
 
 Licenças conferidas no código do J2ME Loader (`master`, 2026-12-28):

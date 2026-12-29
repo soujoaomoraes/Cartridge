@@ -1,0 +1,81 @@
+# Spec 0014: Jogos Java
+
+**Status:** a fazer (esperando o OK do João). **Criada:** 2026-12-29. **Atualizada:** 2026-12-29.
+
+## O que é
+Os jogos Java dos celulares antigos (Nokia, Sony Ericsson, Motorola; ex.: Asphalt) viram **mais um console do Cartridge**, chamado **"Jogos Java"**: pasta própria, launcher, favoritos, os controles em círculo e o menu ☰. É a última peça da **v1.0** (com Wii, GameCube e Dreamcast, já no app).
+
+A pesquisa, o teste dos motores e as decisões do João estão em [`docs/referencias/jogos-java.md`](../referencias/jogos-java.md). Resumo do que já está decidido:
+- **Motor:** o do **J2ME Loader** (Apache-2.0), que rodou 5 de 6 jogos de teste, inclusive o Asphalt 3 em 3D. O SquirrelJME não abriu nenhum (2026-12-28).
+- **Controle:** o **A com o botão "123"** (escolhido pelo João em 2026-12-28).
+- **3D da Nokia (M3G, EPL-1.0) "como uma BIOS"** (decidido pelo João em 2026-12-29): arquivo separado que a pessoa põe na pasta `bios`. O 3D da Sony Ericsson e o da Motorola são Apache e vão dentro do app.
+- Sem "salvar estado": vale o progresso que o próprio jogo guarda, como no celular antigo.
+
+## Casos de uso
+- Como jogador, coloco meus `.jar` numa pasta `java` (ou `j2me`) e eles aparecem no launcher com o nome e o ícone do próprio jogo.
+- Como jogador, jogo com o direcional, o **5** (OK), as **teclas de função** (Soft◀ e Soft▶) e, tocando em **"123"**, o teclado numérico inteiro.
+- Como jogador, uso os menus feitos de listas e telas do próprio celular (ex.: Speedchaser 3D) com o direcional e o 5.
+- Como jogador, troco o **tamanho de tela** de um jogo no menu ☰ quando ele foi feito para outro celular.
+- Como jogador sem o arquivo do 3D da Nokia, jogo os 2D e os 3D da Sony Ericsson. Ao abrir um jogo 3D da Nokia, vejo um aviso dizendo o que pôr na pasta `bios` e onde achar.
+- Como jogador com o arquivo do 3D na pasta `bios`, jogo o Asphalt 3 e os outros 3D da Nokia.
+- Como jogador, saio do jogo e volto depois: recordes e progresso salvos pelo jogo continuam lá.
+
+## Fora do escopo
+- Trazer jogos no app ou baixar o 3D da Nokia sozinho: nunca.
+- Salvar estado, truques e avançar rápido.
+- Internet, SMS, Bluetooth, câmera e localização dos jogos (multijogador, ranking online). O jogo recebe "sem conexão".
+- Arquivos `.jad` sozinhos (sem o `.jar`) e baixar jogos pela internet, como o celular fazia.
+- Jogos DoJa (i-mode japonês), BlackBerry e Mascot Capsule v4.
+- Tela de configurações do J2ME Loader (filtros, teclado próprio dele, temas): o Cartridge usa só o motor.
+- Traduzir os textos novos para outras línguas além de pt-BR e inglês.
+
+## Como vai funcionar
+
+### Motor: módulo `cartridge-j2me`
+- Um **módulo Gradle novo** com o motor do J2ME Loader copiado de um commit fixo (anotado no `README` do módulo, com o `LICENSE` Apache e os créditos). Ficam: `javax.microedition.*` (menos `m3g`), as APIs dos fabricantes (`com.nokia`, `com.siemens`, `com.motorola`, `com.mascotcapsule`, `com.vodafone`, `com.jblend`...), `org.microemu`, o `MicroLoader`, o conversor de `.jar` (`dexlib`) e as partes nativas (`micro3d`, som MIDI `sonivox`/`mmapi`). Saem: o app do J2ME Loader (lista de jogos, configurações, ACRA, câmera, seletor de arquivos).
+- **Licença:** o módulo continua Apache-2.0, **inclusive as nossas mudanças dentro dele**. Assim o módulo do 3D (EPL) depende só de código Apache, nunca do código GPL do Cartridge.
+- Para atualizar com o J2ME Loader: trocar o commit e reaplicar as poucas mudanças, listadas no `README` do módulo (mesma regra do fork: mudar pouco).
+- **Som:** o J2ME Loader usa o `ffmpeg-kit` para os sons que não são MIDI. O `ffmpeg-kit` foi arquivado e pesa muito. No passo 1, ver se dá para ficar só com o MIDI (`sonivox`) e o WAV pelo Android. Se algum jogo de teste perder som importante, decidir com o João.
+
+### A tela de jogo Java
+- Uma **`JavaGameActivity` nova** no processo separado `:game`, como os outros consoles. **Não passa pelo LibretroDroid**: o motor desenha numa `View` do Android, e por cima vão os controles de toque da PadKit e o ☰ do Cartridge. O processo fecha ao sair do jogo, porque o motor guarda estado global.
+- **Abrir um jogo:** na primeira vez, o `.jar` é convertido (`converted.dex`) e guardado em `files/java/<id do jogo>/`, ao lado dos dados que o jogo salva (RMS). Nas outras vezes, abre direto. Mostrar "Preparando o jogo…" enquanto converte.
+- **Teclas:** os círculos e o controle físico chegam como teclas do celular (`Canvas.KEY_NUM0..9`, `*`, `#`, as setas e as soft keys). No controle físico: direcional = setas, A = 5, B = C (voltar), X = Soft◀, Y = Soft▶, Start = Soft▶, Select = 0.
+- **Telas nativas (listas, formulários, alertas):** o motor já as mostra como telas Android. Elas aparecem no lugar da imagem do jogo, com os mesmos controles: o direcional move o foco, o 5 escolhe e as soft keys acionam os comandos.
+- **Menu ☰:** sair, reiniciar, tamanho de tela, girar a tela e ver os controles. Sem "salvar/carregar estado".
+- **Tamanho de tela:** usa o atributo do jogo quando ele existe (`Nokia-MIDlet-Original-Display-Size` e parecidos no `MANIFEST.MF`). Senão, **240x320**, a tela do Nokia X2 e a mais comum. Opções no ☰: 128x160, 176x208, 176x220, 240x320, 320x240 e 360x640. Guarda por jogo.
+
+### O sistema "Jogos Java"
+- `SystemID.JAVA("j2me")`, `MetaSystemID`, `LauncherSystems` (Celulares · 2002, cor própria), `ArtPack` (procurar o J2ME no Art Book Next e no Epic Noir; se não tiver, só o ícone) e um ícone vetorial próprio, sem arte de terceiros.
+- **Arquivos:** `.jar`. É uma extensão de outros usos também, por isso só conta nas pastas `java` ou `j2me`, como o `.chd` do Dreamcast.
+- **Nome e capa:** lidos do `MANIFEST.MF` do próprio `.jar` (`MIDlet-Name`; ícone de `MIDlet-Icon` ou `MIDlet-1`). O ícone é pequeno e é ampliado sem borrar, com pixels nítidos. Sem ícone, mostra o ícone do console. Tudo vem do arquivo da pessoa: o app não baixa nem traz capas.
+- A tela "Ajuda › Guia de uso" e o README ganham a pasta `java` e o arquivo do 3D.
+
+### 3D da Nokia como BIOS
+- **Repositório novo e público, `cartridge-m3g`**, só com o código do 3D da Nokia (os 35 arquivos Java de `javax/microedition/m3g` e o nativo `cpp/m3g`), a licença EPL-1.0 e os créditos da Nokia. Um workflow do GitHub Actions compila contra o `cartridge-j2me` (Apache) e publica um arquivo **`cartridge-m3g.zip`** numa Release. Dentro do zip vão `m3g.dex`, `libjavam3g.so` (arm64-v8a e x86_64) e `versao.txt`.
+- A pessoa baixa o zip e põe na pasta `bios`. O `CartridgeBios` reconhece o zip pelo nome e copia para `files/system/java/`.
+- **No jogo:** a cópia fica somente leitura (o Android 14+ exige isso para dex), o `m3g.dex` entra na cadeia de classloaders do jogo e o `.so` é carregado por caminho. A única linha do motor que chama o M3G (`MicroLoader`: `Graphics3D.setUnlitTexturesWorkaround`) passa a ser feita por reflexão e só quando o módulo existe.
+- **Sem o arquivo:** o app olha o `.jar` antes de abrir. Se ele usar classes `javax/microedition/m3g/`, aparece o aviso: "Este jogo usa o 3D da Nokia. Coloque o arquivo cartridge-m3g.zip na pasta bios", com o link do repositório. Os outros jogos abrem normalmente.
+- **Versão:** o `versao.txt` do zip precisa bater com a versão que o app espera. Senão, aviso pedindo o zip novo.
+- **Licença:** o Cartridge nunca traz nem baixa o código EPL. Quem junta as duas coisas é a pessoa, no próprio celular, o que a GPL permite. O Sobre e o README explicam isso.
+
+### Tamanho, custo e segurança
+- O motor sem o app do J2ME Loader e sem o `ffmpeg-kit` deve somar poucos MB ao APK arm64. Medir no passo 1.
+- O motor roda o código dos jogos dentro do processo `:game`, que já é separado do app. Os jogos não recebem rede, SMS nem câmera, e o manifesto não ganha essas permissões.
+- Custo zero: o GitHub Actions do `cartridge-m3g` fica na cota grátis de repositórios públicos.
+
+## Passos
+- [ ] 1. Módulo `cartridge-j2me` com o motor (commit fixo, `README`, `LICENSE`) compilando no Cartridge. Medir o tamanho e decidir o som (`ffmpeg-kit`).
+- [ ] 2. `JavaGameActivity` abrindo um `.jar` de teste no emulador, com conversão, guarda em `files/java/` e o processo fechando ao sair.
+- [ ] 3. Sistema "Jogos Java" (`SystemID`, `MetaSystemID`, launcher, ícone, pasta `java`/`j2me`), com nome e ícone lidos do `MANIFEST.MF`. Testes de unidade para ler o manifesto, para o `.jar` fora da pasta `java` e para o aviso do 3D.
+- [ ] 4. Controle A + "123" na PadKit e o controle físico, com as teclas de celular.
+- [ ] 5. Telas nativas (listas e formulários) com o direcional, o 5 e as soft keys (Speedchaser 3D).
+- [ ] 6. Menu ☰ (tamanho de tela por jogo, girar, sair) e tamanho de tela pelo manifesto.
+- [ ] 7. Repositório `cartridge-m3g` (público, EPL), workflow e Release do zip. O app reconhece o zip na pasta `bios`, carrega o 3D e avisa quando ele falta. Teste com o Asphalt 3, o Speedchaser 3D e o Playman.
+- [ ] 8. Os 6 jogos de teste no emulador; depois, no celular do João.
+- [ ] 9. Guia de uso, README, Sobre (créditos do J2ME Loader e da Nokia), arquitetura e `CLAUDE.md`.
+- [ ] 10. **v1.0**: Release com APK **só com o OK do João**.
+
+## Histórico
+- 2026-12-28: teste dos motores (SquirrelJME não serve; J2ME Loader roda 5 de 6) e controle A + "123" escolhido.
+- 2026-12-29: licenças conferidas no código do J2ME Loader. O M3G é EPL-1.0 e só uma linha fora dele o usa; Mascot Capsule e Motorola são Apache. O João escolheu o 3D da Nokia "como uma BIOS" (caminho 1). Spec escrita.
