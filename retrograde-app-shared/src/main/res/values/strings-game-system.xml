@@ -43,6 +43,7 @@
     <string name="game_system_abbr_saturn" translatable="false">Saturn</string>
     <string name="game_system_abbr_wii" translatable="false">Wii</string>
     <string name="game_system_abbr_dreamcast" translatable="false">Dreamcast</string>
+    <string name="game_system_abbr_j2me" translatable="false">Java</string>
     <string name="game_system_abbr_pce">PCE</string>
     <string name="game_system_abbr_ngp">NGP</string>
     <string name="game_system_abbr_ngc">NGC</string>
@@ -76,6 +77,8 @@
     <string name="game_system_title_saturn" translatable="false">Sega Saturn</string>
     <string name="game_system_title_wii" translatable="false">Nintendo Wii</string>
     <string name="game_system_title_dreamcast" translatable="false">Sega Dreamcast</string>
+    <!-- Cartridge (spec 0014): traduzido em values-pt-rBR (o João chama de "Jogos Java"). -->
+    <string name="game_system_title_j2me">Java Games</string>
     <string name="game_system_title_pce">PCEngine</string>
     <string name="game_system_title_ngp">Neo Geo Pocket</string>
     <string name="game_system_title_ngc">Neo Geo Pocket Color</string>

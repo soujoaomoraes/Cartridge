@@ -258,4 +258,7 @@
         <item><![CDATA[<b>4. Durante o jogo</b><br/>Segure ☰ para abrir o menu: salvar, carregar, trocar o disco e ajustar a velocidade e a imagem em Configurações.]]></item>
         <item><![CDATA[<b>5. Um jogo não aparece?</b><br/>Confira se está na pasta do console certo. Se estiver compactado, tente descompactar. Depois toque em Procurar jogos de novo. O app não traz jogos nem BIOS: use os do seu próprio console.]]></item>
     </string-array>
+    <!-- Jogos Java (spec 0014) -->
+    <string name="cartridge_java_preparing">Preparando o jogo…</string>
+    <string name="cartridge_java_error">Não consegui abrir este jogo. Confira se o arquivo é um jogo Java (.jar).</string>
 </resources>

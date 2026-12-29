@@ -86,9 +86,9 @@ class LibretroDBMetadataProvider(
 
         return system?.let {
             GameMetadata(
-                name = file.extensionlessName,
+                name = file.title ?: file.extensionlessName, // Cartridge (spec 0014): nome do manifesto
                 romName = file.name,
-                thumbnail = null,
+                thumbnail = file.coverUrl,
                 system = it.id.dbname,
                 developer = null,
             )
@@ -98,7 +98,11 @@ class LibretroDBMetadataProvider(
     private fun parentContainsSystem(
         parent: String?,
         dbname: String,
-    ): Boolean = parent?.lowercase(Locale.getDefault())?.contains(dbname) == true
+    ): Boolean {
+        val folder = parent?.lowercase(Locale.getDefault()) ?: return false
+        // Cartridge (spec 0014): os Jogos Java valem na pasta "j2me" e também na "java".
+        return (listOf(dbname) + FOLDER_ALIASES[dbname].orEmpty()).any { folder.contains(it) }
+    }
 
     private suspend fun findByCRC(
         file: StorageFile,
@@ -193,4 +197,9 @@ class LibretroDBMetadataProvider(
                     }
                 system.scanOptions.scanByFileName && hasUniqueExtension
             }?.let { convertToGameMetadata(it) }
+
+    companion object {
+        // Cartridge (spec 0014): outros nomes de pasta aceitos para um sistema (nome no banco -> apelidos).
+        val FOLDER_ALIASES = mapOf("j2me" to listOf("java"))
+    }
 }

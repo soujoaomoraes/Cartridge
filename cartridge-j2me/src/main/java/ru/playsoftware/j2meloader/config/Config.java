@@ -84,12 +84,9 @@ public class Config {
 		SCREENSHOTS_DIR = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
 				+ "/" + appName;
 		SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
-		String path = FileUtils.isExternalStorageLegacy() ?
-				preferences.getString(PREF_EMULATOR_DIR, null) :
-				context.getExternalFilesDir(null).getPath();
-		if (path == null) {
-			path = Environment.getExternalStorageDirectory() + "/" + appName;
-		}
+		// Cartridge: tudo dos jogos Java (convertidos, saves, configurações) fica na pasta privada files/java,
+		// em qualquer versão do Android, sem pedir acesso ao armazenamento (spec 0014).
+		String path = new java.io.File(context.getFilesDir(), "java").getPath();
 		initDirs(path);
 		preferences.registerOnSharedPreferenceChangeListener(sPrefListener);
 	}
@@ -127,11 +124,8 @@ public class Config {
 	}
 
 	public static String getFsExternalDir() {
-		if (FileUtils.isExternalStorageLegacy()) {
-			return Environment.getExternalStorageDirectory().getPath() + "/";
-		} else {
-			return emulatorDir + FS_DIR + "e/";
-		}
+		// Cartridge: o "cartão de memória" do jogo também fica em files/java, nunca no armazenamento do aparelho.
+		return emulatorDir + FS_DIR + "e/";
 	}
 
 	public static void startApp(Context context, String name, String path, boolean showSettings) {

@@ -162,6 +162,15 @@ enum class CoreID(
         "Flycast",
         "libflycast_libretro_android.so",
     ),
+
+    // Cartridge (spec 0014): os Jogos Java não usam núcleo libretro; abrem na tela do J2ME Loader
+    // (JavaGameActivity). O "arquivo do núcleo" aponta para uma biblioteca do motor que já vai no APK,
+    // para a rotina de núcleos achá-la e nunca tentar baixar nada.
+    J2ME(
+        "j2me",
+        "J2ME Loader",
+        "libmicro3d.so",
+    ),
     ;
 
     companion object {

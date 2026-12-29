@@ -79,6 +79,12 @@
             android:process=":game"
             android:theme="@style/LemuroidMaterialTheme.Game" />
 
+        <!-- Cartridge: Jogos Java (spec 0014); a tela de jogo é a MicroActivity do módulo cartridge-j2me. -->
+        <activity
+            android:name="com.swordfish.lemuroid.app.mobile.feature.java.JavaGameActivity"
+            android:process=":game"
+            android:theme="@style/LemuroidMaterialTheme.Game" />
+
         <service
             android:name=".app.mobile.feature.game.GameService"
             android:foregroundServiceType="dataSync"

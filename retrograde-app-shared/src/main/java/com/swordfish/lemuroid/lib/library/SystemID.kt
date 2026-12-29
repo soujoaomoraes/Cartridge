@@ -43,4 +43,7 @@ enum class SystemID(
 
     // Cartridge (spec 0013).
     DREAMCAST("dc"),
+
+    // Cartridge (spec 0014): Jogos Java (J2ME), pelo motor do J2ME Loader, sem núcleo libretro.
+    J2ME("j2me"),
 }

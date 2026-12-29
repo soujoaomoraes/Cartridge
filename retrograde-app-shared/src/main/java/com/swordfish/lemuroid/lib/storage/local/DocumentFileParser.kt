@@ -82,15 +82,17 @@ object DocumentFileParser {
 
         Timber.d("Parsed standard file: $baseStorageFile")
 
-        return StorageFile(
-            baseStorageFile.name,
-            baseStorageFile.size,
-            crc32,
-            diskInfo?.serial,
-            baseStorageFile.uri,
-            baseStorageFile.uri.path,
-            diskInfo?.systemID,
-        )
+        val file =
+            StorageFile(
+                baseStorageFile.name,
+                baseStorageFile.size,
+                crc32,
+                diskInfo?.serial,
+                baseStorageFile.uri,
+                baseStorageFile.uri.path,
+                diskInfo?.systemID,
+            )
+        return JarInfo.fill(context, file) // Cartridge (spec 0014): nome e ícone dos Jogos Java
     }
 
     /* Finds a zip entry which we assume is a game. Lemuroid only supports single archive games,

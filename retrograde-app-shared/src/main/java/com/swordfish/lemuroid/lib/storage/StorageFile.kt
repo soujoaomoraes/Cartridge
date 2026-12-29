@@ -31,6 +31,9 @@ data class StorageFile(
     val uri: Uri,
     val path: String? = null,
     val systemID: SystemID? = null,
+    // Cartridge (spec 0014): nome e capa lidos do próprio arquivo (Jogos Java, ver JarInfo).
+    val title: String? = null,
+    val coverUrl: String? = null,
 ) {
     val extension: String
         get() = CompoundExtensions.extension(name) // Cartridge: .p8.png (spec 0007)
