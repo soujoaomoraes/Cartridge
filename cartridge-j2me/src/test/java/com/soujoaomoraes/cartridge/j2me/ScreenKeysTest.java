@@ -22,6 +22,30 @@ import android.view.KeyEvent;
 import org.junit.Test;
 
 public class ScreenKeysTest {
+	private static final int DOWN = KeyEvent.ACTION_DOWN;
+	private static final int UP = KeyEvent.ACTION_UP;
+
+	@Test
+	public void soltarMandaOMesmoQueApertarMesmoComTroca() {
+		ScreenKeys.DpadDigits keys = new ScreenKeys.DpadDigits();
+		// Apertou com o modo desligado e soltou com ele ligado: solta a seta, não o 6.
+		assertEquals(KeyEvent.KEYCODE_DPAD_RIGHT, keys.map(KeyEvent.KEYCODE_DPAD_RIGHT, DOWN, 0, false));
+		assertEquals(KeyEvent.KEYCODE_DPAD_RIGHT, keys.map(KeyEvent.KEYCODE_DPAD_RIGHT, DOWN, 3, true));
+		assertEquals(KeyEvent.KEYCODE_DPAD_RIGHT, keys.map(KeyEvent.KEYCODE_DPAD_RIGHT, UP, 0, true));
+		// E o contrário: apertou ligado, soltou desligado: solta o 6.
+		assertEquals(KeyEvent.KEYCODE_6, keys.map(KeyEvent.KEYCODE_DPAD_RIGHT, DOWN, 0, true));
+		assertEquals(KeyEvent.KEYCODE_6, keys.map(KeyEvent.KEYCODE_DPAD_RIGHT, UP, 0, false));
+		// Sem aperto guardado, vale o modo atual.
+		assertEquals(KeyEvent.KEYCODE_8, keys.map(KeyEvent.KEYCODE_DPAD_DOWN, UP, 0, true));
+	}
+
+	@Test
+	public void outrasTeclasPassamIguais() {
+		ScreenKeys.DpadDigits keys = new ScreenKeys.DpadDigits();
+		assertEquals(KeyEvent.KEYCODE_5, keys.map(KeyEvent.KEYCODE_5, DOWN, 0, true));
+		assertEquals(KeyEvent.KEYCODE_5, keys.map(KeyEvent.KEYCODE_5, UP, 0, true));
+	}
+
 	@Test
 	public void direcionalVira2468() {
 		assertEquals(KeyEvent.KEYCODE_2, ScreenKeys.digitFor(KeyEvent.KEYCODE_DPAD_UP));

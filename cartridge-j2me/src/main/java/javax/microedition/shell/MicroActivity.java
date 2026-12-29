@@ -475,8 +475,10 @@ public class MicroActivity extends AppCompatActivity {
 			return true;
 		}
 		// Cartridge: botão "2468": na tela de jogo, as setas viram 2, 4, 6 e 8 (as listas seguem com setas).
-		int digit = dpadAsDigits && current instanceof Canvas ? ScreenKeys.digitFor(event.getKeyCode()) : -1;
-		if (digit >= 0) {
+		// O soltar manda o mesmo código do apertar, mesmo que o modo mude no meio (DpadDigits).
+		int digit = dpadDigits.map(event.getKeyCode(), event.getAction(), event.getRepeatCount(),
+				dpadAsDigits && current instanceof Canvas);
+		if (digit != event.getKeyCode()) {
 			event = new KeyEvent(event.getDownTime(), event.getEventTime(), event.getAction(), digit,
 					event.getRepeatCount(), event.getMetaState(), event.getDeviceId(), event.getScanCode(),
 					event.getFlags(), event.getSource());
@@ -943,6 +945,7 @@ public class MicroActivity extends AppCompatActivity {
 	private static final int SCREEN_MAX_SAMPLES = 240;
 	private final Handler screenHandler = new Handler(Looper.getMainLooper());
 	private boolean dpadAsDigits; // Cartridge: botão "2468"
+	private final ScreenKeys.DpadDigits dpadDigits = new ScreenKeys.DpadDigits(); // Cartridge
 
 	/** Cartridge: liga ou desliga o direcional como 2, 4, 6 e 8 na tela de jogo. */
 	public void setDpadAsDigits(boolean on) {

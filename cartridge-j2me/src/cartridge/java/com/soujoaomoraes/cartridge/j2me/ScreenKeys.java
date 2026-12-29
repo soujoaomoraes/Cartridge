@@ -73,6 +73,37 @@ public final class ScreenKeys {
 		}
 	}
 
+	/**
+	 * Botão "2468" sem tecla presa: o soltar (e a repetição) de uma seta manda o mesmo código que o
+	 * apertar mandou, mesmo que o modo tenha mudado no meio (ex.: seta do controle físico segurada
+	 * enquanto a pessoa toca em "2468").
+	 */
+	public static final class DpadDigits {
+		private final java.util.Map<Integer, Integer> held = new java.util.HashMap<>();
+
+		/** Código a mandar para o motor. {@code active}: modo "2468" ligado e um Canvas na tela. */
+		public int map(int keyCode, int action, int repeatCount, boolean active) {
+			int digit = digitFor(keyCode);
+			if (digit < 0) {
+				return keyCode;
+			}
+			int now = active ? digit : keyCode;
+			if (action == KeyEvent.ACTION_DOWN) {
+				if (repeatCount == 0) {
+					held.put(keyCode, now);
+					return now;
+				}
+				Integer first = held.get(keyCode);
+				return first != null ? first : now;
+			}
+			if (action == KeyEvent.ACTION_UP) {
+				Integer first = held.remove(keyCode);
+				return first != null ? first : now;
+			}
+			return now;
+		}
+	}
+
 	/** O que a tecla faz numa tela nativa. Com um campo de texto em foco, o 5 escreve "5". */
 	public static int action(int keyCode, boolean textEditor) {
 		switch (keyCode) {
