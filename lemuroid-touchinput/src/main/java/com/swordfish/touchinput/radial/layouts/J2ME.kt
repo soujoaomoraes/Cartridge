@@ -27,6 +27,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * Teclas do celular. Cada botão envia a tecla Android equivalente, que o motor dos Jogos Java
@@ -39,13 +41,16 @@ object J2MEPad {
     const val KEY_C = KeyEvent.KEYCODE_DEL
     const val KEY_TOGGLE_DIGITS = KeyEvent.KEYCODE_NUM_LOCK
 
-    /** Modo A: # em cima, * à esquerda, 5 à direita (OK/acelerar), 0 embaixo. */
+    /**
+     * Modo A: # em cima, * à esquerda, 5 à direita (OK/acelerar), 0 embaixo. Mesmo espaço dos 4 botões
+     * do PS1 e da Nintendo: na borda do círculo, com o tamanho que a PadKit calcula para 4 botões.
+     */
     val SIMPLE_KEYS =
         listOf(
-            KeyEvent.KEYCODE_POUND to Offset(0f, -0.62f),
-            KeyEvent.KEYCODE_STAR to Offset(-0.62f, 0f),
-            KeyEvent.KEYCODE_5 to Offset(0.62f, 0f),
-            KeyEvent.KEYCODE_0 to Offset(0f, 0.62f),
+            KeyEvent.KEYCODE_POUND to Offset(0f, -1f),
+            KeyEvent.KEYCODE_STAR to Offset(-1f, 0f),
+            KeyEvent.KEYCODE_5 to Offset(1f, 0f),
+            KeyEvent.KEYCODE_0 to Offset(0f, 1f),
         )
 
     /** Modo B: teclado do celular, 3 colunas e 4 fileiras, dentro do círculo. */
@@ -59,7 +64,7 @@ object J2MEPad {
             key to Offset(-0.56f + 0.56f * (index % 3), -0.69f + 0.46f * (index / 3))
         }
 
-    private const val SIMPLE_SIZE = 0.36f
+    val SIMPLE_SIZE: Float = sin(PI / 4).let { it / (1 + it) }.toFloat()
     private const val NUMPAD_SIZE = 0.26f
 
     fun label(key: Int): String =

@@ -11,10 +11,10 @@ import org.junit.Test
 class JavaControlsTest {
     private val sent = mutableListOf<Pair<Int, Boolean>>()
     private var toggles = 0
-    private var menus = 0
+    private val menus = mutableListOf<Boolean>()
     private var digitToggles = 0
     private val input =
-        JavaKeyInput({ key, pressed -> sent += key to pressed }, { toggles++ }, { menus++ }, { digitToggles++ })
+        JavaKeyInput({ key, pressed -> sent += key to pressed }, { toggles++ }, { menus += it }, { digitToggles++ })
 
     private fun button(
         id: Int,
@@ -67,10 +67,10 @@ class JavaControlsTest {
     }
 
     @Test
-    fun menuButtonOpensTheMenu() {
+    fun menuButtonReportsPressAndReleaseForTheHold() {
         button(KeyEvent.KEYCODE_BUTTON_MODE, true)
         button(KeyEvent.KEYCODE_BUTTON_MODE, false)
-        assertEquals(1, menus)
+        assertEquals(listOf(true, false), menus)
         assertTrue(sent.isEmpty())
     }
 
@@ -81,6 +81,28 @@ class JavaControlsTest {
         input.releaseAll()
         assertEquals(KeyEvent.KEYCODE_STAR to false, sent[2])
         assertEquals(KeyEvent.KEYCODE_DPAD_LEFT to false, sent[3])
+    }
+
+    @Test
+    fun simpleKeysAreSpacedLikeTheOtherConsoles() {
+        // Mesma conta da PadKit para 4 botões (PS1, Nintendo): na borda do círculo, tamanho sin(π/4)/(1+sin(π/4)).
+        val size = kotlin.math.sin(Math.PI / 4).let { it / (1 + it) }.toFloat()
+        assertEquals(size, J2MEPad.SIMPLE_SIZE, 0.001f)
+        J2MEPad.SIMPLE_KEYS.forEach { (_, position) -> assertEquals(1f, position.getDistance(), 0.001f) }
+    }
+
+    @Test
+    fun holdingTheMenuOpensItOnlyAfterTheDelay() {
+        val scheduled = mutableListOf<Runnable>()
+        var opened = 0
+        val hold = JavaMenuHold(post = { scheduled += it }, remove = { scheduled -= it }, open = { opened++ })
+        hold.pressed(true)
+        hold.pressed(false)
+        assertTrue(scheduled.isEmpty())
+        assertEquals(0, opened)
+        hold.pressed(true)
+        scheduled.toList().forEach { it.run() }
+        assertEquals(1, opened)
     }
 
     @Test

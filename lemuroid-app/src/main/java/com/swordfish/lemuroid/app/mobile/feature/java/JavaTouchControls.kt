@@ -3,6 +3,8 @@ package com.swordfish.lemuroid.app.mobile.feature.java
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
@@ -30,6 +32,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.soujoaomoraes.cartridge.j2me.ScreenKeys
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
+import com.swordfish.touchinput.radial.ui.LemuroidButtonPressFeedback
+import com.swordfish.touchinput.controller.R as TouchR
 import com.swordfish.touchinput.radial.LemuroidPadTheme
 import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
 import com.swordfish.touchinput.radial.layouts.J2MELeft
@@ -63,12 +68,27 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
 
         val numpad = mutableStateOf(false)
         val digits = mutableStateOf(JavaGameMenu.isDpadDigits(activity))
+        // O ☰ abre segurado, com a mesma animação e o mesmo tempo dos outros consoles.
+        val menuPressed = mutableStateOf(false)
+        val handler = Handler(Looper.getMainLooper())
+        val menuHold =
+            JavaMenuHold(
+                post = { handler.postDelayed(it, MENU_LOADING_ANIMATION_MILLIS.toLong()) },
+                remove = { handler.removeCallbacks(it) },
+                open = {
+                    menuPressed.value = false
+                    activity.openOptionsMenu()
+                },
+            )
         activity.setDpadAsDigits(digits.value)
         val input =
             JavaKeyInput(
                 send = { keyCode, pressed -> sendKey(activity, keyCode, pressed) },
                 onToggleNumpad = { numpad.value = !numpad.value },
-                onMenu = { activity.openOptionsMenu() },
+                onMenu = { pressed ->
+                    menuPressed.value = pressed
+                    menuHold.pressed(pressed)
+                },
                 onToggleDigits = {
                     digits.value = !digits.value
                     activity.setDpadAsDigits(digits.value)
@@ -85,6 +105,16 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
         // chegam ao jogo (jogos de toque, listas e formulários).
         // O contêiner de tela inteira não é clicável, então não segura toques.
         val container = FrameLayout(activity)
+        // A animação lê o tema dos botões: sem ele, o jogo fecha com erro.
+        addSide(container, Gravity.CENTER) {
+            CompositionLocalProvider(LocalLemuroidPadTheme provides LemuroidPadTheme()) {
+                LemuroidButtonPressFeedback(
+                    pressed = menuPressed.value,
+                    animationDurationMillis = MENU_LOADING_ANIMATION_MILLIS,
+                    icon = TouchR.drawable.button_menu,
+                )
+            }
+        }
         val left = addSide(container, Gravity.BOTTOM or Gravity.START) { Side(input, left = true, numpad = false, digits = digits.value) }
         val right = addSide(container, Gravity.BOTTOM or Gravity.END) { Side(input, left = false, numpad = numpad.value, digits = false) }
         // A tela do jogo fica fora do controle: em pé, acima dele; deitado, entre os dois lados.
