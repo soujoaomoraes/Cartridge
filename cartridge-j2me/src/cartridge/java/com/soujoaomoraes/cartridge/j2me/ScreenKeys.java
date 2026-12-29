@@ -54,6 +54,25 @@ public final class ScreenKeys {
 		}
 	}
 
+	/**
+	 * Botão "2468": muitos jogos de Nokia andam com 2, 4, 6 e 8 em vez das setas. Devolve o número
+	 * que substitui a seta, ou -1 para as outras teclas.
+	 */
+	public static int digitFor(int keyCode) {
+		switch (keyCode) {
+			case KeyEvent.KEYCODE_DPAD_UP:
+				return KeyEvent.KEYCODE_2;
+			case KeyEvent.KEYCODE_DPAD_LEFT:
+				return KeyEvent.KEYCODE_4;
+			case KeyEvent.KEYCODE_DPAD_RIGHT:
+				return KeyEvent.KEYCODE_6;
+			case KeyEvent.KEYCODE_DPAD_DOWN:
+				return KeyEvent.KEYCODE_8;
+			default:
+				return -1;
+		}
+	}
+
 	/** O que a tecla faz numa tela nativa. Com um campo de texto em foco, o 5 escreve "5". */
 	public static int action(int keyCode, boolean textEditor) {
 		switch (keyCode) {

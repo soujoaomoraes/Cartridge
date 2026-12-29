@@ -474,6 +474,13 @@ public class MicroActivity extends AppCompatActivity {
 				ScreenKeys.action(event.getKeyCode(), false))) {
 			return true;
 		}
+		// Cartridge: botão "2468": na tela de jogo, as setas viram 2, 4, 6 e 8 (as listas seguem com setas).
+		int digit = dpadAsDigits && current instanceof Canvas ? ScreenKeys.digitFor(event.getKeyCode()) : -1;
+		if (digit >= 0) {
+			event = new KeyEvent(event.getDownTime(), event.getEventTime(), event.getAction(), digit,
+					event.getRepeatCount(), event.getMetaState(), event.getDeviceId(), event.getScanCode(),
+					event.getFlags(), event.getSource());
+		}
 		// Cartridge: nas telas nativas (listas, formulários), 5 confirma e as soft keys clicam a barra.
 		if (current instanceof Screen) {
 			Boolean handled = dispatchScreenKey((Screen) current, event);
@@ -930,11 +937,18 @@ public class MicroActivity extends AppCompatActivity {
 	}
 
 	private static final long SCREEN_SAMPLE_MS = 500;
-	// Desiste depois de 240 amostras sem decidir (tenta de novo na próxima vez): 2 minutos de jogo com
-	// um Canvas em tela cheia na tela, não de relógio (menu ☰, telas nativas e app em segundo plano
-	// não contam).
+	// Desiste depois de 240 amostras em que a tela mudou, sem decidir (tenta de novo na próxima vez):
+	// 2 minutos de animação com um Canvas em tela cheia. Telas paradas (abertura, menus, histórias que
+	// esperam uma tecla), o menu ☰, as telas nativas e o app em segundo plano não gastam esse limite.
 	private static final int SCREEN_MAX_SAMPLES = 240;
 	private final Handler screenHandler = new Handler(Looper.getMainLooper());
+	private boolean dpadAsDigits; // Cartridge: botão "2468"
+
+	/** Cartridge: liga ou desliga o direcional como 2, 4, 6 e 8 na tela de jogo. */
+	public void setDpadAsDigits(boolean on) {
+		dpadAsDigits = on;
+	}
+
 	private final Runnable screenSampler = this::sampleScreen;
 	private ScreenUsageListener screenUsageListener;
 	private ScreenUsage screenUsage;
@@ -973,8 +987,9 @@ public class MicroActivity extends AppCompatActivity {
 				screenPixels = new int[size];
 			}
 			if (size > 0 && canvas.copyScreen(screenPixels)) {
-				screenUsage.addSample(screenPixels);
-				screenSamples++;
+				if (screenUsage.addSample(screenPixels)) {
+					screenSamples++;
+				}
 			}
 			if (screenUsage.isDecided()) {
 				screenUsageListener = null;

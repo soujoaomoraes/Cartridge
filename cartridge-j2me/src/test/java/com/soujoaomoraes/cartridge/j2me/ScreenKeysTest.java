@@ -23,6 +23,16 @@ import org.junit.Test;
 
 public class ScreenKeysTest {
 	@Test
+	public void direcionalVira2468() {
+		assertEquals(KeyEvent.KEYCODE_2, ScreenKeys.digitFor(KeyEvent.KEYCODE_DPAD_UP));
+		assertEquals(KeyEvent.KEYCODE_4, ScreenKeys.digitFor(KeyEvent.KEYCODE_DPAD_LEFT));
+		assertEquals(KeyEvent.KEYCODE_6, ScreenKeys.digitFor(KeyEvent.KEYCODE_DPAD_RIGHT));
+		assertEquals(KeyEvent.KEYCODE_8, ScreenKeys.digitFor(KeyEvent.KEYCODE_DPAD_DOWN));
+		assertEquals(-1, ScreenKeys.digitFor(KeyEvent.KEYCODE_5));
+		assertEquals(-1, ScreenKeys.digitFor(KeyEvent.KEYCODE_DPAD_CENTER));
+	}
+
+	@Test
 	public void cincoEABotaoAConfirmam() {
 		assertEquals(ScreenKeys.CONFIRM, ScreenKeys.action(KeyEvent.KEYCODE_5, false));
 		assertEquals(ScreenKeys.CONFIRM, ScreenKeys.action(KeyEvent.KEYCODE_NUMPAD_5, false));

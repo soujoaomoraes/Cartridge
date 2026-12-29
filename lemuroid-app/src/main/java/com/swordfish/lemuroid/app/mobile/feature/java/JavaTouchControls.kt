@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Gravity
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -28,6 +29,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.soujoaomoraes.cartridge.j2me.ScreenKeys
+import com.swordfish.lemuroid.R
 import com.swordfish.touchinput.radial.LemuroidPadTheme
 import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
 import com.swordfish.touchinput.radial.layouts.J2MELeft
@@ -60,11 +62,20 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
         if (content.getTag(TAG_KEY) != null) return
 
         val numpad = mutableStateOf(false)
+        val digits = mutableStateOf(JavaGameMenu.isDpadDigits(activity))
+        activity.setDpadAsDigits(digits.value)
         val input =
             JavaKeyInput(
                 send = { keyCode, pressed -> sendKey(activity, keyCode, pressed) },
                 onToggleNumpad = { numpad.value = !numpad.value },
                 onMenu = { activity.openOptionsMenu() },
+                onToggleDigits = {
+                    digits.value = !digits.value
+                    activity.setDpadAsDigits(digits.value)
+                    JavaGameMenu.setDpadDigits(activity, digits.value)
+                    val message = if (digits.value) R.string.cartridge_java_dpad_digits else R.string.cartridge_java_dpad_arrows
+                    Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
+                },
             )
         content.setTag(TAG_KEY, input)
         // O ☰ (toque, Select, Guide e o voltar do Android) abre o menu do Cartridge, não o do motor.
@@ -74,8 +85,8 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
         // chegam ao jogo (jogos de toque, listas e formulários).
         // O contêiner de tela inteira não é clicável, então não segura toques.
         val container = FrameLayout(activity)
-        val left = addSide(container, Gravity.BOTTOM or Gravity.START) { Side(input, left = true, numpad = false) }
-        val right = addSide(container, Gravity.BOTTOM or Gravity.END) { Side(input, left = false, numpad = numpad.value) }
+        val left = addSide(container, Gravity.BOTTOM or Gravity.START) { Side(input, left = true, numpad = false, digits = digits.value) }
+        val right = addSide(container, Gravity.BOTTOM or Gravity.END) { Side(input, left = false, numpad = numpad.value, digits = false) }
         // A tela do jogo fica fora do controle: em pé, acima dele; deitado, entre os dois lados.
         val updateArea = {
             if (left.width > 0 && right.width > 0) {
@@ -142,6 +153,7 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
         input: JavaKeyInput,
         left: Boolean,
         numpad: Boolean,
+        digits: Boolean,
     ) {
         val settings = TouchControllerSettingsManager.Settings()
         val configuration = LocalConfiguration.current
@@ -159,7 +171,7 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
             CompositionLocalProvider(LocalLemuroidPadTheme provides LemuroidPadTheme()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                     val pad = Modifier.fillMaxWidth()
-                    if (left) J2MELeft(pad, settings) else J2MERight(pad, settings, numpad)
+                    if (left) J2MELeft(pad, settings, digits) else J2MERight(pad, settings, numpad)
                 }
             }
         }

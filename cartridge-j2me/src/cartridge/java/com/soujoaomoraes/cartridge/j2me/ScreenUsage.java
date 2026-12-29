@@ -46,13 +46,13 @@ public final class ScreenUsage {
 		this.height = height;
 	}
 
-	/** Uma amostra da tela (width * height pixels, linha a linha). */
-	public void addSample(int[] pixels) {
+	/** Uma amostra da tela (width * height pixels, linha a linha). Diz se ela mudou desde a anterior. */
+	public boolean addSample(int[] pixels) {
 		if (pixels.length != width * height) {
 			throw new IllegalArgumentException("amostra de " + pixels.length + " pixels");
 		}
+		boolean changed = false;
 		if (previous != null) {
-			boolean changed = false;
 			for (int y = 0; y < height; y++) {
 				int row = y * width;
 				for (int x = 0; x < width; x++) {
@@ -72,6 +72,7 @@ public final class ScreenUsage {
 			previous = new int[pixels.length];
 		}
 		System.arraycopy(pixels, 0, previous, 0, pixels.length);
+		return changed;
 	}
 
 	private boolean isReady() {

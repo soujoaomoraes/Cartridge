@@ -23,6 +23,16 @@ class JavaGameMenuTest {
     }
 
     @Test
+    fun oDirecionalComNumerosFicaGuardadoPorJogo() {
+        val configDir = java.io.File(tmp.root, "outro/jogo")
+        assertFalse(JavaGameMenu.isDpadDigits(configDir))
+        JavaGameMenu.setDpadDigits(configDir, true)
+        assertTrue(JavaGameMenu.isDpadDigits(configDir))
+        JavaGameMenu.setDpadDigits(configDir, false)
+        assertFalse(JavaGameMenu.isDpadDigits(configDir))
+    }
+
+    @Test
     fun marcarCriaAPastaSeFaltar() {
         val configDir = java.io.File(tmp.root, "novo/jogo")
         JavaGameMenu.markSizeChecked(configDir)

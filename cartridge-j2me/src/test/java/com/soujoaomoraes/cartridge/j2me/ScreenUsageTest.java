@@ -59,6 +59,15 @@ public class ScreenUsageTest {
 		return usage;
 	}
 
+	/** Só a amostra que muda a tela conta: o motor usa isso para não gastar o limite em telas paradas. */
+	@Test
+	public void addSampleDizSeATelaMudou() {
+		ScreenUsage usage = new ScreenUsage(W, H);
+		assertFalse(usage.addSample(frame(0, 176, 208)));
+		assertFalse(usage.addSample(frame(0, 176, 208)));
+		assertTrue(usage.addSample(frame(1, 176, 208)));
+	}
+
 	private static ScreenUsage play(int gameW, int gameH, int frames) {
 		return play(W, H, 0, 0, gameW, gameH, frames);
 	}

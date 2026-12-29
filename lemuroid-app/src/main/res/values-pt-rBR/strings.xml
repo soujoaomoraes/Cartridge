@@ -264,6 +264,8 @@
     <string name="cartridge_java_m3g_missing">Este jogo usa o 3D da Nokia, que não vem no app.\n\nBaixe o arquivo cartridge-m3g.zip em https://github.com/soujoaomoraes/cartridge-m3g/releases e ponha, sem abrir, na pasta bios dentro da pasta de jogos. Depois, em Configurações, toque em \"Procurar jogos de novo\".</string>
     <string name="cartridge_java_m3g_version">O arquivo cartridge-m3g.zip da pasta bios não é o que esta versão do Cartridge espera.\n\nBaixe o mais novo em https://github.com/soujoaomoraes/cartridge-m3g/releases, troque o da pasta bios e, em Configurações, toque em \"Procurar jogos de novo\".</string>
     <string name="cartridge_java_m3g_error">Não foi possível preparar o 3D da Nokia (cartridge-m3g.zip da pasta bios) neste aparelho.\n\nConfira se há espaço livre e tente de novo. Se continuar, baixe o arquivo outra vez em https://github.com/soujoaomoraes/cartridge-m3g/releases.</string>
+    <string name="cartridge_java_dpad_digits">Direcional: 2, 4, 6 e 8</string>
+    <string name="cartridge_java_dpad_arrows">Direcional: setas</string>
     <string name="cartridge_java_menu_continue">Continuar</string>
     <string name="cartridge_java_menu_screen_size">Tamanho da tela: %1$s</string>
     <string name="cartridge_java_menu_rotate">Girar a tela</string>
@@ -274,5 +276,5 @@
     <string name="cartridge_java_rotate_device">Seguir o aparelho</string>
     <string name="cartridge_java_rotate_portrait">Em pé</string>
     <string name="cartridge_java_rotate_landscape">Deitado</string>
-    <string name="cartridge_java_controls_text">Na tela\n• Direcional: as setas do celular\n• 5: confirma (OK)\n• Soft◀ e Soft▶: os dois botões de baixo da tela do celular\n• C: volta e apaga\n• 123: mostra o teclado do celular (1 a 9, *, 0 e #)\n• ☰: este menu\n\nNo controle\n• Direcional: setas\n• A = 5, B = C\n• X = Soft◀, Y e Start = Soft▶\n• L1 = *, R1 = #, L2 = 0\n• Select: este menu</string>
+    <string name="cartridge_java_controls_text">Na tela\n• Direcional: as setas do celular\n• 5: confirma (OK)\n• Soft◀ e Soft▶: os dois botões de baixo da tela do celular\n• C: volta e apaga\n• 123: mostra o teclado do celular (1 a 9, *, 0 e #)\n• 2468: para jogos que andam com 2, 4, 6 e 8, o direcional passa a mandar esses números (aceso = ligado; vale também no controle)\n• ☰: este menu\n\nNo controle\n• Direcional: setas\n• A = 5, B = C\n• X = Soft◀, Y e Start = Soft▶\n• L1 = *, R1 = #, L2 = 0\n• Select: este menu</string>
 </resources>

@@ -27,6 +27,33 @@ object JavaGameMenu {
 
     fun isSizeChecked(configDir: File) = File(configDir, SIZE_CHECKED).isFile
 
+    // Botão "2468" do controle: guardado por jogo, na pasta de configuração dele.
+    private const val DPAD_DIGITS = "cartridge-direcional-2468"
+
+    fun isDpadDigits(configDir: File) = File(configDir, DPAD_DIGITS).isFile
+
+    fun setDpadDigits(
+        configDir: File,
+        on: Boolean,
+    ) {
+        val file = File(configDir, DPAD_DIGITS)
+        if (on) {
+            configDir.mkdirs()
+            file.writeText("1")
+        } else {
+            file.delete()
+        }
+    }
+
+    fun isDpadDigits(activity: MicroActivity): Boolean = configDir(activity)?.let { isDpadDigits(it) } ?: false
+
+    fun setDpadDigits(
+        activity: MicroActivity,
+        on: Boolean,
+    ) {
+        configDir(activity)?.let { setDpadDigits(it, on) }
+    }
+
     fun markSizeChecked(configDir: File) {
         configDir.mkdirs()
         File(configDir, SIZE_CHECKED).writeText("1")

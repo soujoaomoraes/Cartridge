@@ -13,6 +13,7 @@ class JavaKeyInput(
     private val send: (keyCode: Int, pressed: Boolean) -> Unit,
     private val onToggleNumpad: () -> Unit,
     private val onMenu: () -> Unit,
+    private val onToggleDigits: () -> Unit = {},
 ) {
     private val pressedKeys = linkedSetOf<Int>()
     private var directionKeys = emptySet<Int>()
@@ -36,6 +37,12 @@ class JavaKeyInput(
                 if (pressed) {
                     releaseButtons()
                     onToggleNumpad()
+                }
+            J2MEPad.KEY_TOGGLE_DIGITS ->
+                if (pressed) {
+                    // Solta a seta apertada antes da troca, senão ela ficaria presa no jogo.
+                    direction(0f, 0f)
+                    onToggleDigits()
                 }
             KeyEvent.KEYCODE_BUTTON_MODE -> if (pressed) onMenu()
             else -> {
