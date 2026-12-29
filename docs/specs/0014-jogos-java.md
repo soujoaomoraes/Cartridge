@@ -1,6 +1,6 @@
 # Spec 0014: Jogos Java
 
-**Status:** em andamento (OK do João em 2026-12-29: "siga o projeto"). **Criada:** 2026-12-29. **Atualizada:** 2026-12-29.
+**Status:** concluída (v1.0 publicada em 2026-12-29). **Criada:** 2026-12-29. **Atualizada:** 2026-12-29.
 
 ## O que é
 Os jogos Java dos celulares antigos (Nokia, Sony Ericsson, Motorola; ex.: Asphalt) viram **mais um console do Cartridge**, chamado **"Jogos Java"**: pasta própria, launcher, favoritos, os controles em círculo e o menu ☰. É a última peça da **v1.0** (com Wii, GameCube e Dreamcast, já no app).
@@ -75,7 +75,7 @@ A pesquisa, o teste dos motores e as decisões do João estão em [`docs/referen
 - [x] 7. Repositório `cartridge-m3g` (público, EPL), workflow e Release do zip. O app reconhece o zip na pasta `bios`, carrega o 3D e avisa quando ele falta. Teste com o Asphalt 3, o Speedchaser 3D e o Playman.
 - [x] 8. Os 6 jogos de teste no emulador; depois, no celular do João.
 - [x] 9. Guia de uso, README, Sobre (créditos do J2ME Loader e da Nokia), arquitetura e `CLAUDE.md`.
-- [ ] 10. **v1.0**: Release com APK **só com o OK do João**.
+- [x] 10. **v1.0**: Release com APK **só com o OK do João** (OK em 2026-12-29; publicada).
 
 ## Histórico
 - 2026-12-28: teste dos motores (SquirrelJME não serve; J2ME Loader roda 5 de 6) e controle A + "123" escolhido.
@@ -99,3 +99,4 @@ A pesquisa, o teste dos motores e as decisões do João estão em [`docs/referen
 - 2026-12-29: **passo 9 feito** (documentação): README (Jogos Java na tabela, pasta `java`, controles com "123" e "2468", 3D da Nokia no `cartridge-m3g.zip` da pasta `bios`, créditos e licença), Guia de uso (item "5. Jogos Java", pt-BR e inglês), Sobre (créditos ao J2ME Loader e por que o 3D da Nokia não vem no app), [`docs/arquitetura/jogos-java.md`](../arquitetura/jogos-java.md) novo, visão geral (módulos `cartridge-j2me`, spec 0014) e a página do app (33 consoles, com Wii, Dreamcast e Jogos Java). Falta só o passo 10 (v1.0, com o OK do João).
 - 2026-12-29: **dois ajustes pedidos pelo João, testando no celular.** (1) Os botões da direita (#, *, 5 e 0) estavam juntos demais: agora ficam na borda do círculo e do mesmo tamanho que os do PS1 e da Nintendo (o PadKit põe 4 botões no raio 1 com tamanho sin(π/4)/(1+sin(π/4)) ≈ 0,414; antes era raio 0,62 e 0,36). (2) O ☰ abria com um toque; agora, como nos outros consoles, **abre segurado** por meio segundo, com a mesma animação no centro da tela (`JavaMenuHold`; o Select e o Guide do controle físico continuam abrindo direto). No primeiro teste no celular o jogo fechava ao segurar: a animação estava fora do tema dos botões (`LemuroidPadTheme is missing`); corrigido e testado de novo (toque rápido não abre, segurar abre, 5 funciona). 62 testes do motor, 262 do app.
 - 2026-12-29: **passo 10 começado (OK do João: "pode").** Achado antes da tag: o release usa R8 e o motor não tinha regras, então os jogos (convertidos na hora, chamam as classes pelo nome) e o 3D da Nokia quebrariam só no APK final. Regras novas em `consumer-rules.pro` dos dois módulos do motor. Versão 1.0 (`versionCode` 4), notas em `docs/releases/v1.0.md`. APK de release x86_64 testado no emulador por cima da v0.1: Prince of Persia, ☰ segurado, Speedchaser 3D correndo em 3D e um jogo de GBA.
+- 2026-12-29: **passo 10 feito, spec concluída.** PR #82 e tag `v1.0`: Release https://github.com/soujoaomoraes/Cartridge/releases/tag/v1.0 (pré-lançamento, como as anteriores), `Cartridge-v1.0.apk` de 112 MB (arm64), SHA-256 conferido com o `SHA256SUMS` e assinatura com a chave do Cartridge (`84:92:67:…:AA:62`). Falta instalar no celular do João, quando ele liberar.
