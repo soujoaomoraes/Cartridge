@@ -110,11 +110,42 @@ public class M3gModuleTest {
 		try {
 			M3gModule.install(module("1"), tmp.newFolder("m3g"), new String[]{"armeabi-v7a"});
 			fail();
-		} catch (M3gModule.WrongVersionException e) {
-			fail();
-		} catch (IOException expected) {
+		} catch (M3gModule.NoAbiException expected) {
 			// sem o ABI do aparelho no zip
 		}
+	}
+
+	@Test
+	public void abiDoProcessoPelaPastaDeBibliotecas() {
+		assertEquals("arm64-v8a", M3gModule.abiOf("/data/app/~~x/com.a-1/lib/arm64"));
+		assertEquals("x86_64", M3gModule.abiOf("/data/app/com.a-1/lib/x86_64/"));
+		assertEquals("armeabi-v7a", M3gModule.abiOf("/data/app/com.a-1/lib/arm"));
+		assertEquals("x86", M3gModule.abiOf("/data/app/com.a-1/lib/x86"));
+		assertEquals(null, M3gModule.abiOf("/data/app/com.a-1/lib"));
+		assertEquals(null, M3gModule.abiOf(null));
+	}
+
+	@Test
+	public void linkDaMensagemParaAntesDaPontuacao() {
+		String url = M3gModule.DOWNLOAD_URL;
+		for (String text : new String[]{
+				"Baixe o mais novo em " + url + ", troque o da pasta bios.",
+				"Baixe em " + url + " e ponha.",
+				"Veja " + url + "."}) {
+			java.util.regex.Matcher m = M3gModule.LINK.matcher(text);
+			assertTrue(text, m.find());
+			assertEquals(text, url, m.group());
+			assertFalse(text, m.find());
+		}
+	}
+
+	@Test
+	public void zipTrocadoDepoisNaoMexeNoQueFoiAberto() throws IOException {
+		File root = tmp.newFolder("m3g");
+		File zip = module("1");
+		M3gModule.Installed installed = M3gModule.install(zip, root, new String[]{"x86_64"});
+		assertTrue("a cópia temporária do zip é apagada", new File(root.getParentFile(), root.getName() + ".zip.tmp").exists() == false);
+		assertTrue(installed.dex.getParentFile().getName().startsWith("v1-"));
 	}
 
 	@Test

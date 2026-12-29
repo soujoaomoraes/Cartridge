@@ -345,6 +345,7 @@
     <string name="cartridge_java_error">Could not open this game. Check that the file is a Java game (.jar).</string>
     <string name="cartridge_java_m3g_missing">This game uses Nokia\'s 3D, which is not included in the app.\n\nDownload cartridge-m3g.zip from https://github.com/soujoaomoraes/cartridge-m3g/releases and put it, unopened, in the bios folder inside your games folder. Then, in Settings, tap \"Rescan\".</string>
     <string name="cartridge_java_m3g_version">The cartridge-m3g.zip file in the bios folder is not the one this version of Cartridge expects.\n\nDownload the latest from https://github.com/soujoaomoraes/cartridge-m3g/releases, replace the one in the bios folder and, in Settings, tap \"Rescan\".</string>
+    <string name="cartridge_java_m3g_error">Could not prepare Nokia\'s 3D (cartridge-m3g.zip in the bios folder) on this device.\n\nCheck that there is free space and try again. If it keeps failing, download the file again from https://github.com/soujoaomoraes/cartridge-m3g/releases.</string>
     <string name="cartridge_java_menu_continue">Continue</string>
     <string name="cartridge_java_menu_screen_size">Screen size: %1$s</string>
     <string name="cartridge_java_menu_rotate">Rotate screen</string>

@@ -25,7 +25,6 @@ import kotlinx.coroutines.withContext
 import ru.playsoftware.j2meloader.config.Config
 import java.io.File
 import java.io.IOException
-import java.util.regex.Pattern
 import java.security.MessageDigest
 import javax.microedition.shell.MicroLoader
 import javax.microedition.util.ContextHolder
@@ -96,8 +95,7 @@ class JavaGameActivity : ComponentActivity() {
         (contentView() as? TextView)?.apply {
             setText(message)
             setPadding(MESSAGE_PADDING, MESSAGE_PADDING, MESSAGE_PADDING, MESSAGE_PADDING)
-            // Só o endereço vira link ("cartridge-m3g.zip" também parece um site: .zip é domínio).
-            Linkify.addLinks(this, Pattern.compile("https://\\S+"), null)
+            Linkify.addLinks(this, M3gModule.LINK, null)
         }
     }
 
@@ -133,7 +131,9 @@ class JavaGameActivity : ComponentActivity() {
         val zip = File(File(filesDir, "system"), CartridgeBios.M3G_FILE)
         if (!zip.isFile) return R.string.cartridge_java_m3g_missing
         return try {
-            val installed = M3gModule.install(zip, File(filesDir, M3G_DIR), Build.SUPPORTED_ABIS)
+            // O ABI do processo, não o do aparelho (APK arm64 num x86_64 com tradução roda como arm64).
+            val abis = M3gModule.abiOf(applicationInfo.nativeLibraryDir)?.let { arrayOf(it) } ?: Build.SUPPORTED_ABIS
+            val installed = M3gModule.install(zip, File(filesDir, M3G_DIR), abis)
             val loader = DexClassLoader(installed.dex.path, codeCacheDir.path, installed.libDir.path, classLoader)
             MicroLoader.setM3gClassLoader(loader)
             null
@@ -141,8 +141,9 @@ class JavaGameActivity : ComponentActivity() {
             Log.e(TAG, "cartridge-m3g.zip de outra versão", e)
             R.string.cartridge_java_m3g_version
         } catch (e: IOException) {
+            // Zip sem o ABI do aparelho, disco cheio, zip estragado...
             Log.e(TAG, "Não consegui abrir o cartridge-m3g.zip", e)
-            R.string.cartridge_java_m3g_version
+            R.string.cartridge_java_m3g_error
         }
     }
 

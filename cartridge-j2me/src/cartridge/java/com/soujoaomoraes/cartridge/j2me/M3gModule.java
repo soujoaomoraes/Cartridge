@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Enumeration;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -38,6 +39,11 @@ public final class M3gModule {
 	/** A versão do zip que este motor espera (versao.txt). */
 	public static final int VERSION = 1;
 	public static final String DOWNLOAD_URL = "https://github.com/soujoaomoraes/cartridge-m3g/releases";
+	/**
+	 * Só o endereço das mensagens vira link, sem a pontuação que vem logo depois ("cartridge-m3g.zip"
+	 * também pareceria um site: .zip é domínio).
+	 */
+	public static final Pattern LINK = Pattern.compile("https://[^\\s]*[^\\s,.;:)]");
 
 	private static final byte[] M3G_PACKAGE = "javax/microedition/m3g/".getBytes(StandardCharsets.US_ASCII);
 	private static final String DEX = "m3g.dex";
@@ -53,6 +59,32 @@ public final class M3gModule {
 		WrongVersionException(String found) {
 			super("cartridge-m3g.zip versão '" + found + "', esperada " + VERSION);
 			this.found = found;
+		}
+	}
+
+	/** O zip não tem a biblioteca para o ABI deste processo. */
+	public static final class NoAbiException extends IOException {
+		NoAbiException() {
+			super("cartridge-m3g.zip sem a biblioteca para este aparelho");
+		}
+	}
+
+	/**
+	 * O ABI em que o processo roda, pela pasta das bibliotecas nativas do app (applicationInfo
+	 * .nativeLibraryDir termina em lib/arm64, lib/x86_64...). Build.SUPPORTED_ABIS diz o que o aparelho
+	 * aceita, não o que o processo usa (um APK só arm64 num x86_64 com tradução roda como arm64).
+	 */
+	public static String abiOf(String nativeLibraryDir) {
+		if (nativeLibraryDir == null) {
+			return null;
+		}
+		String name = new File(nativeLibraryDir).getName();
+		switch (name) {
+			case "arm64": return "arm64-v8a";
+			case "arm": return "armeabi-v7a";
+			case "x86_64":
+			case "x86": return name;
+			default: return null;
 		}
 	}
 
@@ -91,6 +123,23 @@ public final class M3gModule {
 	 * zip já foi aberto, usa o que está lá. Aberturas de zips antigos são apagadas.
 	 */
 	public static Installed install(File zipFile, File destRoot, String[] abis) throws IOException {
+		// Lê de uma cópia: se a procura de jogos trocar o zip no meio, o hash e o conteúdo continuam do
+		// mesmo arquivo.
+		File parent = destRoot.getAbsoluteFile().getParentFile();
+		if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+			throw new IOException("Não consegui criar " + parent);
+		}
+		File copy = new File(parent, destRoot.getName() + ".zip.tmp");
+		try {
+			copyFile(zipFile, copy);
+			return installCopy(copy, destRoot, abis);
+		} finally {
+			//noinspection ResultOfMethodCallIgnored
+			copy.delete();
+		}
+	}
+
+	private static Installed installCopy(File zipFile, File destRoot, String[] abis) throws IOException {
 		try (ZipFile zip = new ZipFile(zipFile)) {
 			ZipEntry versionEntry = zip.getEntry("versao.txt");
 			String version = "";
@@ -110,7 +159,7 @@ public final class M3gModule {
 				}
 			}
 			if (abi == null) {
-				throw new IOException("cartridge-m3g.zip sem a biblioteca para este aparelho");
+				throw new NoAbiException();
 			}
 			File dir = new File(destRoot, "v" + VERSION + "-" + sha256(zipFile).substring(0, 16) + "-" + abi);
 			File dex = new File(dir, DEX);
@@ -135,7 +184,19 @@ public final class M3gModule {
 	}
 
 	private static void copy(ZipFile zip, ZipEntry entry, File target) throws IOException {
-		try (InputStream in = zip.getInputStream(entry); OutputStream out = new FileOutputStream(target)) {
+		try (InputStream in = zip.getInputStream(entry)) {
+			copyStream(in, target);
+		}
+	}
+
+	private static void copyFile(File source, File target) throws IOException {
+		try (InputStream in = new java.io.FileInputStream(source)) {
+			copyStream(in, target);
+		}
+	}
+
+	private static void copyStream(InputStream in, File target) throws IOException {
+		try (OutputStream out = new FileOutputStream(target)) {
 			byte[] buffer = new byte[64 * 1024];
 			int n;
 			while ((n = in.read(buffer)) > 0) {
