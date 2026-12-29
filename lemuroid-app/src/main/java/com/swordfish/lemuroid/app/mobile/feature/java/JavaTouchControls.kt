@@ -69,6 +69,7 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
         content.setTag(TAG_KEY, input)
         // O ☰ (toque, Select, Guide e o voltar do Android) abre o menu do Cartridge, não o do motor.
         activity.setCartridgeMenu { JavaGameMenu.show(activity) }
+        JavaGameMenu.watchScreenSize(activity)
         // Uma camada por lado, do tamanho do controle, presa nos cantos de baixo: os toques fora dela
         // chegam ao jogo (jogos de toque, listas e formulários).
         // O contêiner de tela inteira não é clicável, então não segura toques.

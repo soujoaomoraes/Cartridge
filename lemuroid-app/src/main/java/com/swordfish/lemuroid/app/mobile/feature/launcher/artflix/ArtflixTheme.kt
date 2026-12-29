@@ -147,10 +147,13 @@ object ArtflixTheme : LauncherTheme {
         val colors = state.palette.colorsFor(console)
         val size = block.games.size
 
+        val art = LauncherArt.bigArt(game.coverFrontUrl)
         ArtflixFrame(
             colors = colors,
-            art = LauncherArt.bigArt(game.coverFrontUrl),
+            art = art,
             artFallback = console,
+            // Jogo sem arte grande (ex.: jogos Java, que só têm um ícone): o wallpaper do console.
+            wallpaper = if (art.isEmpty()) state.wallpaperOf(block) else null,
             icon = { modifier, tint -> MetaIcon(meta, modifier, tint) },
             title = game.title,
             subtitle = meta?.let { metaLine(stringResource(it.titleResId), it) } ?: "",

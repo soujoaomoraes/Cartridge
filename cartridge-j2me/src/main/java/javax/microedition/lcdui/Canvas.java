@@ -663,6 +663,22 @@ public abstract class Canvas extends Displayable {
 		return height;
 	}
 
+	// Cartridge: cópia da tela mostrada (getWidth() x getHeight()), para descobrir que parte dela o
+	// jogo usa (ScreenUsage). Devolve false se ainda não há tela ou o tamanho não bate.
+	public boolean copyScreen(int[] out) {
+		synchronized (bufferLock) {
+			if (offscreenCopy == null || out.length != width * height) {
+				return false;
+			}
+			Bitmap bitmap = offscreenCopy.getBitmap();
+			if (bitmap == null || bitmap.getWidth() < width || bitmap.getHeight() < height) {
+				return false;
+			}
+			bitmap.getPixels(out, 0, width, 0, 0, width, height);
+			return true;
+		}
+	}
+
 	protected abstract void paint(Graphics g);
 
 	public final void repaint() {

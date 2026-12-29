@@ -350,6 +350,7 @@
     <string name="cartridge_java_menu_screen_size">Screen size: %1$s</string>
     <string name="cartridge_java_menu_rotate">Rotate screen</string>
     <string name="cartridge_java_menu_controls">Show controls</string>
+    <string name="cartridge_java_size_auto">Screen set to %1$s, the game\'s size. To change it: ☰ › Screen size.</string>
     <string name="cartridge_java_size_title">Screen size (the game restarts)</string>
     <string name="cartridge_java_size_game">(game\'s own)</string>
     <string name="cartridge_java_rotate_device">Follow the device</string>

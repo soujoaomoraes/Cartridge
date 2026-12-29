@@ -35,8 +35,8 @@ public final class ScreenSize {
 			"MIDxlet-Application-Resolution",
 	};
 
-	private static final int[][] STANDARD = {
-			{128, 160}, {176, 208}, {176, 220}, {240, 320}, {320, 240}, {360, 640},
+	static final int[][] STANDARD = {
+			{128, 128}, {128, 160}, {176, 208}, {176, 220}, {240, 320}, {320, 240}, {360, 640},
 	};
 
 	private static final int MIN = 64;

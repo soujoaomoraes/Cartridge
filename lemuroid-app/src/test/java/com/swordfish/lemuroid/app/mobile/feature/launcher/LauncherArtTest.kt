@@ -50,4 +50,13 @@ class LauncherArtTest {
 
     @Test
     fun nullCoverHasNoCandidates() = assertEquals(emptyList<String>(), LauncherArt.tileArt(null))
+
+    @Test
+    fun javaIconIsNotStretchedAsBigArt() {
+        // O ícone de um jogo Java (32 px) ampliado ficava todo quadriculado: no lugar, o wallpaper do console.
+        val icon = "file:///data/user/0/app/files/cartridge-java-icones/abc.png"
+        assertEquals(emptyList<String>(), LauncherArt.bigArt(icon))
+        assertEquals(listOf(icon), LauncherArt.tileArt(icon))
+        assertEquals(icon, LauncherArt.cover(icon))
+    }
 }

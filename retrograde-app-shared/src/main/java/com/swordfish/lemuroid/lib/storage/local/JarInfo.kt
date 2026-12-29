@@ -18,7 +18,7 @@ object JarInfo {
     private const val MAX_MANIFEST_BYTES = 64 * 1024
     private const val MAX_ICON_BYTES = 512 * 1024
     private const val MAX_NAME_LENGTH = 80
-    private const val ICONS_DIR = "cartridge-java-icones"
+    const val ICONS_DIR = "cartridge-java-icones"
 
     data class Manifest(val name: String?, val iconPath: String?)
 

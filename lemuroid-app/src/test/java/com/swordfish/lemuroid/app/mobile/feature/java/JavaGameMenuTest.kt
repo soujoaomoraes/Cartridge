@@ -3,10 +3,32 @@ package com.swordfish.lemuroid.app.mobile.feature.java
 import javax.microedition.shell.MicroActivity
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /** Menu ☰ dos Jogos Java e o espaço do controle de toque (spec 0014, passo 6). */
 class JavaGameMenuTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    @Test
+    fun oTamanhoSoEConferidoUmaVez() {
+        val configDir = tmp.newFolder("jogo")
+        assertFalse(JavaGameMenu.isSizeChecked(configDir))
+        JavaGameMenu.markSizeChecked(configDir)
+        assertTrue(JavaGameMenu.isSizeChecked(configDir))
+    }
+
+    @Test
+    fun marcarCriaAPastaSeFaltar() {
+        val configDir = java.io.File(tmp.root, "novo/jogo")
+        JavaGameMenu.markSizeChecked(configDir)
+        assertTrue(JavaGameMenu.isSizeChecked(configDir))
+    }
+
     @Test
     fun emPeOControleFicaEmbaixo() {
         // Tela 720x1600; cada lado com 360x468, presos nos cantos de baixo.
@@ -79,14 +101,14 @@ class JavaGameMenuTest {
 
     @Test
     fun oTamanhoDoJogoGanhaAMarca() {
-        val labels = JavaGameMenu.sizeLabels(intArrayOf(128, 128), "(do jogo)")
-        assertEquals(7, labels.size)
-        assertEquals("128x128 (do jogo)", labels[0])
-        assertEquals("240x320", labels[4])
+        val labels = JavaGameMenu.sizeLabels(intArrayOf(132, 176), "(do jogo)")
+        assertEquals(8, labels.size)
+        assertEquals("132x176 (do jogo)", labels[0])
+        assertEquals("240x320", labels[5])
         val semManifesto = JavaGameMenu.sizeLabels(null, "(do jogo)")
-        assertEquals(6, semManifesto.size)
-        assertEquals("240x320", semManifesto[3])
+        assertEquals(7, semManifesto.size)
+        assertEquals("240x320", semManifesto[4])
         val comum = JavaGameMenu.sizeLabels(intArrayOf(176, 208), "(do jogo)")
-        assertEquals("176x208 (do jogo)", comum[1])
+        assertEquals("176x208 (do jogo)", comum[2])
     }
 }

@@ -159,7 +159,8 @@ object Ps5Theme : LauncherTheme {
             // A faixa da imagem começa abaixo dos ícones, que ficam abaixo do recorte da câmera.
             val cutoutTop = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
             val artTop = cutoutTop + s.dp(PORTRAIT_ART_TOP)
-            if (game == null) {
+            // Jogo sem arte grande (ex.: jogos Java, que só têm um ícone): o wallpaper do console.
+            if (game == null || LauncherArt.bigArt(game.coverFrontUrl).isEmpty()) {
                 Wallpaper(state.wallpaperOf(block)?.forScreen(portrait), console, portrait, artTop)
             } else {
                 GameArt(game, console, portrait, artTop)

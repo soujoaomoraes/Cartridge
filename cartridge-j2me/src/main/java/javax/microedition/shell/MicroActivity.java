@@ -34,6 +34,8 @@ import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.IBinder;
 import android.os.SystemClock;
 import android.text.Editable;
@@ -95,6 +97,7 @@ import javax.microedition.location.LocationProviderImpl;
 import javax.microedition.util.ContextHolder;
 
 import com.soujoaomoraes.cartridge.j2me.ScreenKeys;
+import com.soujoaomoraes.cartridge.j2me.ScreenUsage;
 
 import io.reactivex.SingleObserver;
 import io.reactivex.disposables.Disposable;
@@ -921,6 +924,63 @@ public class MicroActivity extends AppCompatActivity {
 		invalidateOptionsMenu();
 	}
 
+	/** Cartridge: o resultado de watchScreenUsage (null: o tamanho atual serve). */
+	public interface ScreenUsageListener {
+		void onScreenUsage(int[] suggestion);
+	}
+
+	private static final long SCREEN_SAMPLE_MS = 500;
+	// Desiste depois de 2 minutos de jogo sem decidir (tenta de novo na próxima vez).
+	private static final int SCREEN_MAX_SAMPLES = 240;
+	private final Handler screenHandler = new Handler(Looper.getMainLooper());
+	private final Runnable screenSampler = this::sampleScreen;
+	private ScreenUsageListener screenUsageListener;
+	private ScreenUsage screenUsage;
+	private int[] screenPixels;
+	private int screenSamples;
+
+	/**
+	 * Cartridge: olha a tela do jogo a cada meio segundo (só com um Canvas na tela, fora do menu ☰) e
+	 * avisa uma vez se ele cabe num tamanho menor (ScreenUsage). Muitos jogos foram feitos para telas
+	 * menores e não dizem isso no manifesto.
+	 */
+	public void watchScreenUsage(ScreenUsageListener listener) {
+		screenUsageListener = listener;
+		screenUsage = null;
+		screenSamples = 0;
+		screenHandler.removeCallbacks(screenSampler);
+		screenHandler.postDelayed(screenSampler, SCREEN_SAMPLE_MS);
+	}
+
+	private void sampleScreen() {
+		ScreenUsageListener listener = screenUsageListener;
+		if (listener == null || isFinishing()) {
+			return;
+		}
+		if (!menuPaused && hasWindowFocus() && current instanceof Canvas) {
+			Canvas canvas = (Canvas) current;
+			int size = canvas.getWidth() * canvas.getHeight();
+			if (screenUsage == null || screenPixels.length != size) {
+				screenUsage = new ScreenUsage(canvas.getWidth(), canvas.getHeight());
+				screenPixels = new int[size];
+			}
+			if (size > 0 && canvas.copyScreen(screenPixels)) {
+				screenUsage.addSample(screenPixels);
+				screenSamples++;
+			}
+			if (screenUsage.isDecided()) {
+				screenUsageListener = null;
+				listener.onScreenUsage(screenUsage.suggestion());
+				return;
+			}
+			if (screenSamples >= SCREEN_MAX_SAMPLES) {
+				screenUsageListener = null;
+				return;
+			}
+		}
+		screenHandler.postDelayed(screenSampler, SCREEN_SAMPLE_MS);
+	}
+
 	// Cartridge: pasta do jogo convertido (o nome dela é a chave da configuração do jogo).
 	public String getAppPath() {
 		return appPath;
@@ -963,6 +1023,8 @@ public class MicroActivity extends AppCompatActivity {
 			container.setTag(R.id.displayable_container, Boolean.TRUE);
 			// Atrás do controle fica preto, como nos outros consoles (o fundo do tema é claro).
 			binding.midletFrame.setBackgroundColor(Color.BLACK);
+			// A faixa da barra de status (a altura da câmera) também: era cinza com a barra escondida.
+			binding.statusbarView.setBackgroundColor(Color.BLACK);
 			container.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> applyControlsArea());
 		}
 		applyControlsArea();
@@ -998,6 +1060,7 @@ public class MicroActivity extends AppCompatActivity {
 
 	@Override
 	protected void onDestroy() {
+		screenHandler.removeCallbacks(screenSampler); // Cartridge
 		// Stop the MIDlet thread explicitly (fixes stuck audio)
 		MidletThread.destroyApp();
 		binding = null;

@@ -268,6 +268,7 @@
     <string name="cartridge_java_menu_screen_size">Tamanho da tela: %1$s</string>
     <string name="cartridge_java_menu_rotate">Girar a tela</string>
     <string name="cartridge_java_menu_controls">Ver os controles</string>
+    <string name="cartridge_java_size_auto">Tela ajustada para %1$s, o tamanho do jogo. Para mudar: ☰ › Tamanho da tela.</string>
     <string name="cartridge_java_size_title">Tamanho da tela (o jogo reinicia)</string>
     <string name="cartridge_java_size_game">(do jogo)</string>
     <string name="cartridge_java_rotate_device">Seguir o aparelho</string>

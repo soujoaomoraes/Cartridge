@@ -2,6 +2,7 @@ package com.swordfish.lemuroid.app.mobile.feature.java
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.soujoaomoraes.cartridge.j2me.ScreenSize
 import com.swordfish.lemuroid.R
@@ -22,6 +23,39 @@ object JavaGameMenu {
     /** O que a JavaGameActivity recebeu do launcher, para o "Reiniciar" abrir o mesmo jogo. */
     @Volatile
     var launchExtras: Bundle? = null
+
+    private const val SIZE_CHECKED = "cartridge-tamanho-conferido"
+
+    fun isSizeChecked(configDir: File) = File(configDir, SIZE_CHECKED).isFile
+
+    fun markSizeChecked(configDir: File) {
+        configDir.mkdirs()
+        File(configDir, SIZE_CHECKED).writeText("1")
+    }
+
+    /**
+     * Na primeira vez que o jogo abre, o motor observa que parte da tela ele usa (spec 0014). Se o jogo
+     * foi feito para uma tela menor (desenha num canto), o tamanho muda e o jogo reabre uma única vez.
+     * Escolher o tamanho pelo ☰ também conta como conferido.
+     */
+    fun watchScreenSize(activity: MicroActivity) {
+        val configDir = configDir(activity) ?: return
+        if (isSizeChecked(configDir)) return
+        activity.watchScreenUsage { suggestion ->
+            if (activity.isFinishing || isSizeChecked(configDir)) return@watchScreenUsage
+            markSizeChecked(configDir)
+            // Relida agora: o "Girar a tela" pode ter mudado a configuração enquanto o motor olhava.
+            val config = loadConfig(activity)
+            if (suggestion != null && config != null && launchExtras != null) {
+                config.screenWidth = suggestion[0]
+                config.screenHeight = suggestion[1]
+                ProfilesManager.saveConfig(config)
+                val message = activity.getString(R.string.cartridge_java_size_auto, ScreenSize.label(suggestion))
+                Toast.makeText(activity.applicationContext, message, Toast.LENGTH_LONG).show()
+                restart(activity)
+            }
+        }
+    }
 
     /**
      * Espaço do controle de toque, medido de cada borda da tela (esquerda, cima, direita, baixo), a partir
@@ -127,6 +161,7 @@ object JavaGameMenu {
                 config.screenWidth = options[which][0]
                 config.screenHeight = options[which][1]
                 ProfilesManager.saveConfig(config)
+                configDir(activity)?.let { markSizeChecked(it) }
                 restart(activity)
             }
             .setOnCancelListener { activity.resumeGame() }
@@ -177,8 +212,12 @@ object JavaGameMenu {
         activity.exitGame()
     }
 
-    private fun loadConfig(activity: MicroActivity): ProfileModel? {
+    private fun configDir(activity: MicroActivity): File? {
         val appPath = activity.appPath ?: return null
-        return ProfilesManager.loadConfig(File(Config.getConfigsDir(), File(appPath).name))
+        return File(Config.getConfigsDir(), File(appPath).name)
+    }
+
+    private fun loadConfig(activity: MicroActivity): ProfileModel? {
+        return ProfilesManager.loadConfig(configDir(activity) ?: return null)
     }
 }
