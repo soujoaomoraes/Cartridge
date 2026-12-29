@@ -261,6 +261,9 @@
     <!-- Jogos Java (spec 0014) -->
     <string name="cartridge_java_preparing">Preparando o jogo…</string>
     <string name="cartridge_java_error">Não consegui abrir este jogo. Confira se o arquivo é um jogo Java (.jar).</string>
+    <string name="cartridge_java_m3g_missing">Este jogo usa o 3D da Nokia, que não vem no app.\n\nBaixe o arquivo cartridge-m3g.zip em https://github.com/soujoaomoraes/cartridge-m3g/releases e ponha, sem abrir, na pasta bios dentro da pasta de jogos. Depois, em Configurações, toque em \"Procurar jogos de novo\".</string>
+    <string name="cartridge_java_m3g_version">O arquivo cartridge-m3g.zip da pasta bios não é o que esta versão do Cartridge espera.\n\nBaixe o mais novo em https://github.com/soujoaomoraes/cartridge-m3g/releases, troque o da pasta bios e, em Configurações, toque em \"Procurar jogos de novo\".</string>
+    <string name="cartridge_java_m3g_error">Não foi possível preparar o 3D da Nokia (cartridge-m3g.zip da pasta bios) neste aparelho.\n\nConfira se há espaço livre e tente de novo. Se continuar, baixe o arquivo outra vez em https://github.com/soujoaomoraes/cartridge-m3g/releases.</string>
     <string name="cartridge_java_menu_continue">Continuar</string>
     <string name="cartridge_java_menu_screen_size">Tamanho da tela: %1$s</string>
     <string name="cartridge_java_menu_rotate">Girar a tela</string>

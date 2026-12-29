@@ -27,3 +27,6 @@ release.jks
 # Cartridge: BIOS do João para testes no emulador (copiadas do MEGA dele). NUNCA no git: repo público
 # e o app não traz BIOS.
 /bios-teste/
+# Cartridge: repositório à parte do 3D da Nokia (EPL-1.0, github.com/soujoaomoraes/cartridge-m3g).
+# Fica aqui só porque tudo do projeto mora nesta pasta; o código EPL nunca entra no git do Cartridge.
+/cartridge-m3g/
