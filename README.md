@@ -20,6 +20,8 @@ Precisa de Android 7.0 ou mais novo, de 64 bits. Os núcleos de emulação já v
 
 O Cartridge é um fork do **[Lemuroid](https://github.com/Swordfish90/Lemuroid)**, criado por **Filippo Scognamiglio ([Swordfish90](https://github.com/Swordfish90))**. Toda a base vem de lá: a emulação ([LibretroDroid](https://github.com/Swordfish90/LibretroDroid)), os controles na tela ([RadialGamePad](https://github.com/Swordfish90/RadialGamePad)), a biblioteca de jogos e a integração com o Android. Muito obrigado por construir tudo isso e compartilhar como software livre.
 
+Os Jogos Java usam o motor do **[J2ME Loader](https://github.com/nikita36078/J2ME-Loader)**, de Nikita Shakarun, Yury Kharchenko (woesss) e colaboradores (Apache-2.0; módulo [`cartridge-j2me`](cartridge-j2me/README.md)). Obrigado também a eles.
+
 Se você procura um emulador estável para o dia a dia, use o Lemuroid oficial ([F-Droid](https://f-droid.org/packages/com.swordfish.lemuroid/) ou [Google Play](https://play.google.com/store/apps/details?id=com.swordfish.lemuroid)).
 
 ## O que muda em relação ao Lemuroid
@@ -27,6 +29,7 @@ Se você procura um emulador estável para o dia a dia, use o Lemuroid oficial (
 - Nome e identificador próprios (`com.soujoaomoraes.cartridge`), para instalar lado a lado com o Lemuroid.
 - Tela inicial estilo EmulationStation com três temas (Artflix, estilo PS5 e estilo PS3), deitada ou em pé, paletas de cor, bloco ★ Favoritos e controle completo pelo gamepad. Artes e wallpapers dos consoles para baixar (Art Book Next e Epic Noir) e fundo próprio por console. Como funciona: [`docs/arquitetura/launcher.md`](docs/arquitetura/launcher.md).
 - Consoles a mais, com núcleos compilados pelo próprio projeto: **PICO-8** (pelo FAKE-08), **TIC-80**, **Sega Saturn** (Yabause sem BIOS; YabaSanshiro, mais rápido, com a BIOS do seu console) e **Dreamcast** (Flycast, com ou sem BIOS). Como funciona: [`docs/arquitetura/nucleos.md`](docs/arquitetura/nucleos.md).
+- **Jogos Java** dos celulares antigos (Nokia, Sony Ericsson, Motorola), com o motor do [J2ME Loader](https://github.com/nikita36078/J2ME-Loader): ficam no launcher como mais um console, com nome e ícone do próprio jogo, teclado de celular na tela e tamanho de tela ajustado sozinho. Como funciona: [`docs/arquitetura/jogos-java.md`](docs/arquitetura/jogos-java.md).
 - BIOS: crie uma pasta `bios` dentro da sua pasta de jogos e coloque lá as BIOS dos seus consoles. O app não traz BIOS nem jogos.
 - Consoles, pastas e BIOS: veja a tabela abaixo.
 
@@ -72,12 +75,17 @@ Escolha uma pasta de jogos no app e crie dentro dela **uma pasta para cada conso
 | DOS | `dos` | | `.dosz` | não | DOSBox Pure |
 | PICO-8 | `pico8` | | `.p8` `.p8.png` | não | FAKE-08 |
 | TIC-80 | `tic80` | | `.tic` | não | TIC-80 |
+| Jogos Java | `java` ou `j2me` | ✔ | `.jar` | só nos jogos 3D da Nokia: `cartridge-m3g.zip` (veja abaixo) | J2ME Loader |
 
 **Arcade:** o nome do `.zip` precisa ser o nome oficial do jogo no FBNeo ou no MAME 2003-Plus (ex.: `sf2.zip`), sem renomear. Um zip feito para outro emulador ou outra versão do MAME pode não abrir.
 
 **Sega CD:** o app escolhe a BIOS pela região no nome do jogo, `(USA)`, `(Europe)` ou `(Japan)`. Se o nome não tiver a região, ele pede as três BIOS; então ponha a região no nome do arquivo ou tenha as três.
 
 **Wii:** o controle de toque padrão é o Wiimote com Nunchuk; o analógico direito mira o ponteiro. Para jogos 2D, troque para "Wiimote deitado", e para jogos que aceitam, "Classic Controller" (menu do jogo › Configurações › Controle 1; vale ao abrir o jogo de novo). "≋" balança o Wiimote e "≋N", o Nunchuk; jogos que dependem muito de movimento ficam difíceis no toque. Não misture jogos de GameCube na pasta `wii`.
+
+**Jogos Java:** ponha os `.jar` na pasta `java` (o `.jad` sozinho não basta). Nome e ícone vêm do próprio jogo. Na primeira vez o jogo leva alguns segundos para ficar pronto; se ele foi feito para uma tela menor, o app ajusta o tamanho sozinho (para trocar: ☰ › Tamanho da tela). Controles: direcional, **5** (OK), **Soft◀** e **Soft▶** (as teclas de baixo da tela do celular), **C** (voltar), **123** para o teclado numérico e **2468** para os jogos que andam com 2, 4, 6 e 8 em vez das setas (aceso, o direcional manda esses números; o app lembra por jogo); no controle físico, A = 5 e B = C, e Select abre o menu. Não há "salvar estado": vale o progresso que o próprio jogo guarda. Internet, SMS e câmera dos jogos não funcionam.
+
+**3D da Nokia (ex.: Asphalt 3):** o código dele tem licença EPL, que não combina com a GPL do Cartridge, então ele não vem no app. Baixe o `cartridge-m3g.zip` da [Release do repositório cartridge-m3g](https://github.com/soujoaomoraes/cartridge-m3g/releases) e ponha **sem abrir** na pasta `bios`, como uma BIOS; depois, em Configurações, toque em "Procurar jogos de novo". Sem ele, os jogos 2D e os 3D da Sony Ericsson rodam normalmente, e um jogo 3D da Nokia mostra um aviso explicando isso.
 
 **Jogos em vários discos** (PS1, PS2, Saturn, Dreamcast, GameCube, Wii): crie um arquivo `.m3u` com o nome de cada disco, um por linha, e abra o `.m3u`.
 
@@ -91,4 +99,4 @@ Detalhes em [`docs/specs/`](docs/specs/). Para compilar, veja [`docs/referencias
 
 ## Licença
 
-GNU GPLv3, a mesma do Lemuroid (veja [`COPYING`](COPYING)).
+GNU GPLv3, a mesma do Lemuroid (veja [`COPYING`](COPYING)). O motor dos Jogos Java ([`cartridge-j2me`](cartridge-j2me/README.md) e `cartridge-j2me-dexlib`) continua Apache-2.0, como o J2ME Loader. O 3D da Nokia (EPL-1.0) não faz parte do Cartridge: fica no repositório [cartridge-m3g](https://github.com/soujoaomoraes/cartridge-m3g).
