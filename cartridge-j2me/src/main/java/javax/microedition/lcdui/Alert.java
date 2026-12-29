@@ -244,6 +244,25 @@ public class Alert extends Screen implements DialogInterface.OnClickListener {
 		return alertDialog;
 	}
 
+	// Cartridge: o 5 e as soft keys do controle de toque clicam os botões do diálogo (as teclas
+	// do toque chegam à tela do jogo, não ao diálogo). Soft▶ prefere o botão de cancelar.
+	public boolean clickDialogButton(boolean preferCancel) {
+		if (alertDialog == null || !alertDialog.isShowing()) {
+			return false;
+		}
+		int[] order = preferCancel
+				? new int[] {DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL, DialogInterface.BUTTON_POSITIVE}
+				: new int[] {DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEUTRAL, DialogInterface.BUTTON_NEGATIVE};
+		for (int which : order) {
+			android.widget.Button button = alertDialog.getButton(which);
+			if (button != null && button.getVisibility() == android.view.View.VISIBLE) {
+				return button.performClick();
+			}
+		}
+		alertDialog.cancel();
+		return true;
+	}
+
 	@Override
 	public void addCommand(Command cmd) {
 		if (cmd != DISMISS_COMMAND) {

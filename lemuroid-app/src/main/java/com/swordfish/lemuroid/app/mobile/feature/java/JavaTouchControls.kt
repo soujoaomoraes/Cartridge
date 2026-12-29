@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import com.soujoaomoraes.cartridge.j2me.ScreenKeys
 import com.swordfish.touchinput.radial.LemuroidPadTheme
 import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
 import com.swordfish.touchinput.radial.layouts.J2MELeft
@@ -88,6 +89,8 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
                 isFocusable = false
                 isFocusableInTouchMode = false
                 descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                // O motor reconhece a camada: um toque nela não fecha o menu de comandos.
+                tag = ScreenKeys.TOUCH_CONTROLS_TAG
                 setContent(content)
             }
         container.addView(

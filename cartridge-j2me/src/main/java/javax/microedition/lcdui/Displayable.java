@@ -164,6 +164,20 @@ public abstract class Displayable {
 		return commands.size();
 	}
 
+	// Cartridge: fecha o menu de comandos, se estiver aberto. Devolve se fechou.
+	public boolean closeMenuIfShowing() {
+		if (softBar == null || !softBar.isMenuShowing()) {
+			return false;
+		}
+		softBar.closeMenu();
+		return true;
+	}
+
+	// Cartridge: tecla do controle com o menu de comandos aberto (ver ScreenKeys).
+	public boolean dispatchMenuKey(android.view.KeyEvent event, int action) {
+		return softBar != null && softBar.dispatchMenuKey(event, action);
+	}
+
 	public Command[] getCommands() {
 		return commands.toArray(new Command[0]);
 	}
