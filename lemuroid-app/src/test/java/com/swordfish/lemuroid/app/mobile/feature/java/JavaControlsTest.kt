@@ -1,7 +1,6 @@
-package com.swordfish.lemuroid.app.mobile.feature.launcher
+package com.swordfish.lemuroid.app.mobile.feature.java
 
 import android.view.KeyEvent
-import com.swordfish.lemuroid.app.mobile.feature.java.JavaKeyInput
 import com.swordfish.touchinput.radial.layouts.J2MEPad
 import gg.padkit.inputevents.InputEvent
 import org.junit.Assert.assertEquals

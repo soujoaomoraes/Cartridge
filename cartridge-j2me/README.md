@@ -31,7 +31,7 @@ Ao atualizar o J2ME Loader: copie o novo commit, apague o que está em "O que fi
 9. `javax/microedition/media/Manager.java`: `createPlayer(String)` chama `Sandbox.checkPlayerLocator` (sem `capture://`).
 10. `src/main/assets/licenses.html`: sem a entrada "Symbian OS".
 11. `javax/microedition/shell/MicroActivity.java`: se a configuração do jogo não abre, apaga e fecha o processo (antes reabria o jogo pela tela de configurações, que não existe aqui); o diálogo de saída não tem o botão "Configurações". `Config.startApp` devolve se abriu o jogo.
-12. `javax/microedition/lcdui/keyboard/KeyMapper.java`: o mapa padrão ganhou os botões do controle físico (A = 5, B = C, X = Soft◀, Y e Start = Soft▶, Select = 0, L1 = \*, R1 = #).
+12. `javax/microedition/lcdui/keyboard/KeyMapper.java`: o mapa padrão ganhou os botões do controle físico (A = 5, B = C, X = Soft◀, Y e Start = Soft▶, L2 = 0, L1 = \*, R1 = #); a `MicroActivity` abre o menu também com Select e Guide (`onKeyUp`).
 
 ## Arquivos novos do Cartridge (Apache-2.0)
 - `src/cartridge/java/org/acra/`: `ACRA` e `ErrorReporter` sem envio de nada, só para o motor funcionar igual.

@@ -394,14 +394,14 @@ public class KeyMapper {
 		map.append(KeyEvent.KEYCODE_DPAD_RIGHT, KEY_RIGHT);
 		map.append(KeyEvent.KEYCODE_ENTER, KEY_FIRE);
 		map.append(KeyEvent.KEYCODE_DEL, KEY_CLEAR);
-		// Cartridge (spec 0014): controle físico. A = 5, B = C, X = Soft◀, Y e Start = Soft▶, Select = 0,
-		// L1 = *, R1 = #. O direcional já vem como as setas.
+		// Cartridge (spec 0014): controle físico. A = 5, B = C, X = Soft◀, Y e Start = Soft▶, L2 = 0,
+		// L1 = *, R1 = #. O direcional já vem como as setas. Select e Guide abrem o menu (MicroActivity).
 		map.put(KeyEvent.KEYCODE_BUTTON_A, KEY_NUM5);
 		map.put(KeyEvent.KEYCODE_BUTTON_B, KEY_CLEAR);
 		map.put(KeyEvent.KEYCODE_BUTTON_X, KEY_SOFT_LEFT);
 		map.put(KeyEvent.KEYCODE_BUTTON_Y, KEY_SOFT_RIGHT);
 		map.put(KeyEvent.KEYCODE_BUTTON_START, KEY_SOFT_RIGHT);
-		map.put(KeyEvent.KEYCODE_BUTTON_SELECT, KEY_NUM0);
+		map.put(KeyEvent.KEYCODE_BUTTON_L2, KEY_NUM0);
 		map.put(KeyEvent.KEYCODE_BUTTON_L1, KEY_STAR);
 		map.put(KeyEvent.KEYCODE_BUTTON_R1, KEY_POUND);
 		return map;

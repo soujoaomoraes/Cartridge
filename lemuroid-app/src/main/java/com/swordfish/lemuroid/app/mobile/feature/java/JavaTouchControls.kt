@@ -42,7 +42,8 @@ import javax.microedition.shell.MicroActivity
  */
 object JavaTouchControls : Application.ActivityLifecycleCallbacks {
     private const val TAG_KEY = 0x0C47_0014
-    private const val MAX_SIDE_WIDTH_DP = 300
+    // Deitado, cada lado não passa disso: a área de toque da PadKit é o retângulo inteiro.
+    private const val MAX_SIDE_WIDTH_DP = 230
     private const val SIDE_HEIGHT_RATIO = 1.3f
 
     fun register(application: Application) {
@@ -99,6 +100,9 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
         )
     }
 
+    // Solta as teclas antes da pausa do motor (Android 10+); no onActivityPaused de novo, por garantia.
+    override fun onActivityPrePaused(activity: Activity) = onActivityPaused(activity)
+
     override fun onActivityPaused(activity: Activity) {
         val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
         (content.getTag(TAG_KEY) as? JavaKeyInput)?.releaseAll()
@@ -122,7 +126,7 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
     ) {
         val settings = TouchControllerSettingsManager.Settings()
         val configuration = LocalConfiguration.current
-        // Cada lado: metade da largura (no máximo 300 dp), com altura para o anel de botões de cima.
+        // Cada lado: metade da largura (no máximo 230 dp), com altura para o anel de botões de cima.
         val width = minOf(configuration.screenWidthDp / 2, MAX_SIDE_WIDTH_DP).dp
         val height = minOf(width * SIDE_HEIGHT_RATIO, configuration.screenHeightDp.dp)
         PadKit(
