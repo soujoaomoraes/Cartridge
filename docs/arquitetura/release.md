@@ -39,7 +39,7 @@ export CARTRIDGE_KEYSTORE_PASSWORD="$(tr -d '\r\n' < chave-assinatura/senha.txt)
 # Para o emulador (x86_64): troque por -PcartridgeAbis=x86_64 (~98 MB).
 ```
 
-O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatório: o R8 pode remover classes que só são usadas por reflexão.
+O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatório: o R8 pode remover classes que só são usadas por reflexão. Os Jogos Java são o caso mais sensível: os jogos são convertidos na hora e chamam as classes do motor pelo nome, e o 3D da Nokia vem de fora do APK. As regras ficam em `cartridge-j2me/consumer-rules.pro` e `cartridge-j2me-dexlib/consumer-rules.pro` (desde a v1.0); para conferir, procure `javax.microedition.lcdui.Canvas -> javax.microedition.lcdui.Canvas` em `lemuroid-app/build/outputs/mapping/freeBundleRelease/mapping.txt`.
 
 ## Versões
 | Versão | versionCode | Data | Notas |
@@ -47,3 +47,4 @@ O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatór
 | v0.1 | 1 | 2026-12-26 | primeiro pré-lançamento |
 | v0.2 | 2 | 2026-12-28 | frontend único, núcleos no APK (arm64, 108 MB), Android 7.0+ |
 | v0.3 | 3 | 2026-12-28 | `neogeo.zip` como BIOS, arrastar na tela toda, README e página próprios (108 MB) |
+| v1.0 | 4 | 2026-12-29 | Wii, Dreamcast, Jogos Java, Configurações em grupos, PS1 com recompilador |
