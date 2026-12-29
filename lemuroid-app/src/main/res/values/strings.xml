@@ -346,14 +346,17 @@
     <string name="cartridge_java_m3g_missing">This game uses Nokia\'s 3D, which is not included in the app.\n\nDownload cartridge-m3g.zip from https://github.com/soujoaomoraes/cartridge-m3g/releases and put it, unopened, in the bios folder inside your games folder. Then, in Settings, tap \"Rescan\".</string>
     <string name="cartridge_java_m3g_version">The cartridge-m3g.zip file in the bios folder is not the one this version of Cartridge expects.\n\nDownload the latest from https://github.com/soujoaomoraes/cartridge-m3g/releases, replace the one in the bios folder and, in Settings, tap \"Rescan\".</string>
     <string name="cartridge_java_m3g_error">Could not prepare Nokia\'s 3D (cartridge-m3g.zip in the bios folder) on this device.\n\nCheck that there is free space and try again. If it keeps failing, download the file again from https://github.com/soujoaomoraes/cartridge-m3g/releases.</string>
+    <string name="cartridge_java_dpad_digits">D-pad: 2, 4, 6 and 8</string>
+    <string name="cartridge_java_dpad_arrows">D-pad: arrows</string>
     <string name="cartridge_java_menu_continue">Continue</string>
     <string name="cartridge_java_menu_screen_size">Screen size: %1$s</string>
     <string name="cartridge_java_menu_rotate">Rotate screen</string>
     <string name="cartridge_java_menu_controls">Show controls</string>
+    <string name="cartridge_java_size_auto">Screen set to %1$s, the game\'s size. To change it: ☰ › Screen size.</string>
     <string name="cartridge_java_size_title">Screen size (the game restarts)</string>
     <string name="cartridge_java_size_game">(game\'s own)</string>
     <string name="cartridge_java_rotate_device">Follow the device</string>
     <string name="cartridge_java_rotate_portrait">Portrait</string>
     <string name="cartridge_java_rotate_landscape">Landscape</string>
-    <string name="cartridge_java_controls_text">On screen\n• D-pad: the phone\'s arrow keys\n• 5: confirm (OK)\n• Soft◀ and Soft▶: the two keys under the phone\'s screen\n• C: back and delete\n• 123: shows the phone keypad (1 to 9, *, 0 and #)\n• ☰: this menu\n\nOn a controller\n• D-pad: arrows\n• A = 5, B = C\n• X = Soft◀, Y and Start = Soft▶\n• L1 = *, R1 = #, L2 = 0\n• Select: this menu</string>
+    <string name="cartridge_java_controls_text">On screen\n• D-pad: the phone\'s arrow keys\n• 5: confirm (OK)\n• Soft◀ and Soft▶: the two keys under the phone\'s screen\n• C: back and delete\n• 123: shows the phone keypad (1 to 9, *, 0 and #)\n• 2468: for games that move with 2, 4, 6 and 8, the D-pad sends those numbers (lit = on; also on a controller)\n• ☰: this menu\n\nOn a controller\n• D-pad: arrows\n• A = 5, B = C\n• X = Soft◀, Y and Start = Soft▶\n• L1 = *, R1 = #, L2 = 0\n• Select: this menu</string>
 </resources>

@@ -34,6 +34,8 @@ import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.IBinder;
 import android.os.SystemClock;
 import android.text.Editable;
@@ -95,6 +97,7 @@ import javax.microedition.location.LocationProviderImpl;
 import javax.microedition.util.ContextHolder;
 
 import com.soujoaomoraes.cartridge.j2me.ScreenKeys;
+import com.soujoaomoraes.cartridge.j2me.ScreenUsage;
 
 import io.reactivex.SingleObserver;
 import io.reactivex.disposables.Disposable;
@@ -470,6 +473,15 @@ public class MicroActivity extends AppCompatActivity {
 		if (current != null && current.dispatchMenuKey(event,
 				ScreenKeys.action(event.getKeyCode(), false))) {
 			return true;
+		}
+		// Cartridge: botão "2468": na tela de jogo, as setas viram 2, 4, 6 e 8 (as listas seguem com setas).
+		// O soltar manda o mesmo código do apertar, mesmo que o modo mude no meio (DpadDigits).
+		int digit = dpadDigits.map(event.getKeyCode(), event.getAction(), event.getRepeatCount(),
+				dpadAsDigits && current instanceof Canvas);
+		if (digit != event.getKeyCode()) {
+			event = new KeyEvent(event.getDownTime(), event.getEventTime(), event.getAction(), digit,
+					event.getRepeatCount(), event.getMetaState(), event.getDeviceId(), event.getScanCode(),
+					event.getFlags(), event.getSource());
 		}
 		// Cartridge: nas telas nativas (listas, formulários), 5 confirma e as soft keys clicam a barra.
 		if (current instanceof Screen) {
@@ -921,6 +933,80 @@ public class MicroActivity extends AppCompatActivity {
 		invalidateOptionsMenu();
 	}
 
+	/** Cartridge: o resultado de watchScreenUsage (null: o tamanho atual serve). */
+	public interface ScreenUsageListener {
+		void onScreenUsage(int[] suggestion);
+	}
+
+	private static final long SCREEN_SAMPLE_MS = 500;
+	// Desiste depois de 240 amostras em que a tela mudou, sem decidir (tenta de novo na próxima vez):
+	// 2 minutos de animação com um Canvas em tela cheia. Telas paradas (abertura, menus, histórias que
+	// esperam uma tecla), o menu ☰, as telas nativas e o app em segundo plano não gastam esse limite.
+	private static final int SCREEN_MAX_SAMPLES = 240;
+	private final Handler screenHandler = new Handler(Looper.getMainLooper());
+	private boolean dpadAsDigits; // Cartridge: botão "2468"
+	private final ScreenKeys.DpadDigits dpadDigits = new ScreenKeys.DpadDigits(); // Cartridge
+
+	/** Cartridge: liga ou desliga o direcional como 2, 4, 6 e 8 na tela de jogo. */
+	public void setDpadAsDigits(boolean on) {
+		dpadAsDigits = on;
+	}
+
+	private final Runnable screenSampler = this::sampleScreen;
+	private ScreenUsageListener screenUsageListener;
+	private ScreenUsage screenUsage;
+	private int[] screenPixels;
+	private int screenWidth;
+	private int screenHeight;
+	private int screenSamples;
+
+	/**
+	 * Cartridge: olha a tela do jogo a cada meio segundo (só com um Canvas em tela cheia na tela, fora
+	 * do menu ☰) e avisa uma vez se ele cabe num tamanho menor (ScreenUsage). Muitos jogos foram feitos
+	 * para telas menores e não dizem isso no manifesto.
+	 */
+	public void watchScreenUsage(ScreenUsageListener listener) {
+		screenUsageListener = listener;
+		screenUsage = null;
+		screenSamples = 0;
+		screenHandler.removeCallbacks(screenSampler);
+		screenHandler.postDelayed(screenSampler, SCREEN_SAMPLE_MS);
+	}
+
+	private void sampleScreen() {
+		ScreenUsageListener listener = screenUsageListener;
+		if (listener == null || isFinishing()) {
+			return;
+		}
+		// Fora da tela cheia a barra das soft keys come parte da altura: a amostra não conta.
+		if (!menuPaused && hasWindowFocus() && current instanceof Canvas
+				&& ((Canvas) current).isFullScreenMode()) {
+			Canvas canvas = (Canvas) current;
+			int size = canvas.getWidth() * canvas.getHeight();
+			if (screenUsage == null || screenWidth != canvas.getWidth() || screenHeight != canvas.getHeight()) {
+				screenWidth = canvas.getWidth();
+				screenHeight = canvas.getHeight();
+				screenUsage = new ScreenUsage(screenWidth, screenHeight);
+				screenPixels = new int[size];
+			}
+			if (size > 0 && canvas.copyScreen(screenPixels)) {
+				if (screenUsage.addSample(screenPixels)) {
+					screenSamples++;
+				}
+			}
+			if (screenUsage.isDecided()) {
+				screenUsageListener = null;
+				listener.onScreenUsage(screenUsage.suggestion());
+				return;
+			}
+			if (screenSamples >= SCREEN_MAX_SAMPLES) {
+				screenUsageListener = null;
+				return;
+			}
+		}
+		screenHandler.postDelayed(screenSampler, SCREEN_SAMPLE_MS);
+	}
+
 	// Cartridge: pasta do jogo convertido (o nome dela é a chave da configuração do jogo).
 	public String getAppPath() {
 		return appPath;
@@ -963,6 +1049,8 @@ public class MicroActivity extends AppCompatActivity {
 			container.setTag(R.id.displayable_container, Boolean.TRUE);
 			// Atrás do controle fica preto, como nos outros consoles (o fundo do tema é claro).
 			binding.midletFrame.setBackgroundColor(Color.BLACK);
+			// A faixa da barra de status (a altura da câmera) também: era cinza com a barra escondida.
+			binding.statusbarView.setBackgroundColor(Color.BLACK);
 			container.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> applyControlsArea());
 		}
 		applyControlsArea();
@@ -998,6 +1086,7 @@ public class MicroActivity extends AppCompatActivity {
 
 	@Override
 	protected void onDestroy() {
+		screenHandler.removeCallbacks(screenSampler); // Cartridge
 		// Stop the MIDlet thread explicitly (fixes stuck audio)
 		MidletThread.destroyApp();
 		binding = null;

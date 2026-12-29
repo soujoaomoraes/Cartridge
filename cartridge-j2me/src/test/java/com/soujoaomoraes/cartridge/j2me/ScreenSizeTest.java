@@ -87,27 +87,28 @@ public class ScreenSizeTest {
 	@Test
 	public void opcoesDoMenu() {
 		List<int[]> options = ScreenSize.options(null);
-		assertEquals(6, options.size());
-		assertEquals("128x160", ScreenSize.label(options.get(0)));
-		assertEquals("176x208", ScreenSize.label(options.get(1)));
-		assertEquals("176x220", ScreenSize.label(options.get(2)));
-		assertEquals("240x320", ScreenSize.label(options.get(3)));
-		assertEquals("320x240", ScreenSize.label(options.get(4)));
-		assertEquals("360x640", ScreenSize.label(options.get(5)));
+		assertEquals(7, options.size());
+		assertEquals("128x128", ScreenSize.label(options.get(0)));
+		assertEquals("128x160", ScreenSize.label(options.get(1)));
+		assertEquals("176x208", ScreenSize.label(options.get(2)));
+		assertEquals("176x220", ScreenSize.label(options.get(3)));
+		assertEquals("240x320", ScreenSize.label(options.get(4)));
+		assertEquals("320x240", ScreenSize.label(options.get(5)));
+		assertEquals("360x640", ScreenSize.label(options.get(6)));
 	}
 
 	@Test
 	public void oTamanhoDoJogoEntraNasOpcoes() {
-		assertEquals(6, ScreenSize.options(new int[]{240, 320}).size());
-		List<int[]> options = ScreenSize.options(new int[]{128, 128});
-		assertEquals(7, options.size());
-		assertArrayEquals(new int[]{128, 128}, options.get(0));
+		assertEquals(7, ScreenSize.options(new int[]{240, 320}).size());
+		List<int[]> options = ScreenSize.options(new int[]{132, 176});
+		assertEquals(8, options.size());
+		assertArrayEquals(new int[]{132, 176}, options.get(0));
 	}
 
 	@Test
 	public void achaAOpcaoAtual() {
 		List<int[]> options = ScreenSize.options(null);
-		assertEquals(3, ScreenSize.indexOf(options, 240, 320));
+		assertEquals(4, ScreenSize.indexOf(options, 240, 320));
 		assertEquals(-1, ScreenSize.indexOf(options, 200, 200));
 	}
 }

@@ -4,20 +4,24 @@ package com.swordfish.touchinput.radial.layouts
 import android.view.KeyEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import com.swordfish.lemuroid.common.graphics.GraphicsUtils.rotatePoint
+import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
 import com.swordfish.touchinput.radial.controls.LemuroidControlButton
 import com.swordfish.touchinput.radial.controls.LemuroidControlCross
 import com.swordfish.touchinput.radial.controls.LemuroidControlFaceButtons
 import com.swordfish.touchinput.radial.layouts.shared.ComposeTouchLayouts
 import com.swordfish.touchinput.radial.layouts.shared.SecondaryButtonMenu
-import com.swordfish.touchinput.radial.layouts.shared.SecondaryButtonMenuPlaceholder
 import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager
 import com.swordfish.touchinput.radial.ui.LemuroidButtonForeground
+import com.swordfish.touchinput.radial.ui.LemuroidControlBackground
 import gg.padkit.PadKitScope
 import gg.padkit.anchors.Anchor
+import gg.padkit.controls.ControlButton
 import gg.padkit.ids.Id
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentSetOf
@@ -27,11 +31,13 @@ import kotlinx.collections.immutable.toPersistentMap
 /**
  * Teclas do celular. Cada botão envia a tecla Android equivalente, que o motor dos Jogos Java
  * traduz para a tecla do celular (KEYCODE_5 vira o 5, SOFT_LEFT a tecla de função esquerda etc.).
- * Botão "123" troca o lado direito pelo teclado numérico inteiro (modo B).
+ * Botão "123" troca o lado direito pelo teclado numérico inteiro (modo B). Botão "2468" (aceso quando
+ * ligado) faz o direcional mandar 2, 4, 6 e 8, para os jogos que não usam as setas.
  */
 object J2MEPad {
     const val KEY_TOGGLE_NUMPAD = KeyEvent.KEYCODE_NUM
     const val KEY_C = KeyEvent.KEYCODE_DEL
+    const val KEY_TOGGLE_DIGITS = KeyEvent.KEYCODE_NUM_LOCK
 
     /** Modo A: # em cima, * à esquerda, 5 à direita (OK/acelerar), 0 embaixo. */
     val SIMPLE_KEYS =
@@ -80,6 +86,7 @@ object J2MEPad {
 fun PadKitScope.J2MELeft(
     modifier: Modifier = Modifier,
     settings: TouchControllerSettingsManager.Settings,
+    digits: Boolean = false,
 ) {
     BaseLayoutLeft(
         settings = settings,
@@ -96,7 +103,20 @@ fun PadKitScope.J2MELeft(
                 id = Id.Key(J2MEPad.KEY_TOGGLE_NUMPAD),
                 label = "123",
             )
-            SecondaryButtonMenuPlaceholder(settings)
+            // No lugar espelhado do ☰; fica aceso enquanto o direcional manda 2, 4, 6 e 8.
+            val theme = LocalLemuroidPadTheme.current
+            ControlButton(
+                modifier =
+                    Modifier
+                        .radialPosition(-120f - 2f * settings.rotation * TouchControllerSettingsManager.MAX_ROTATION)
+                        .padding(theme.padding),
+                id = Id.Key(J2MEPad.KEY_TOGGLE_DIGITS),
+                foreground = { pressed ->
+                    val lit = remember(pressed, digits) { derivedStateOf { pressed.value || digits } }
+                    LemuroidButtonForeground(pressed = lit, label = "2468")
+                },
+                background = { LemuroidControlBackground() },
+            )
         },
     )
 }

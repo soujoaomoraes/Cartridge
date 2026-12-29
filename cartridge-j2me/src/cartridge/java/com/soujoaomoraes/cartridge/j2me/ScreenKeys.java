@@ -54,6 +54,56 @@ public final class ScreenKeys {
 		}
 	}
 
+	/**
+	 * Botão "2468": muitos jogos de Nokia andam com 2, 4, 6 e 8 em vez das setas. Devolve o número
+	 * que substitui a seta, ou -1 para as outras teclas.
+	 */
+	public static int digitFor(int keyCode) {
+		switch (keyCode) {
+			case KeyEvent.KEYCODE_DPAD_UP:
+				return KeyEvent.KEYCODE_2;
+			case KeyEvent.KEYCODE_DPAD_LEFT:
+				return KeyEvent.KEYCODE_4;
+			case KeyEvent.KEYCODE_DPAD_RIGHT:
+				return KeyEvent.KEYCODE_6;
+			case KeyEvent.KEYCODE_DPAD_DOWN:
+				return KeyEvent.KEYCODE_8;
+			default:
+				return -1;
+		}
+	}
+
+	/**
+	 * Botão "2468" sem tecla presa: o soltar (e a repetição) de uma seta manda o mesmo código que o
+	 * apertar mandou, mesmo que o modo tenha mudado no meio (ex.: seta do controle físico segurada
+	 * enquanto a pessoa toca em "2468").
+	 */
+	public static final class DpadDigits {
+		private final java.util.Map<Integer, Integer> held = new java.util.HashMap<>();
+
+		/** Código a mandar para o motor. {@code active}: modo "2468" ligado e um Canvas na tela. */
+		public int map(int keyCode, int action, int repeatCount, boolean active) {
+			int digit = digitFor(keyCode);
+			if (digit < 0) {
+				return keyCode;
+			}
+			int now = active ? digit : keyCode;
+			if (action == KeyEvent.ACTION_DOWN) {
+				if (repeatCount == 0) {
+					held.put(keyCode, now);
+					return now;
+				}
+				Integer first = held.get(keyCode);
+				return first != null ? first : now;
+			}
+			if (action == KeyEvent.ACTION_UP) {
+				Integer first = held.remove(keyCode);
+				return first != null ? first : now;
+			}
+			return now;
+		}
+	}
+
 	/** O que a tecla faz numa tela nativa. Com um campo de texto em foco, o 5 escreve "5". */
 	public static int action(int keyCode, boolean textEditor) {
 		switch (keyCode) {

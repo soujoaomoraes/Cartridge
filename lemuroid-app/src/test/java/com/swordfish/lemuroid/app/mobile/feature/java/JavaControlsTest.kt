@@ -12,7 +12,9 @@ class JavaControlsTest {
     private val sent = mutableListOf<Pair<Int, Boolean>>()
     private var toggles = 0
     private var menus = 0
-    private val input = JavaKeyInput({ key, pressed -> sent += key to pressed }, { toggles++ }, { menus++ })
+    private var digitToggles = 0
+    private val input =
+        JavaKeyInput({ key, pressed -> sent += key to pressed }, { toggles++ }, { menus++ }, { digitToggles++ })
 
     private fun button(
         id: Int,
@@ -53,6 +55,15 @@ class JavaControlsTest {
         // A soltura do 0 que chega depois da troca não manda nada de novo.
         button(KeyEvent.KEYCODE_0, false)
         assertEquals(2, sent.size)
+    }
+
+    @Test
+    fun digitsToggleReleasesTheDirectionAndIsNotSentToTheGame() {
+        input.direction(0f, 1f)
+        button(J2MEPad.KEY_TOGGLE_DIGITS, true)
+        button(J2MEPad.KEY_TOGGLE_DIGITS, false)
+        assertEquals(1, digitToggles)
+        assertEquals(listOf(KeyEvent.KEYCODE_DPAD_UP to true, KeyEvent.KEYCODE_DPAD_UP to false), sent)
     }
 
     @Test

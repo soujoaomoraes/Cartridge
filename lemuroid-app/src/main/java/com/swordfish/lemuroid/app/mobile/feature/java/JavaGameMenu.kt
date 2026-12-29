@@ -23,6 +23,113 @@ object JavaGameMenu {
     @Volatile
     var launchExtras: Bundle? = null
 
+    private const val SIZE_CHECKED = "cartridge-tamanho-conferido"
+
+    fun isSizeChecked(configDir: File) = File(configDir, SIZE_CHECKED).isFile
+
+    // Botão "2468" do controle: guardado por jogo, na pasta de configuração dele.
+    private const val DPAD_DIGITS = "cartridge-direcional-2468"
+
+    fun isDpadDigits(configDir: File) = File(configDir, DPAD_DIGITS).isFile
+
+    fun setDpadDigits(
+        configDir: File,
+        on: Boolean,
+    ) {
+        val file = File(configDir, DPAD_DIGITS)
+        if (on) {
+            configDir.mkdirs()
+            file.writeText("1")
+        } else {
+            file.delete()
+        }
+    }
+
+    fun isDpadDigits(activity: MicroActivity): Boolean = configDir(activity)?.let { isDpadDigits(it) } ?: false
+
+    fun setDpadDigits(
+        activity: MicroActivity,
+        on: Boolean,
+    ) {
+        configDir(activity)?.let { setDpadDigits(it, on) }
+    }
+
+    fun markSizeChecked(configDir: File) {
+        configDir.mkdirs()
+        File(configDir, SIZE_CHECKED).writeText("1")
+    }
+
+    /** O jogo diz o tamanho no manifesto e a configuração está nele: o manifesto vence, nada a observar. */
+    fun usesManifestSize(
+        manifestSize: IntArray?,
+        width: Int,
+        height: Int,
+    ) = manifestSize != null && manifestSize[0] == width && manifestSize[1] == height
+
+    /**
+     * O que fazer com o resultado do motor. Sem sugestão, o tamanho fica como está e o jogo é marcado
+     * como conferido. Com sugestão, salva primeiro e só depois marca; se não der para aplicar (sem como
+     * reabrir o jogo ou sem a configuração) ou salvar falhar, não marca: tenta de novo na próxima
+     * abertura. Devolve se o jogo deve reabrir.
+     */
+    fun applySuggestion(
+        suggestion: IntArray?,
+        canApply: Boolean,
+        save: (IntArray) -> Boolean,
+        mark: () -> Unit,
+    ): Boolean {
+        if (suggestion == null) {
+            mark()
+            return false
+        }
+        if (!canApply || !save(suggestion)) return false
+        mark()
+        return true
+    }
+
+    /**
+     * Na primeira vez que o jogo abre, o motor observa que parte da tela ele usa (spec 0014). Se o jogo
+     * foi feito para uma tela menor (desenha a partir do canto), o tamanho muda e o jogo reabre uma única
+     * vez. Se o tamanho veio do manifesto do jogo, ele vence e nada é observado. Escolher o tamanho pelo
+     * ☰ também conta como conferido.
+     */
+    fun watchScreenSize(activity: MicroActivity) {
+        val configDir = configDir(activity) ?: return
+        if (isSizeChecked(configDir)) return
+        val config = loadConfig(activity)
+        if (config != null) {
+            val manifestSize = ScreenSize.fromManifest(Config.readManifest(File(activity.appPath)))
+            if (usesManifestSize(manifestSize, config.screenWidth, config.screenHeight)) {
+                markSizeChecked(configDir)
+                return
+            }
+        }
+        activity.watchScreenUsage { suggestion ->
+            if (activity.isFinishing || isSizeChecked(configDir)) return@watchScreenUsage
+            // Relida agora: o "Girar a tela" pode ter mudado a configuração enquanto o motor olhava.
+            val current = if (suggestion != null) loadConfig(activity) else null
+            val restart =
+                applySuggestion(
+                    suggestion,
+                    canApply = current != null && launchExtras != null,
+                    save = { size ->
+                        current != null &&
+                            ProfilesManager.saveConfig(
+                                current.apply {
+                                    screenWidth = size[0]
+                                    screenHeight = size[1]
+                                },
+                            )
+                    },
+                    mark = { markSizeChecked(configDir) },
+                )
+            if (restart && suggestion != null) {
+                // O aviso sai da JavaRestartActivity (processo do app): este processo fecha já.
+                restart(activity, activity.getString(R.string.cartridge_java_size_auto, ScreenSize.label(suggestion)))
+            }
+        }
+    }
+
     /**
      * Espaço do controle de toque, medido de cada borda da tela (esquerda, cima, direita, baixo), a partir
      * dos retângulos (esquerda, cima, direita, baixo) das duas camadas. Em pé o controle fica embaixo;
@@ -127,6 +234,7 @@ object JavaGameMenu {
                 config.screenWidth = options[which][0]
                 config.screenHeight = options[which][1]
                 ProfilesManager.saveConfig(config)
+                configDir(activity)?.let { markSizeChecked(it) }
                 restart(activity)
             }
             .setOnCancelListener { activity.resumeGame() }
@@ -168,17 +276,29 @@ object JavaGameMenu {
             ?.let { ok -> ok.post { ok.requestFocusFromTouch() } }
     }
 
-    /** Fecha o processo do jogo e abre o mesmo jogo de novo (pela JavaRestartActivity, no processo do app). */
-    private fun restart(activity: MicroActivity) {
+    /**
+     * Fecha o processo do jogo e abre o mesmo jogo de novo (pela JavaRestartActivity, no processo do app).
+     * O aviso [message], se houver, aparece por ela.
+     */
+    private fun restart(
+        activity: MicroActivity,
+        message: String? = null,
+    ) {
         val extras = launchExtras
         if (extras != null) {
-            activity.startActivity(Intent(activity, JavaRestartActivity::class.java).putExtras(extras))
+            val intent = Intent(activity, JavaRestartActivity::class.java).putExtras(extras)
+            if (message != null) intent.putExtra(JavaRestartActivity.EXTRA_MESSAGE, message)
+            activity.startActivity(intent)
         }
         activity.exitGame()
     }
 
-    private fun loadConfig(activity: MicroActivity): ProfileModel? {
+    private fun configDir(activity: MicroActivity): File? {
         val appPath = activity.appPath ?: return null
-        return ProfilesManager.loadConfig(File(Config.getConfigsDir(), File(appPath).name))
+        return File(Config.getConfigsDir(), File(appPath).name)
+    }
+
+    private fun loadConfig(activity: MicroActivity): ProfileModel? {
+        return ProfilesManager.loadConfig(configDir(activity) ?: return null)
     }
 }
