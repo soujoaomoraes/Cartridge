@@ -48,6 +48,11 @@ public abstract class Screen extends Displayable {
 		return layout;
 	}
 
+	// Cartridge: soft key do controle numa tela nativa (ver ScreenKeys).
+	public boolean clickSoftKey(boolean left) {
+		return softBar instanceof ScreenSoftBar && ((ScreenSoftBar) softBar).clickSoftKey(left);
+	}
+
 	@Override
 	public void clearDisplayableView() {
 		super.clearDisplayableView();

@@ -34,12 +34,14 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.method.DigitsKeyListener;
 import android.util.TypedValue;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -48,6 +50,8 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.AbsListView;
+import android.widget.AdapterView;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toast;
@@ -82,11 +86,14 @@ import javax.microedition.lcdui.Alert;
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Displayable;
 import javax.microedition.lcdui.Form;
+import javax.microedition.lcdui.Screen;
 import javax.microedition.lcdui.ViewHandler;
 import javax.microedition.lcdui.event.SimpleEvent;
 import javax.microedition.lcdui.keyboard.VirtualKeyboard;
 import javax.microedition.location.LocationProviderImpl;
 import javax.microedition.util.ContextHolder;
+
+import com.soujoaomoraes.cartridge.j2me.ScreenKeys;
 
 import io.reactivex.SingleObserver;
 import io.reactivex.disposables.Disposable;
@@ -437,8 +444,33 @@ public class MicroActivity extends AppCompatActivity {
 		alertBuilder.create().show();
 	}
 
+	// Cartridge: com o menu de comandos aberto, um toque fora do controle de toque fecha o menu
+	// (como o Android faz) e um toque no controle segue para ele.
+	@Override
+	public boolean dispatchTouchEvent(MotionEvent event) {
+		if (event.getActionMasked() == MotionEvent.ACTION_DOWN && current != null
+				&& Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+				&& !ScreenKeys.isOnTouchControls(getWindow().getDecorView(), event.getX(), event.getY())
+				&& current.closeMenuIfShowing()) {
+			return true;
+		}
+		return super.dispatchTouchEvent(event);
+	}
+
 	@Override
 	public boolean dispatchKeyEvent(KeyEvent event) {
+		// Cartridge: com o menu de comandos aberto, as teclas do controle vão para ele.
+		if (current != null && current.dispatchMenuKey(event,
+				ScreenKeys.action(event.getKeyCode(), false))) {
+			return true;
+		}
+		// Cartridge: nas telas nativas (listas, formulários), 5 confirma e as soft keys clicam a barra.
+		if (current instanceof Screen) {
+			Boolean handled = dispatchScreenKey((Screen) current, event);
+			if (handled != null) {
+				return handled;
+			}
+		}
 		if (event.getKeyCode() == KeyEvent.KEYCODE_MENU)
 			if (current instanceof Canvas && binding.displayableContainer.dispatchKeyEvent(event)) {
 				return true;
@@ -455,8 +487,87 @@ public class MicroActivity extends AppCompatActivity {
 		return super.dispatchKeyEvent(event);
 	}
 
+	// Cartridge: devolve null quando a tecla segue o caminho normal.
+	private Boolean dispatchScreenKey(Screen screen, KeyEvent event) {
+		View focus = getCurrentFocus();
+		boolean textEditor = focus != null && focus.onCheckIsTextEditor();
+		int action = ScreenKeys.action(event.getKeyCode(), textEditor);
+		boolean up = event.getAction() == KeyEvent.ACTION_UP;
+		if (screen instanceof Alert) {
+			if (action == ScreenKeys.CONFIRM || action == ScreenKeys.SOFT_LEFT || action == ScreenKeys.SOFT_RIGHT) {
+				if (up && !event.isCanceled()) {
+					((Alert) screen).clickDialogButton(action == ScreenKeys.SOFT_RIGHT);
+				}
+				return true;
+			}
+			return null;
+		}
+		switch (action) {
+			case ScreenKeys.SOFT_LEFT:
+			case ScreenKeys.SOFT_RIGHT:
+				if (up && !event.isCanceled()) {
+					screen.clickSoftKey(action == ScreenKeys.SOFT_LEFT);
+				}
+				return true;
+			case ScreenKeys.CONFIRM:
+				leaveTouchMode(focus, up);
+				return super.dispatchKeyEvent(ScreenKeys.asConfirm(event));
+			case ScreenKeys.MOVE:
+				leaveTouchMode(focus, up);
+				if (super.dispatchKeyEvent(event)) {
+					return true;
+				}
+				// Ninguém usou a seta (ex.: formulário): move o foco, como o Android faz com as teclas
+				// de verdade (as do controle de toque não passam por essa parte do Android).
+				return !up && moveFocus(event.getKeyCode());
+			default:
+				return null;
+		}
+	}
+
+	// Cada toque no controle põe a janela no modo de toque, em que a lista esconde o item escolhido;
+	// a primeira tecla depois disso só o mostra de novo. Para a tecla do toque valer, a janela sai do
+	// modo de toque e a seleção da lista volta antes de a tecla seguir.
+	private void leaveTouchMode(View focus, boolean up) {
+		if (up || !getWindow().getDecorView().isInTouchMode()) {
+			return;
+		}
+		if (focus != null) {
+			focus.requestFocusFromTouch();
+		} else {
+			binding.displayableContainer.requestFocusFromTouch();
+		}
+		View now = getCurrentFocus();
+		if (now instanceof AbsListView) {
+			AbsListView list = (AbsListView) now;
+			if (list.getSelectedItemPosition() == AdapterView.INVALID_POSITION && list.getCount() > 0) {
+				long time = SystemClock.uptimeMillis();
+				list.dispatchKeyEvent(new KeyEvent(time, time, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, 0));
+				list.dispatchKeyEvent(new KeyEvent(time, time, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER, 0));
+			}
+		}
+	}
+
+	private boolean moveFocus(int keyCode) {
+		int direction;
+		switch (keyCode) {
+			case KeyEvent.KEYCODE_DPAD_UP: direction = View.FOCUS_UP; break;
+			case KeyEvent.KEYCODE_DPAD_DOWN: direction = View.FOCUS_DOWN; break;
+			case KeyEvent.KEYCODE_DPAD_LEFT: direction = View.FOCUS_LEFT; break;
+			case KeyEvent.KEYCODE_DPAD_RIGHT: direction = View.FOCUS_RIGHT; break;
+			default: return false;
+		}
+		View focus = getCurrentFocus();
+		View next = focus != null ? focus.focusSearch(direction) : null;
+		return next != null && next != focus && next.requestFocus(direction);
+	}
+
 	@Override
 	public void openOptionsMenu() {
+		// Cartridge: o menu do motor não abre por cima do menu de comandos do jogo.
+		if (current != null) {
+			current.closeMenuIfShowing();
+		}
 		if (!actionBarEnabled && current instanceof Canvas) {
 			showSystemUI();
 		}

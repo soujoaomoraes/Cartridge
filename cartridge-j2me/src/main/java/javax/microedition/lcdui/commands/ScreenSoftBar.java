@@ -99,6 +99,15 @@ public class ScreenSoftBar extends AbstractSoftKeysBar {
 		binding.setTag(c);
 	}
 
+	// Cartridge: as soft keys do controle clicam os botões da barra (esquerda ou direita).
+	public boolean clickSoftKey(boolean left) {
+		Button button = left ? binding.leftButton : binding.rightButton;
+		if (button.getVisibility() != View.VISIBLE || !button.isShown()) {
+			return false;
+		}
+		return button.performClick();
+	}
+
 	public void showMenu() {
 		PopupWindow popup = prepareMenu(2);
 		int y = binding.rightButton.getHeight();
