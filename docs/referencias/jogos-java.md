@@ -56,10 +56,26 @@ Downloads com OK do João: `squirreljme_libretro_android.so.zip` (x86_64, 254 KB
 | **Asphalt 3: Street Rules 3D** (o mais difícil) | **Roda, corrida em 3D** com HUD, velocímetro e posição; escolheu português sozinho. |
 
 ### O que isso muda na ponte
-- **3D (M3G) é necessário**: 3 dos 6 jogos, inclusive o Asphalt 3, usam. A parte M3G do J2ME Loader é **EPL-1.0** (não combina com GPL): decisão do João antes da spec (peça separada como o FBNeo, deixar o 3D de fora, ou outra implementação).
+- **3D (M3G) é necessário**: 3 dos 6 jogos, inclusive o Asphalt 3, usam. A parte M3G do J2ME Loader é **EPL-1.0** (não combina com GPL). **Decisão do João (2026-12-28): o 3D da Nokia vai "como uma BIOS"** (ver a seção abaixo).
 - **Telas nativas** (listas, formulários, alertas do MIDP) não são desenhadas no `Canvas`: a ponte precisa mostrá-las também (desenhar numa imagem ou abrir por cima do jogo).
 - **Teclas**: os jogos variam entre "5", "F" (FIRE) e as teclas de função; o controle decidido (5 no lugar do OK, Soft◀/Soft▶) cobre isso.
 - **Tamanho de tela por jogo**: cada jogo tinha um tamanho (176x208, 240x320...). O J2ME Loader guarda isso por jogo (`configs/<jogo>/config.json`); a ponte precisa de um padrão bom e de um ajuste.
+
+## 3D "como uma BIOS" (decisão de 2026-12-28)
+Opções vistas: (1) arquivo separado que a pessoa põe na pasta `bios`; (2) o app baixa sozinho, como o FBNeo; (3) mandar os jogos 3D para o app J2ME Loader instalado à parte; (4) reescrever o M3G em GPL (meses). **Escolhida a 1**: o Cartridge nunca traz nem baixa o código EPL; quem junta as duas coisas é a pessoa, no próprio celular (a GPL permite). O módulo é publicado num repositório separado, só com o código do 3D e a licença EPL-1.0 dele, e o README e o aviso do app apontam para ele.
+
+Licenças conferidas no código do J2ME Loader (`master`, 2026-12-28):
+
+| Parte | Onde | Licença | Vai para |
+|---|---|---|---|
+| 3D da Nokia (M3G, JSR-184), Java | `app/src/main/java/javax/microedition/m3g/` (34 arquivos) | EPL-1.0 (Nokia, código do Symbian) | módulo separado |
+| 3D da Nokia, nativo | `app/src/main/cpp/m3g/` (gera `libjavam3g.so`, usa GLES 1.1) | EPL-1.0 | módulo separado |
+| 3D da Sony Ericsson (Mascot Capsule v3) | `com/mascotcapsule/micro3d/v3/`, `ru/woesss/j2me/micro3d/`, `cpp/micro3d/` | Apache-2.0 (Yury Kharchenko) | dentro do app |
+| 3D da Motorola iDEN | `com/motorola/iden/micro3d/` | a conferir | a decidir |
+
+Separação: fora do próprio pacote, o M3G só é citado em **uma linha** (`MicroLoader.java`: `Graphics3D.setUnlitTexturesWorkaround(...)`), que vira chamada por reflexão. O módulo depende do app (`javax.microedition.lcdui.Graphics`), não o contrário. Plano técnico: o módulo é um par `m3g.jar` (dex) + `libjavam3g.so` por ABI na pasta `bios`; o app copia para a pasta privada (somente leitura, exigência do Android 14+ para dex), põe o dex na cadeia de classloaders dos jogos e carrega o `.so` por caminho (`System.load`) em vez de `System.loadLibrary`. Sem o módulo, os jogos 2D e os da Mascot Capsule rodam e os M3G mostram um aviso.
+
+Quantos jogos isso afeta: no pacote de teste do João, **19 de 2.316** jogos usam M3G (menos de 1%); nenhuma lista pública dá o total.
 
 ## Jogos para o teste (do João; nunca no git)
 Estão no notebook em `Downloads/` (pacote `1000_J2ME_Games_Pack/1000JavaGames.zip`, 2.316 `.jar` de 2003 a 2006, e `Asphalt-3-3D-Street-Rules_J2ME_EN_v116.jar`).
