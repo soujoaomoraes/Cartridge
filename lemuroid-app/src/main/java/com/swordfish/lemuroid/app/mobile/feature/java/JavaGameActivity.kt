@@ -51,6 +51,7 @@ class JavaGameActivity : ComponentActivity() {
             return
         }
         ContextHolder.setAppContext(this)
+        JavaGameMenu.launchExtras = intent.extras
         JavaTouchControls.register(application)
         lifecycleScope.launch {
             val appDir =

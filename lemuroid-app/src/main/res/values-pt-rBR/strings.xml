@@ -261,4 +261,14 @@
     <!-- Jogos Java (spec 0014) -->
     <string name="cartridge_java_preparing">Preparando o jogo…</string>
     <string name="cartridge_java_error">Não consegui abrir este jogo. Confira se o arquivo é um jogo Java (.jar).</string>
+    <string name="cartridge_java_menu_continue">Continuar</string>
+    <string name="cartridge_java_menu_screen_size">Tamanho da tela: %1$s</string>
+    <string name="cartridge_java_menu_rotate">Girar a tela</string>
+    <string name="cartridge_java_menu_controls">Ver os controles</string>
+    <string name="cartridge_java_size_title">Tamanho da tela (o jogo reinicia)</string>
+    <string name="cartridge_java_size_game">(do jogo)</string>
+    <string name="cartridge_java_rotate_device">Seguir o aparelho</string>
+    <string name="cartridge_java_rotate_portrait">Em pé</string>
+    <string name="cartridge_java_rotate_landscape">Deitado</string>
+    <string name="cartridge_java_controls_text">Na tela\n• Direcional: as setas do celular\n• 5: confirma (OK)\n• Soft◀ e Soft▶: os dois botões de baixo da tela do celular\n• C: volta e apaga\n• 123: mostra o teclado do celular (1 a 9, *, 0 e #)\n• ☰: este menu\n\nNo controle\n• Direcional: setas\n• A = 5, B = C\n• X = Soft◀, Y e Start = Soft▶\n• L1 = *, R1 = #, L2 = 0\n• Select: este menu</string>
 </resources>

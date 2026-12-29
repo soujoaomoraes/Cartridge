@@ -87,6 +87,13 @@
             android:process=":game"
             android:theme="@style/LemuroidMaterialTheme.Game" />
 
+        <!-- Cartridge: reabre um Jogo Java ("Reiniciar" e troca de tamanho de tela), no processo do app. -->
+        <activity
+            android:name="com.swordfish.lemuroid.app.mobile.feature.java.JavaRestartActivity"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name=".app.mobile.feature.game.GameService"
             android:foregroundServiceType="dataSync"

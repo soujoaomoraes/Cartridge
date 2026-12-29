@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
 import android.view.Gravity
 import android.widget.FrameLayout
@@ -66,23 +67,36 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
                 onMenu = { activity.openOptionsMenu() },
             )
         content.setTag(TAG_KEY, input)
+        // O ☰ (toque, Select, Guide e o voltar do Android) abre o menu do Cartridge, não o do motor.
+        activity.setCartridgeMenu { JavaGameMenu.show(activity) }
         // Uma camada por lado, do tamanho do controle, presa nos cantos de baixo: os toques fora dela
         // chegam ao jogo (jogos de toque, listas e formulários).
         // O contêiner de tela inteira não é clicável, então não segura toques.
         val container = FrameLayout(activity)
-        addSide(container, Gravity.BOTTOM or Gravity.START) { Side(input, left = true, numpad = false) }
-        addSide(container, Gravity.BOTTOM or Gravity.END) { Side(input, left = false, numpad = numpad.value) }
+        val left = addSide(container, Gravity.BOTTOM or Gravity.START) { Side(input, left = true, numpad = false) }
+        val right = addSide(container, Gravity.BOTTOM or Gravity.END) { Side(input, left = false, numpad = numpad.value) }
+        // A tela do jogo fica fora do controle: em pé, acima dele; deitado, entre os dois lados.
+        val updateArea = {
+            if (left.width > 0 && right.width > 0) {
+                val area = JavaGameMenu.controlsArea(container.width, container.height, left.bounds(), right.bounds())
+                activity.setControlsArea(area[0], area[1], area[2], area[3])
+            }
+        }
+        left.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateArea() }
+        right.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateArea() }
         activity.addContentView(
             container,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
     }
 
+    private fun View.bounds() = intArrayOf(left, top, right, bottom)
+
     private fun addSide(
         container: FrameLayout,
         gravity: Int,
         content: @Composable () -> Unit,
-    ) {
+    ): View {
         val view =
             ComposeView(container.context).apply {
                 // O foco fica com a tela do jogo, que recebe as teclas.
@@ -101,6 +115,7 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
                 gravity,
             ),
         )
+        return view
     }
 
     // Solta as teclas antes da pausa do motor (Android 10+); no onActivityPaused de novo, por garantia.
