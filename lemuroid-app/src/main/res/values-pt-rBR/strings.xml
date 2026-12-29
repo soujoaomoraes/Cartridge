@@ -278,5 +278,5 @@
     <string name="cartridge_java_rotate_device">Seguir o aparelho</string>
     <string name="cartridge_java_rotate_portrait">Em pé</string>
     <string name="cartridge_java_rotate_landscape">Deitado</string>
-    <string name="cartridge_java_controls_text">Na tela\n• Direcional: as setas do celular\n• 5: confirma (OK)\n• Soft◀ e Soft▶: os dois botões de baixo da tela do celular\n• C: volta e apaga\n• 123: mostra o teclado do celular (1 a 9, *, 0 e #)\n• 2468: para jogos que andam com 2, 4, 6 e 8, o direcional passa a mandar esses números (aceso = ligado; vale também no controle)\n• ☰: este menu\n\nNo controle\n• Direcional: setas\n• A = 5, B = C\n• X = Soft◀, Y e Start = Soft▶\n• L1 = *, R1 = #, L2 = 0\n• Select: este menu</string>
+    <string name="cartridge_java_controls_text">Na tela\n• Direcional: as setas do celular\n• 5: confirma (OK)\n• Soft◀ e Soft▶: os dois botões de baixo da tela do celular\n• C: volta e apaga\n• 123: mostra o teclado do celular (1 a 9, *, 0 e #)\n• 2468: para jogos que andam com 2, 4, 6 e 8, o direcional passa a mandar esses números (aceso = ligado; vale também no controle)\n• ☰ (segure): este menu\n\nNo controle\n• Direcional: setas\n• A = 5, B = C\n• X = Soft◀, Y e Start = Soft▶\n• L1 = *, R1 = #, L2 = 0\n• Select: este menu</string>
 </resources>

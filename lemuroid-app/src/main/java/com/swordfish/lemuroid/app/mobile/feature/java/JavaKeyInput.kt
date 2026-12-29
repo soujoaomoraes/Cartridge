@@ -12,7 +12,8 @@ import gg.padkit.inputevents.InputEvent
 class JavaKeyInput(
     private val send: (keyCode: Int, pressed: Boolean) -> Unit,
     private val onToggleNumpad: () -> Unit,
-    private val onMenu: () -> Unit,
+    // Apertar e soltar o ☰: quem chama decide quando abrir (segurando, como nos outros consoles).
+    private val onMenu: (pressed: Boolean) -> Unit,
     private val onToggleDigits: () -> Unit = {},
 ) {
     private val pressedKeys = linkedSetOf<Int>()
@@ -44,7 +45,7 @@ class JavaKeyInput(
                     direction(0f, 0f)
                     onToggleDigits()
                 }
-            KeyEvent.KEYCODE_BUTTON_MODE -> if (pressed) onMenu()
+            KeyEvent.KEYCODE_BUTTON_MODE -> onMenu(pressed)
             else -> {
                 val changed = if (pressed) pressedKeys.add(id) else pressedKeys.remove(id)
                 if (changed) send(id, pressed)
@@ -65,6 +66,7 @@ class JavaKeyInput(
 
     fun releaseAll() {
         releaseButtons()
+        onMenu(false)
         direction(0f, 0f)
     }
 
