@@ -197,8 +197,11 @@ public class MicroLoader {
 				throw new IOException("Can't set readOnly flag for dex cache file");
 			}
 			dexSource = dexCache;
+			// Cartridge: com o 3D da Nokia (spec 0014), as classes javax.microedition.m3g do jogo vêm dele;
+			// o carregador do 3D tem o do motor como pai.
+			ClassLoader parent = m3gClassLoader != null ? m3gClassLoader : context.getClassLoader();
 			ClassLoader loader = new AppClassLoader(dexSource.getAbsolutePath(),
-					dexOptDir.getAbsolutePath(), context.getClassLoader(), appDir);
+					dexOptDir.getAbsolutePath(), parent, appDir);
 			Log.i(TAG, "loadMIDletList main: " + mainClass + " from dex:" + dexSource.getPath());
 			//noinspection unchecked
 			Class<MIDlet> clazz = (Class<MIDlet>) loader.loadClass(mainClass);

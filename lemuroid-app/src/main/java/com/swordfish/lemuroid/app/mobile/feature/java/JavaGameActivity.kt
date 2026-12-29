@@ -4,14 +4,19 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.util.Log
+import android.text.util.Linkify
 import android.view.Gravity
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import com.soujoaomoraes.cartridge.j2me.JavaGameInstaller
+import com.soujoaomoraes.cartridge.j2me.M3gModule
+import com.swordfish.lemuroid.lib.bios.CartridgeBios
+import dalvik.system.DexClassLoader
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +24,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.playsoftware.j2meloader.config.Config
 import java.io.File
+import java.io.IOException
+import java.util.regex.Pattern
 import java.security.MessageDigest
+import javax.microedition.shell.MicroLoader
 import javax.microedition.util.ContextHolder
 
 /**
@@ -54,16 +62,20 @@ class JavaGameActivity : ComponentActivity() {
         JavaGameMenu.launchExtras = intent.extras
         JavaTouchControls.register(application)
         lifecycleScope.launch {
-            val appDir =
+            val prepared =
                 withContext(Dispatchers.IO) {
                     runCatching { prepare(Uri.parse(fileUri), gameKey(fileName)) }
                         .onFailure { Log.e(TAG, "Não consegui preparar $fileUri", it) }
-                        .getOrNull()
+                        .getOrElse { Prepared.Failed(R.string.cartridge_java_error) }
                 }
-            if (appDir == null) {
-                (contentView() as? TextView)?.setText(R.string.cartridge_java_error)
-                return@launch
-            }
+            val appDir =
+                when (prepared) {
+                    is Prepared.Ready -> prepared.appDir
+                    is Prepared.Failed -> {
+                        showMessage(prepared.message)
+                        return@launch
+                    }
+                }
             if (!Config.startApp(this@JavaGameActivity, title, appDir.path, false)) {
                 (contentView() as? TextView)?.setText(R.string.cartridge_java_error)
                 return@launch
@@ -80,24 +92,64 @@ class JavaGameActivity : ComponentActivity() {
 
     private fun contentView() = findViewById<android.view.ViewGroup>(android.R.id.content)?.getChildAt(0)
 
+    private fun showMessage(message: Int) {
+        (contentView() as? TextView)?.apply {
+            setText(message)
+            setPadding(MESSAGE_PADDING, MESSAGE_PADDING, MESSAGE_PADDING, MESSAGE_PADDING)
+            // Só o endereço vira link ("cartridge-m3g.zip" também parece um site: .zip é domínio).
+            Linkify.addLinks(this, Pattern.compile("https://\\S+"), null)
+        }
+    }
+
+    private sealed interface Prepared {
+        data class Ready(val appDir: File) : Prepared
+
+        data class Failed(val message: Int) : Prepared
+    }
+
     private fun prepare(
         uri: Uri,
         key: String,
-    ): File {
+    ): Prepared {
         val source = File(cacheDir, "java-source-$key.jar")
         try {
             contentResolver.openInputStream(uri).use { input ->
                 requireNotNull(input) { "Não consegui abrir $uri" }
                 source.outputStream().use { input.copyTo(it) }
             }
-            return JavaGameInstaller.install(source, key)
+            val appDir = JavaGameInstaller.install(source, key)
+            if (M3gModule.usesM3g(source)) loadM3g()?.let { return Prepared.Failed(it) }
+            return Prepared.Ready(appDir)
         } finally {
             source.delete()
         }
     }
 
+    /**
+     * O 3D da Nokia (EPL-1.0) não vem no app: é o cartridge-m3g.zip que a pessoa põe na pasta bios
+     * (spec 0014). Abre o zip e o entrega ao motor; devolve a mensagem de erro, ou null se deu certo.
+     */
+    private fun loadM3g(): Int? {
+        val zip = File(File(filesDir, "system"), CartridgeBios.M3G_FILE)
+        if (!zip.isFile) return R.string.cartridge_java_m3g_missing
+        return try {
+            val installed = M3gModule.install(zip, File(filesDir, M3G_DIR), Build.SUPPORTED_ABIS)
+            val loader = DexClassLoader(installed.dex.path, codeCacheDir.path, installed.libDir.path, classLoader)
+            MicroLoader.setM3gClassLoader(loader)
+            null
+        } catch (e: M3gModule.WrongVersionException) {
+            Log.e(TAG, "cartridge-m3g.zip de outra versão", e)
+            R.string.cartridge_java_m3g_version
+        } catch (e: IOException) {
+            Log.e(TAG, "Não consegui abrir o cartridge-m3g.zip", e)
+            R.string.cartridge_java_m3g_version
+        }
+    }
+
     companion object {
         private const val TAG = "JavaGameActivity"
+        private const val M3G_DIR = "java-m3g"
+        private const val MESSAGE_PADDING = 48
         const val EXTRA_FILE_URI = "cartridge.java.FILE_URI"
         const val EXTRA_FILE_NAME = "cartridge.java.FILE_NAME"
         const val EXTRA_TITLE = "cartridge.java.TITLE"

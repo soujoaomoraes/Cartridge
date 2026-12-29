@@ -5,6 +5,9 @@ package com.swordfish.lemuroid.lib.bios
 import com.swordfish.lemuroid.lib.library.SystemID
 
 object CartridgeBios {
+    // 3D da Nokia dos Jogos Java (spec 0014), arquivo à parte (EPL-1.0): a tela de jogo Java o abre daqui.
+    const val M3G_FILE = "java/cartridge-m3g.zip"
+
     // CRC32 e MD5 do System.dat do libretro (spec 0010).
     val ALL =
         listOf(
@@ -47,6 +50,15 @@ object CartridgeBios {
                 "Neo Geo (FinalBurn Neo)",
                 SystemID.FBNEO,
                 externalName = "neogeo.zip",
+            ),
+            // 3D da Nokia (github.com/soujoaomoraes/cartridge-m3g): reconhecido pelo nome; a versão é
+            // conferida ao abrir um jogo 3D.
+            Bios(
+                M3G_FILE,
+                "",
+                "3D da Nokia (Jogos Java)",
+                SystemID.J2ME,
+                externalName = "cartridge-m3g.zip",
             ),
         )
 
