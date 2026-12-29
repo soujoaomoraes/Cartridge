@@ -56,7 +56,7 @@ Downloads com OK do João: `squirreljme_libretro_android.so.zip` (x86_64, 254 KB
 | **Asphalt 3: Street Rules 3D** (o mais difícil) | **Roda, corrida em 3D** com HUD, velocímetro e posição; escolheu português sozinho. |
 
 ### O que isso muda na ponte
-- **3D (M3G) é necessário**: 3 dos 6 jogos, inclusive o Asphalt 3, usam. A parte M3G do J2ME Loader é **EPL-1.0** (não combina com GPL). **Decisão do João (2026-12-28): o 3D da Nokia vai "como uma BIOS"** (ver a seção abaixo).
+- **3D (M3G) é necessário**: 3 dos 6 jogos, inclusive o Asphalt 3, usam. A parte M3G do J2ME Loader é **EPL-1.0** (não combina com GPL). **Decisão do João (2026-12-29): o 3D da Nokia vai "como uma BIOS"** (ver a seção abaixo).
 - **Telas nativas** (listas, formulários, alertas do MIDP) não são desenhadas no `Canvas`: a ponte precisa mostrá-las também (desenhar numa imagem ou abrir por cima do jogo).
 - **Teclas**: os jogos variam entre "5", "F" (FIRE) e as teclas de função; o controle decidido (5 no lugar do OK, Soft◀/Soft▶) cobre isso.
 - **Tamanho de tela por jogo**: cada jogo tinha um tamanho (176x208, 240x320...). O J2ME Loader guarda isso por jogo (`configs/<jogo>/config.json`); a ponte precisa de um padrão bom e de um ajuste.
