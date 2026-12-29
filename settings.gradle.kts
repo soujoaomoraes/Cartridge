@@ -17,6 +17,8 @@ include(
     ":lemuroid-app-ext-play",
     ":bundled-cores",
     ":cartridge-cores",
+    ":cartridge-j2me",
+    ":cartridge-j2me-dexlib",
     ":baselineprofile"
 )
 

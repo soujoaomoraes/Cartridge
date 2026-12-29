@@ -69,13 +69,22 @@ abstract class DownloadCartridgeCores : DefaultTask() {
             }
     }
 
+    // Pacotes (APK/zip) já baixados nesta execução: várias linhas podem tirar arquivos do mesmo pacote.
+    private val archives = mutableMapOf<String, ByteArray>()
+
     private fun fetch(url: String): ByteArray {
-        val connection =
-            URI(url).toURL().openConnection().apply {
-                connectTimeout = 30_000
-                readTimeout = 120_000
+        // "<pacote>#<caminho>": tira um arquivo de dentro de um APK ou zip (ex.: as bibliotecas do J2ME Loader, spec 0014).
+        if ("#" in url) {
+            val (archiveUrl, entry) = url.split("#", limit = 2)
+            val archive = archives.getOrPut(archiveUrl) { download(archiveUrl) }
+            ZipInputStream(archive.inputStream()).use { zip ->
+                generateSequence { zip.nextEntry }
+                    .firstOrNull { it.name == entry }
+                    ?: error("$archiveUrl não tem $entry")
+                return zip.readBytes()
             }
-        val raw = connection.getInputStream().use { it.readBytes() }
+        }
+        val raw = download(url)
         if (!url.endsWith(".zip")) return raw
         ZipInputStream(raw.inputStream()).use { zip ->
             val libs =
@@ -86,6 +95,15 @@ abstract class DownloadCartridgeCores : DefaultTask() {
             check(libs.size == 1) { "$url deveria ter um único .so; tem ${libs.size}" }
             return libs.single()
         }
+    }
+
+    private fun download(url: String): ByteArray {
+        val connection =
+            URI(url).toURL().openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 120_000
+            }
+        return connection.getInputStream().use { it.readBytes() }
     }
 
     private fun sha256(bytes: ByteArray): String =

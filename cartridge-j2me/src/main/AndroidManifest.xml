@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge (spec 0014): só a tela de jogo do J2ME Loader, no processo :game do Cartridge.
+     Este módulo não pede rede, câmera, microfone, Bluetooth nem localização. O app já tem internet e
+     microfone para outras coisas; a trava dos jogos fica no código (Sandbox: só file: e resource:). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <application>
+        <activity
+            android:name="javax.microedition.shell.MicroActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
+            android:process=":game" />
+    </application>
+
+</manifest>

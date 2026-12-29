@@ -24,7 +24,7 @@ O João escolheu o **controle A com o botão "123"** ("foi genial"). Mockup: [`j
 | Como entra no Cartridge | Igual aos outros consoles: um `.so` a mais, controles, sistema | **Ponte** (ver abaixo): o motor vai no código do app | Não serve |
 
 ### Terceiros do J2ME Loader (`app/src/main/assets/licenses.html`)
-Quase tudo é Apache, MIT, BSD, LGPL (MobileFFmpeg 3.0, MicroEmulator 2.1/Apache) ou MPL-2.0. **Exceção:** a implementação do **3D da Nokia (M3G)** vem de código da Nokia/Symbian sob **Eclipse Public License 1.0**, que não combina com a GPL. Decidido em 2026-12-29: o M3G vai "como uma BIOS" (seção abaixo). O 3D da Sony Ericsson (Mascot Capsule) e o da Motorola são Apache-2.0 (conferido no código) e vão dentro do app.
+Quase tudo é Apache, MIT, BSD, LGPL (MobileFFmpeg 3.0, MicroEmulator 2.1/Apache) ou MPL-2.0. **Exceção:** o código da Nokia/Symbian sob **Eclipse Public License 1.0**, que não combina com a GPL: o **3D da Nokia (M3G)** e, descoberto na revisão de 2026-12-29, as **sequências de tons** (`javax.microedition.media.tone`, 13 arquivos; a lista de licenças do J2ME Loader só diz "Symbian OS"). As sequências de tons foram reescritas do zero (Apache-2.0, a partir da JSR-135). Decidido em 2026-12-29: o M3G vai "como uma BIOS" (seção abaixo). O 3D da Sony Ericsson (Mascot Capsule) e o da Motorola são Apache-2.0 (conferido no código) e vão dentro do app.
 
 **O "3D" dos celulares** era uma biblioteca de fábrica que os jogos chamavam; o emulador traz uma cópia em código. Só o 3D da Nokia, por causa da licença EPL, a pessoa põe na pasta `bios` (ver abaixo).
 
