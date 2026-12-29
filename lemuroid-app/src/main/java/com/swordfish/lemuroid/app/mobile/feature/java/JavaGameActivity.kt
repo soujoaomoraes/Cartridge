@@ -51,6 +51,7 @@ class JavaGameActivity : ComponentActivity() {
             return
         }
         ContextHolder.setAppContext(this)
+        JavaTouchControls.register(application)
         lifecycleScope.launch {
             val appDir =
                 withContext(Dispatchers.IO) {

@@ -22,7 +22,7 @@ O motor do **J2ME Loader**, usado pelo sistema "Jogos Java" do Cartridge ([spec 
 Ao atualizar o J2ME Loader: copie o novo commit, apague o que está em "O que ficou de fora" e refaça estas mudanças. Todas estão marcadas com o comentário `Cartridge`.
 1. `javax/microedition/shell/MicroLoader.java`: as duas chamadas ao `Graphics3D` do M3G (`initGraphics3D` e `setUnlitTexturesWorkaround`) passam por `callM3g`, que usa reflexão no class loader dado por `setM3gClassLoader`. Sem ele (sem o módulo do 3D), não faz nada; se o 3D falhar, registra no log.
 2. `javax/microedition/util/ContextHolder.java`: `getAppContext()` devolve um contexto guardado por `setAppContext`, que o `setCurrentActivity` preenche. Antes ele vinha do `EmulatorApplication`. **Quem usa o motor fora da `MicroActivity` (o conversor, por exemplo) chama `ContextHolder.setAppContext` antes**; sem isso, o `getAppContext()` falha com uma mensagem clara.
-3. `ru/playsoftware/j2meloader/config/Config.java`: `startApp` não abre a `ConfigActivity`. Se o jogo ainda não tem configuração, cria a padrão (`ProfileModel`); a que já existe nunca é apagada. Depois abre o jogo. A pasta do motor é `files/java` (interna do app, sem permissão de armazenamento) e a pasta "e:" dos jogos fica sempre dentro dela.
+3. `ru/playsoftware/j2meloader/config/Config.java`: `startApp` não abre a `ConfigActivity`. Se o jogo ainda não tem configuração, cria a padrão (`ProfileModel`); a que já existe nunca é apagada. Depois abre o jogo. A pasta do motor é `files/java` (interna do app, sem permissão de armazenamento) e a pasta "e:" dos jogos fica sempre dentro dela. A configuração nova vem sem o teclado virtual do J2ME Loader (o controle de toque é o do Cartridge) e com fundo preto.
 4. `ru/playsoftware/j2meloader/util/FileUtils.java`: `getFilePicker()` usa sempre o seletor do Android (`SAFFileResultContract`).
 5. `ru/playsoftware/j2meloader/appsdb/*.java`: `EmulatorApplication.getInstance()` virou `ContextHolder.getAppContext()`.
 6. `res/values/styles.xml` e `res/values*/colors.xml`: sem os estilos e cores do seletor de arquivos (sem comentário nos `colors.xml`: só saiu a linha `nnf_separator_color`).
@@ -31,6 +31,7 @@ Ao atualizar o J2ME Loader: copie o novo commit, apague o que está em "O que fi
 9. `javax/microedition/media/Manager.java`: `createPlayer(String)` chama `Sandbox.checkPlayerLocator` (sem `capture://`).
 10. `src/main/assets/licenses.html`: sem a entrada "Symbian OS".
 11. `javax/microedition/shell/MicroActivity.java`: se a configuração do jogo não abre, apaga e fecha o processo (antes reabria o jogo pela tela de configurações, que não existe aqui); o diálogo de saída não tem o botão "Configurações". `Config.startApp` devolve se abriu o jogo.
+12. `javax/microedition/lcdui/keyboard/KeyMapper.java`: o mapa padrão ganhou os botões do controle físico (A = 5, B = C, X = Soft◀, Y e Start = Soft▶, Select = 0, L1 = \*, R1 = #).
 
 ## Arquivos novos do Cartridge (Apache-2.0)
 - `src/cartridge/java/org/acra/`: `ACRA` e `ErrorReporter` sem envio de nada, só para o motor funcionar igual.
