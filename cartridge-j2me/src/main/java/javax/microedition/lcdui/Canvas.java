@@ -679,6 +679,12 @@ public abstract class Canvas extends Displayable {
 		}
 	}
 
+	// Cartridge: só em tela cheia a tela tem o tamanho da configuração (fora dela, a barra das soft
+	// keys come parte da altura); o tamanho automático só olha a tela nesse caso.
+	public boolean isFullScreenMode() {
+		return fullscreen;
+	}
+
 	protected abstract void paint(Graphics g);
 
 	public final void repaint() {

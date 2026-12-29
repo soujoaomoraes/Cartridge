@@ -930,19 +930,23 @@ public class MicroActivity extends AppCompatActivity {
 	}
 
 	private static final long SCREEN_SAMPLE_MS = 500;
-	// Desiste depois de 2 minutos de jogo sem decidir (tenta de novo na próxima vez).
+	// Desiste depois de 240 amostras sem decidir (tenta de novo na próxima vez): 2 minutos de jogo com
+	// um Canvas em tela cheia na tela, não de relógio (menu ☰, telas nativas e app em segundo plano
+	// não contam).
 	private static final int SCREEN_MAX_SAMPLES = 240;
 	private final Handler screenHandler = new Handler(Looper.getMainLooper());
 	private final Runnable screenSampler = this::sampleScreen;
 	private ScreenUsageListener screenUsageListener;
 	private ScreenUsage screenUsage;
 	private int[] screenPixels;
+	private int screenWidth;
+	private int screenHeight;
 	private int screenSamples;
 
 	/**
-	 * Cartridge: olha a tela do jogo a cada meio segundo (só com um Canvas na tela, fora do menu ☰) e
-	 * avisa uma vez se ele cabe num tamanho menor (ScreenUsage). Muitos jogos foram feitos para telas
-	 * menores e não dizem isso no manifesto.
+	 * Cartridge: olha a tela do jogo a cada meio segundo (só com um Canvas em tela cheia na tela, fora
+	 * do menu ☰) e avisa uma vez se ele cabe num tamanho menor (ScreenUsage). Muitos jogos foram feitos
+	 * para telas menores e não dizem isso no manifesto.
 	 */
 	public void watchScreenUsage(ScreenUsageListener listener) {
 		screenUsageListener = listener;
@@ -957,11 +961,15 @@ public class MicroActivity extends AppCompatActivity {
 		if (listener == null || isFinishing()) {
 			return;
 		}
-		if (!menuPaused && hasWindowFocus() && current instanceof Canvas) {
+		// Fora da tela cheia a barra das soft keys come parte da altura: a amostra não conta.
+		if (!menuPaused && hasWindowFocus() && current instanceof Canvas
+				&& ((Canvas) current).isFullScreenMode()) {
 			Canvas canvas = (Canvas) current;
 			int size = canvas.getWidth() * canvas.getHeight();
-			if (screenUsage == null || screenPixels.length != size) {
-				screenUsage = new ScreenUsage(canvas.getWidth(), canvas.getHeight());
+			if (screenUsage == null || screenWidth != canvas.getWidth() || screenHeight != canvas.getHeight()) {
+				screenWidth = canvas.getWidth();
+				screenHeight = canvas.getHeight();
+				screenUsage = new ScreenUsage(screenWidth, screenHeight);
 				screenPixels = new int[size];
 			}
 			if (size > 0 && canvas.copyScreen(screenPixels)) {

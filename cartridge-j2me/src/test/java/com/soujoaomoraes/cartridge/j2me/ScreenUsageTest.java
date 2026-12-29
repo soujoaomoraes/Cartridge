@@ -16,6 +16,7 @@
 package com.soujoaomoraes.cartridge.j2me;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -26,29 +27,77 @@ public class ScreenUsageTest {
 	private static final int W = 240;
 	private static final int H = 320;
 
-	/** Uma tela 240x320 com a sobra parada da abertura e um retângulo do jogo que muda a cada quadro. */
-	private static int[] frame(int frame, int gameW, int gameH) {
-		int[] pixels = new int[W * H];
-		for (int y = 0; y < H; y++) {
-			for (int x = 0; x < W; x++) {
+	/**
+	 * Uma tela screenW x screenH com a sobra parada da abertura e um retângulo do jogo, de (left, top)
+	 * até (right, bottom) exclusivos, que muda a cada quadro.
+	 */
+	private static int[] frame(int frame, int screenW, int screenH, int left, int top, int right, int bottom) {
+		int[] pixels = new int[screenW * screenH];
+		for (int y = 0; y < screenH; y++) {
+			for (int x = 0; x < screenW; x++) {
 				// Sobra da abertura: desenho parado em toda a tela.
-				pixels[y * W + x] = (x * 7 + y * 13) | 0xFF000000;
+				pixels[y * screenW + x] = (x * 7 + y * 13) | 0xFF000000;
 			}
 		}
-		for (int y = 0; y < gameH; y++) {
-			for (int x = 0; x < gameW; x++) {
-				pixels[y * W + x] = ((x + y + frame * 31) * 0x010101) | 0xFF000000;
+		for (int y = top; y < bottom; y++) {
+			for (int x = left; x < right; x++) {
+				pixels[y * screenW + x] = ((x + y + frame * 31) * 0x010101) | 0xFF000000;
 			}
 		}
 		return pixels;
 	}
 
-	private static ScreenUsage play(int gameW, int gameH, int frames) {
-		ScreenUsage usage = new ScreenUsage(W, H);
+	private static int[] frame(int frame, int gameW, int gameH) {
+		return frame(frame, W, H, 0, 0, gameW, gameH);
+	}
+
+	private static ScreenUsage play(int screenW, int screenH, int left, int top, int right, int bottom, int frames) {
+		ScreenUsage usage = new ScreenUsage(screenW, screenH);
 		for (int i = 0; i <= frames; i++) {
-			usage.addSample(frame(i, gameW, gameH));
+			usage.addSample(frame(i, screenW, screenH, left, top, right, bottom));
 		}
 		return usage;
+	}
+
+	private static ScreenUsage play(int gameW, int gameH, int frames) {
+		return play(W, H, 0, 0, gameW, gameH, frames);
+	}
+
+	@Test
+	public void precisaDeUns20SegundosDeAnimacao() {
+		// Uma amostra a cada meio segundo: 40 amostras com mudança são uns 20 s de animação.
+		assertEquals(40, ScreenUsage.MIN_CHANGED_SAMPLES);
+	}
+
+	@Test
+	public void centroAnimadoNaoSugere() {
+		// Jogo de 240x320 com só o meio animado (um personagem, um menu): cabe em 176x208, mas não
+		// começa no canto, então não foi feito para uma tela menor.
+		ScreenUsage usage = play(W, H, 40, 60, 170, 200, ScreenUsage.MIN_CHANGED_SAMPLES);
+		assertNull(usage.suggestion());
+		assertFalse("continua olhando: o jogo pode ainda chegar no canto", usage.isDecided());
+	}
+
+	@Test
+	public void faixaParadaEmbaixoNaoTrocaPorUmTamanhoQuaseIgual() {
+		// Tela de 176x220 com uma faixa parada embaixo: 176x208 é quase o mesmo tamanho (mais de 75%).
+		ScreenUsage usage = play(176, 220, 0, 0, 176, 208, ScreenUsage.MIN_CHANGED_SAMPLES);
+		assertNull(usage.suggestion());
+		assertTrue("não há tamanho bem menor em que ele caiba: fica como está", usage.isDecided());
+	}
+
+	@Test
+	public void conteudoNoCantoSugere() {
+		// Começa perto do canto (uma moldura de 8 px que não muda) e vai até 176x208.
+		ScreenUsage usage = play(W, H, 8, 8, 176, 208, ScreenUsage.MIN_CHANGED_SAMPLES);
+		assertTrue(usage.isDecided());
+		assertArrayEquals(new int[]{176, 208}, usage.suggestion());
+	}
+
+	@Test
+	public void conteudoLongeDoCantoNaoSugere() {
+		ScreenUsage usage = play(W, H, 16, 0, 176, 208, ScreenUsage.MIN_CHANGED_SAMPLES);
+		assertNull(usage.suggestion());
 	}
 
 	@Test

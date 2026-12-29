@@ -152,7 +152,8 @@ object ArtflixTheme : LauncherTheme {
             colors = colors,
             art = art,
             artFallback = console,
-            // Jogo sem arte grande (ex.: jogos Java, que só têm um ícone): o wallpaper do console.
+            // Jogo sem arte grande (de qualquer console; ex.: jogos Java, que só têm um ícone): o fundo do
+            // bloco aberto (o wallpaper do console; no ★ Favoritos, a arte dos Favoritos).
             wallpaper = if (art.isEmpty()) state.wallpaperOf(block) else null,
             icon = { modifier, tint -> MetaIcon(meta, modifier, tint) },
             title = game.title,

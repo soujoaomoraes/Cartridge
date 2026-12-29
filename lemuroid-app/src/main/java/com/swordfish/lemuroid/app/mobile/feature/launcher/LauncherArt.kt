@@ -18,7 +18,8 @@ object LauncherArt {
 
     /**
      * Arte grande: tela de título; se ela não existir (404), a própria capa. Nada para o ícone de um jogo
-     * Java (32 px, ficava quadriculado ampliado): o tema mostra o wallpaper do console.
+     * Java (32 px, ficava quadriculado ampliado): o tema mostra o fundo do bloco (o wallpaper do console;
+     * no ★ Favoritos, a arte dos Favoritos).
      */
     fun bigArt(url: String?): List<String> {
         if (url != null && url.contains("/" + JarInfo.ICONS_DIR + "/")) return emptyList()

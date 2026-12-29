@@ -2,7 +2,6 @@ package com.swordfish.lemuroid.app.mobile.feature.java
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.soujoaomoraes.cartridge.j2me.ScreenSize
 import com.swordfish.lemuroid.R
@@ -33,26 +32,73 @@ object JavaGameMenu {
         File(configDir, SIZE_CHECKED).writeText("1")
     }
 
+    /** O jogo diz o tamanho no manifesto e a configuração está nele: o manifesto vence, nada a observar. */
+    fun usesManifestSize(
+        manifestSize: IntArray?,
+        width: Int,
+        height: Int,
+    ) = manifestSize != null && manifestSize[0] == width && manifestSize[1] == height
+
+    /**
+     * O que fazer com o resultado do motor. Sem sugestão, o tamanho fica como está e o jogo é marcado
+     * como conferido. Com sugestão, salva primeiro e só depois marca; se não der para aplicar (sem como
+     * reabrir o jogo ou sem a configuração) ou salvar falhar, não marca: tenta de novo na próxima
+     * abertura. Devolve se o jogo deve reabrir.
+     */
+    fun applySuggestion(
+        suggestion: IntArray?,
+        canApply: Boolean,
+        save: (IntArray) -> Boolean,
+        mark: () -> Unit,
+    ): Boolean {
+        if (suggestion == null) {
+            mark()
+            return false
+        }
+        if (!canApply || !save(suggestion)) return false
+        mark()
+        return true
+    }
+
     /**
      * Na primeira vez que o jogo abre, o motor observa que parte da tela ele usa (spec 0014). Se o jogo
-     * foi feito para uma tela menor (desenha num canto), o tamanho muda e o jogo reabre uma única vez.
-     * Escolher o tamanho pelo ☰ também conta como conferido.
+     * foi feito para uma tela menor (desenha a partir do canto), o tamanho muda e o jogo reabre uma única
+     * vez. Se o tamanho veio do manifesto do jogo, ele vence e nada é observado. Escolher o tamanho pelo
+     * ☰ também conta como conferido.
      */
     fun watchScreenSize(activity: MicroActivity) {
         val configDir = configDir(activity) ?: return
         if (isSizeChecked(configDir)) return
+        val config = loadConfig(activity)
+        if (config != null) {
+            val manifestSize = ScreenSize.fromManifest(Config.readManifest(File(activity.appPath)))
+            if (usesManifestSize(manifestSize, config.screenWidth, config.screenHeight)) {
+                markSizeChecked(configDir)
+                return
+            }
+        }
         activity.watchScreenUsage { suggestion ->
             if (activity.isFinishing || isSizeChecked(configDir)) return@watchScreenUsage
-            markSizeChecked(configDir)
             // Relida agora: o "Girar a tela" pode ter mudado a configuração enquanto o motor olhava.
-            val config = loadConfig(activity)
-            if (suggestion != null && config != null && launchExtras != null) {
-                config.screenWidth = suggestion[0]
-                config.screenHeight = suggestion[1]
-                ProfilesManager.saveConfig(config)
-                val message = activity.getString(R.string.cartridge_java_size_auto, ScreenSize.label(suggestion))
-                Toast.makeText(activity.applicationContext, message, Toast.LENGTH_LONG).show()
-                restart(activity)
+            val current = if (suggestion != null) loadConfig(activity) else null
+            val restart =
+                applySuggestion(
+                    suggestion,
+                    canApply = current != null && launchExtras != null,
+                    save = { size ->
+                        current != null &&
+                            ProfilesManager.saveConfig(
+                                current.apply {
+                                    screenWidth = size[0]
+                                    screenHeight = size[1]
+                                },
+                            )
+                    },
+                    mark = { markSizeChecked(configDir) },
+                )
+            if (restart && suggestion != null) {
+                // O aviso sai da JavaRestartActivity (processo do app): este processo fecha já.
+                restart(activity, activity.getString(R.string.cartridge_java_size_auto, ScreenSize.label(suggestion)))
             }
         }
     }
@@ -203,11 +249,19 @@ object JavaGameMenu {
             ?.let { ok -> ok.post { ok.requestFocusFromTouch() } }
     }
 
-    /** Fecha o processo do jogo e abre o mesmo jogo de novo (pela JavaRestartActivity, no processo do app). */
-    private fun restart(activity: MicroActivity) {
+    /**
+     * Fecha o processo do jogo e abre o mesmo jogo de novo (pela JavaRestartActivity, no processo do app).
+     * O aviso [message], se houver, aparece por ela.
+     */
+    private fun restart(
+        activity: MicroActivity,
+        message: String? = null,
+    ) {
         val extras = launchExtras
         if (extras != null) {
-            activity.startActivity(Intent(activity, JavaRestartActivity::class.java).putExtras(extras))
+            val intent = Intent(activity, JavaRestartActivity::class.java).putExtras(extras)
+            if (message != null) intent.putExtra(JavaRestartActivity.EXTRA_MESSAGE, message)
+            activity.startActivity(intent)
         }
         activity.exitGame()
     }

@@ -30,6 +30,72 @@ class JavaGameMenuTest {
     }
 
     @Test
+    fun oTamanhoDoManifestoVence() {
+        // O jogo diz o tamanho no manifesto e a configuração está nele: não observa a tela.
+        assertTrue(JavaGameMenu.usesManifestSize(intArrayOf(176, 208), 176, 208))
+        // Trocado pelo ☰, ou o jogo não diz: observa.
+        assertFalse(JavaGameMenu.usesManifestSize(intArrayOf(176, 208), 240, 320))
+        assertFalse(JavaGameMenu.usesManifestSize(null, 240, 320))
+    }
+
+    @Test
+    fun semSugestaoMarcaEFicaComoEsta() {
+        val calls = mutableListOf<String>()
+        val restart =
+            JavaGameMenu.applySuggestion(
+                null,
+                canApply = true,
+                save = { calls += "salvar"; true },
+                mark = { calls += "marcar" },
+            )
+        assertFalse(restart)
+        assertEquals(listOf("marcar"), calls)
+    }
+
+    @Test
+    fun comSugestaoSalvaAntesDeMarcar() {
+        val calls = mutableListOf<String>()
+        val restart =
+            JavaGameMenu.applySuggestion(
+                intArrayOf(176, 208),
+                canApply = true,
+                save = { size -> calls += "salvar ${size[0]}x${size[1]}"; true },
+                mark = { calls += "marcar" },
+            )
+        assertTrue(restart)
+        assertEquals(listOf("salvar 176x208", "marcar"), calls)
+    }
+
+    @Test
+    fun semComoReabrirNaoMarca() {
+        // Sem launchExtras ou sem a configuração: tenta de novo na próxima abertura.
+        val calls = mutableListOf<String>()
+        val restart =
+            JavaGameMenu.applySuggestion(
+                intArrayOf(176, 208),
+                canApply = false,
+                save = { calls += "salvar"; true },
+                mark = { calls += "marcar" },
+            )
+        assertFalse(restart)
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun seNaoSalvarNaoMarca() {
+        val calls = mutableListOf<String>()
+        val restart =
+            JavaGameMenu.applySuggestion(
+                intArrayOf(176, 208),
+                canApply = true,
+                save = { calls += "salvar"; false },
+                mark = { calls += "marcar" },
+            )
+        assertFalse(restart)
+        assertEquals(listOf("salvar"), calls)
+    }
+
+    @Test
     fun emPeOControleFicaEmbaixo() {
         // Tela 720x1600; cada lado com 360x468, presos nos cantos de baixo.
         val area =
