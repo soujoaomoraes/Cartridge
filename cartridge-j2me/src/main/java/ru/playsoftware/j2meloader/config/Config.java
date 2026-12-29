@@ -84,12 +84,9 @@ public class Config {
 		SCREENSHOTS_DIR = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
 				+ "/" + appName;
 		SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
-		String path = FileUtils.isExternalStorageLegacy() ?
-				preferences.getString(PREF_EMULATOR_DIR, null) :
-				context.getExternalFilesDir(null).getPath();
-		if (path == null) {
-			path = Environment.getExternalStorageDirectory() + "/" + appName;
-		}
+		// Cartridge: tudo dos jogos Java (convertidos, saves, configurações) fica na pasta privada files/java,
+		// em qualquer versão do Android, sem pedir acesso ao armazenamento (spec 0014).
+		String path = new java.io.File(context.getFilesDir(), "java").getPath();
 		initDirs(path);
 		preferences.registerOnSharedPreferenceChangeListener(sPrefListener);
 	}
@@ -127,29 +124,27 @@ public class Config {
 	}
 
 	public static String getFsExternalDir() {
-		if (FileUtils.isExternalStorageLegacy()) {
-			return Environment.getExternalStorageDirectory().getPath() + "/";
-		} else {
-			return emulatorDir + FS_DIR + "e/";
-		}
+		// Cartridge: o "cartão de memória" do jogo também fica em files/java, nunca no armazenamento do aparelho.
+		return emulatorDir + FS_DIR + "e/";
 	}
 
-	public static void startApp(Context context, String name, String path, boolean showSettings) {
-		startApp(context, name, path, showSettings, null);
+	public static boolean startApp(Context context, String name, String path, boolean showSettings) {
+		return startApp(context, name, path, showSettings, null);
 	}
 
-	public static void startApp(Context context, String name, String path, boolean showSettings, String arguments) {
+	public static boolean startApp(Context context, String name, String path, boolean showSettings, String arguments) {
 		File appDir = new File(path);
 		String workDir = appDir.getParentFile().getParent();
 		File file = new File(workDir + Config.MIDLET_CONFIGS_DIR + appDir.getName());
 		// Cartridge: sem a tela de configurações do J2ME Loader. Se o jogo ainda não tem configuração,
 		// cria a padrão; a que já existe (tamanho de tela escolhido etc.) nunca é apagada.
-		if (!file.exists()) {
+		// Devolve false se não abriu o jogo.
+		if (!new File(file, MIDLET_CONFIG_FILE).exists()) {
 			//noinspection ResultOfMethodCallIgnored
 			file.mkdirs();
 			if (!ProfilesManager.saveConfig(new ProfileModel(file))) {
 				Log.e("Config", "Cartridge: não consegui criar a configuração em " + file);
-				return;
+				return false;
 			}
 		}
 		{
@@ -159,6 +154,7 @@ public class Config {
 			intent.putExtra(KEY_START_ARGUMENTS, arguments);
 			context.startActivity(intent);
 		}
+		return true;
 	}
 
 	private static void initDirs(String path) {

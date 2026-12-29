@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge (GPLv3): ícone próprio de um celular antigo com teclado numérico, sem marca de fabricante (spec 0014). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="360"
+    android:viewportHeight="360">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:fillType="evenOdd"
+      android:pathData="M140,40H220A30,30 0 0 1 250,70V290A30,30 0 0 1 220,320H140A30,30 0 0 1 110,290V70A30,30 0 0 1 140,40ZM138,70V160H222V70ZM140,182h22v16h-22zM169,182h22v16h-22zM198,182h22v16h-22zM140,208h22v16h-22zM169,208h22v16h-22zM198,208h22v16h-22zM140,234h22v16h-22zM169,234h22v16h-22zM198,234h22v16h-22zM140,260h22v16h-22zM169,260h22v16h-22zM198,260h22v16h-22z" />
+</vector>

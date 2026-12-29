@@ -2,10 +2,12 @@ package com.swordfish.lemuroid.app.shared.game
 
 import android.app.Activity
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.java.JavaGameActivity
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.common.displayToast
 import com.swordfish.lemuroid.lib.core.CoresSelection
 import com.swordfish.lemuroid.lib.library.GameSystem
+import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -36,9 +38,16 @@ class GameLauncher(
         GlobalScope.launch {
             val system = GameSystem.findById(game.systemId)
             val coreConfig = coresSelection.getCoreConfigForSystem(system)
-            gameLaunchTaskHandler.handleGameStart(activity.applicationContext)
+            // Cartridge (spec 0014): o jogo Java não devolve resultado, então não há handleGameFinish para
+            // reagendar as tarefas de fundo; não as cancela.
+            if (system.id != SystemID.J2ME) gameLaunchTaskHandler.handleGameStart(activity.applicationContext)
             withContext(Dispatchers.Main) {
-                BaseGameActivity.launchGame(activity, coreConfig, game, loadSave, leanback)
+                // Cartridge (spec 0014): os Jogos Java abrem no motor do J2ME Loader, não no LibretroDroid.
+                if (system.id == SystemID.J2ME) {
+                    JavaGameActivity.launch(activity, game)
+                } else {
+                    BaseGameActivity.launchGame(activity, coreConfig, game, loadSave, leanback)
+                }
             }
             delay(1000)
             retrogradeDb.gameDao().updateLastPlayedAt(game.id, System.currentTimeMillis())

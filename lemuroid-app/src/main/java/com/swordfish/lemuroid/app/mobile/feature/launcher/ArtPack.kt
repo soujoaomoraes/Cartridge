@@ -95,6 +95,7 @@ object ArtPack {
             MetaSystemID.SATURN to "saturn",
             MetaSystemID.WII to "wii",
             MetaSystemID.DC to "dreamcast",
+            MetaSystemID.J2ME to "j2me",
         )
 
     /** Nome do arquivo (sem extensão) da arte de um bloco do launcher. */

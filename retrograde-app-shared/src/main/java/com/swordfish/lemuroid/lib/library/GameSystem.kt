@@ -1584,6 +1584,31 @@ data class GameSystem(
                         ),
                     hasMultiDiskSupport = true,
                 ),
+                // Cartridge (spec 0014): Jogos Java. .jar é extensão de outros usos, então só conta numa pasta
+                // "j2me" ou "java". Abrem na JavaGameActivity (motor do J2ME Loader), não no LibretroDroid.
+                GameSystem(
+                    SystemID.J2ME,
+                    "Java ME",
+                    R.string.game_system_title_j2me,
+                    R.string.game_system_abbr_j2me,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.J2ME,
+                            // Sem uso por enquanto: a tela do J2ME Loader tem controles próprios (passo 4 da spec 0014).
+                            controllerConfigs = hashMapOf(0 to arrayListOf(ControllerConfigs.NES)),
+                        ),
+                    ),
+                    uniqueExtensions = listOf(),
+                    supportedExtensions = listOf("jar"),
+                    scanOptions =
+                        ScanOptions(
+                            scanByFileName = false,
+                            scanByUniqueExtension = false,
+                            scanByPathAndFileName = false,
+                            scanByPathAndSupportedExtensions = true,
+                        ),
+                    fastForwardSupport = false,
+                ),
             )
 
         private val byIdCache by lazy { mapOf(*SYSTEMS.map { it.id.dbname to it }.toTypedArray()) }

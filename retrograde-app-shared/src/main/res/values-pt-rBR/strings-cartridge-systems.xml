@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge (GPLv3): nomes de consoles traduzidos (spec 0014). -->
+<resources>
+    <string name="game_system_title_j2me">Jogos Java</string>
+</resources>

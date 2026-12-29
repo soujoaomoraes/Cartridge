@@ -340,4 +340,7 @@
         <item><![CDATA[<b>4. While playing</b><br/>Hold ☰ to open the menu: save, load, swap discs and tune speed and picture in Settings.]]></item>
         <item><![CDATA[<b>5. A game is missing?</b><br/>Check that it is in the right console folder. If it is compressed, try extracting it. Then tap Rescan. The app ships no games or BIOS: use the ones from your own console.]]></item>
     </string-array>
+    <!-- Jogos Java (spec 0014) -->
+    <string name="cartridge_java_preparing">Preparing the game…</string>
+    <string name="cartridge_java_error">Could not open this game. Check that the file is a Java game (.jar).</string>
 </resources>
