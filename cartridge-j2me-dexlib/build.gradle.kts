@@ -7,6 +7,11 @@ plugins {
 android {
     namespace = "ru.playsoftware.j2meloader.dexlib"
 
+    // Cartridge: o release do app usa R8; o conversor e as classes que ele põe nos jogos ficam inteiros.
+    defaultConfig {
+        consumerProguardFiles("consumer-rules.pro")
+    }
+
     lint {
         abortOnError = false
     }

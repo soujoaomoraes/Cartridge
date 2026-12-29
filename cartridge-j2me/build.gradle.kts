@@ -11,6 +11,8 @@ android {
     namespace = "ru.playsoftware.j2meloader"
 
     defaultConfig {
+        // Cartridge: o release do app usa R8; os jogos chamam as classes do motor pelo nome.
+        consumerProguardFiles("consumer-rules.pro")
         buildConfigField("boolean", "FULL_EMULATOR", "true")
         buildConfigField("String", "FLAVOR", "\"cartridge\"")
         buildConfigField("String", "VERSION_NAME", "\"1.9.1-cartridge\"")
