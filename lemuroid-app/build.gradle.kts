@@ -160,6 +160,7 @@ dependencies {
     // Cartridge (spec 0011, passo 10): no lugar de ":bundled-cores" (links simbólicos, que não funcionam no
     // Windows), o sabor bundle lê os .so direto das pastas lemuroid_core_* do submódulo (ver android.sourceSets).
     implementation(project(":cartridge-cores")) // Cartridge: TIC-80 (spec 0007)
+    implementation(project(":cartridge-j2me")) // Cartridge: Jogos Java (spec 0014)
 
     "freeImplementation"(project(":lemuroid-app-ext-free"))
     "playImplementation"(project(":lemuroid-app-ext-play"))

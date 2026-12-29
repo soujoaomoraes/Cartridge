@@ -38,4 +38,5 @@ jobs:
         ./gradlew
         :cartridge-cores:ktlintCheck
         :lemuroid-app:testFreeDynamicDebugUnitTest
+        :cartridge-j2me:testDebugUnitTest
         :lemuroid-app:assembleFreeDynamicDebug

@@ -24,3 +24,18 @@ x86_64 libyabause_libretro_android.so d6aa54070ac219ba3f4c0fbd75e02affcc4c66de56
 # (run 52372507785), Release nucleos-2026-12-28 (só núcleos).
 arm64-v8a libflycast_libretro_android.so c58490d37f0179f16d9cc767fcb263a74632db9e2872a1c2f59c1fface3db76e https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-28/libflycast_libretro_android-arm64-v8a.so
 x86_64 libflycast_libretro_android.so 6249afe17639f24d4cfe6c15a5bc4ce6ad3e8150db96b2505d5d2ec3a3d28aae https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-28/libflycast_libretro_android-x86_64.so
+
+# Jogos Java (spec 0014): bibliotecas nativas do motor do J2ME Loader 1.9.1 (Apache-2.0; Oboe, Apache-2.0; libc++ do NDK,
+# Apache-2.0 com exceção LLVM), tiradas do APK oficial da Release 1.9.1. O 3D da Nokia (libjavam3g.so, EPL-1.0) NÃO entra: vai como BIOS.
+arm64-v8a libc++_shared.so c4c2fe5cbcb1fba0003a31fc7ab29a9bb12df6cc187ec45a806462540e83d93b https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/arm64-v8a/libc++_shared.so
+arm64-v8a libmicro3d.so 55abfd74dc4951392406cdeac3559e48b8d1d037877547fbb04bc4d285df7cd2 https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/arm64-v8a/libmicro3d.so
+arm64-v8a libmmapi_common.so a3431fdc0f8a9662cc57511c4cd3f832c39af4ff18a00ab2c4aed951df552f30 https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/arm64-v8a/libmmapi_common.so
+arm64-v8a libmmapi_eas.so d5fd32291c9f66d9182d26fc55307e3826eecf382200d93c2851fc32e41ad989 https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/arm64-v8a/libmmapi_eas.so
+arm64-v8a libmmapi_tsf.so a293a07deffe4070e93056853b2dc253335ee5fccd11226dcd199b21073d183c https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/arm64-v8a/libmmapi_tsf.so
+arm64-v8a liboboe.so 3f026ef84e9ca978723af18bd2b3bba2518579c1a8783358a0cb0c6d8373ad02 https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/arm64-v8a/liboboe.so
+x86_64 libc++_shared.so 683a1c7cd2f6829fd40bf805739166c5fce35235bf60d2c4e4a95e9f65a342ef https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/x86_64/libc++_shared.so
+x86_64 libmicro3d.so af240d6867dba5570169e4445be89b1688110a286d72dd9e678d3186878b05e6 https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/x86_64/libmicro3d.so
+x86_64 libmmapi_common.so c5d281dec297ce14c7ab2224847d4895be12c0d10db0f1ea92f6c6e87bbb899d https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/x86_64/libmmapi_common.so
+x86_64 libmmapi_eas.so dd57903311125fe41fb5e9dd47964261f02c79398ddb81b58129bfbdd835fee0 https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/x86_64/libmmapi_eas.so
+x86_64 libmmapi_tsf.so 1a752bb57b01aca860aa8369e8f3fb06818ef445f8cfd7de0b61840e7c4f1fd4 https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/x86_64/libmmapi_tsf.so
+x86_64 liboboe.so 590508f0697893c62def4e5223379e225dd8866c7569c56f51ecc949eab9dd06 https://github.com/nikita36078/J2ME-Loader/releases/download/1.9.1/J2ME_Loader-1.9.1-open-release.apk#lib/x86_64/liboboe.so

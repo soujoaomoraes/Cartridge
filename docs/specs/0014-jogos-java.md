@@ -1,6 +1,6 @@
 # Spec 0014: Jogos Java
 
-**Status:** a fazer (esperando o OK do João). **Criada:** 2026-12-29. **Atualizada:** 2026-12-29.
+**Status:** em andamento (OK do João em 2026-12-29: "siga o projeto"). **Criada:** 2026-12-29. **Atualizada:** 2026-12-29.
 
 ## O que é
 Os jogos Java dos celulares antigos (Nokia, Sony Ericsson, Motorola; ex.: Asphalt) viram **mais um console do Cartridge**, chamado **"Jogos Java"**: pasta própria, launcher, favoritos, os controles em círculo e o menu ☰. É a última peça da **v1.0** (com Wii, GameCube e Dreamcast, já no app).
@@ -34,6 +34,7 @@ A pesquisa, o teste dos motores e as decisões do João estão em [`docs/referen
 ### Motor: módulo `cartridge-j2me`
 - Um **módulo Gradle novo** com o motor do J2ME Loader copiado de um commit fixo (anotado no `README` do módulo, com o `LICENSE` Apache e os créditos). Ficam: `javax.microedition.*` (menos `m3g`), as APIs dos fabricantes (`com.nokia`, `com.siemens`, `com.motorola`, `com.mascotcapsule`, `com.vodafone`, `com.jblend`...), `org.microemu`, o `MicroLoader`, o conversor de `.jar` (`dexlib`) e as partes nativas (`micro3d`, som MIDI `sonivox`/`mmapi`). Saem: o app do J2ME Loader (lista de jogos, configurações, ACRA, câmera, seletor de arquivos).
 - **Licença:** o módulo continua Apache-2.0, **inclusive as nossas mudanças dentro dele**. Assim o módulo do 3D (EPL) depende só de código Apache, nunca do código GPL do Cartridge.
+- **Sem código EPL no app:** além do M3G, o J2ME Loader traz as sequências de tons da Nokia (`javax.microedition.media.tone`, EPL-1.0). Elas saem e são reescritas do zero pelo Cartridge, em Apache-2.0, a partir da especificação JSR-135 (por quem não leu o código da Nokia). O teste `SemCodigoEplTest` barra a volta de qualquer arquivo EPL.
 - Para atualizar com o J2ME Loader: trocar o commit e reaplicar as poucas mudanças, listadas no `README` do módulo (mesma regra do fork: mudar pouco).
 - **Som:** o J2ME Loader usa o `ffmpeg-kit` para os sons que não são MIDI. O `ffmpeg-kit` foi arquivado e pesa muito. No passo 1, ver se dá para ficar só com o MIDI (`sonivox`) e o WAV pelo Android. Se algum jogo de teste perder som importante, decidir com o João.
 
@@ -61,11 +62,11 @@ A pesquisa, o teste dos motores e as decisões do João estão em [`docs/referen
 
 ### Tamanho, custo e segurança
 - O motor sem o app do J2ME Loader e sem o `ffmpeg-kit` deve somar poucos MB ao APK arm64. Medir no passo 1.
-- O motor roda o código dos jogos dentro do processo `:game`, que já é separado do app. Os jogos não recebem rede, SMS nem câmera, e o manifesto não ganha essas permissões.
+- O motor roda o código dos jogos dentro do processo `:game`, que já é separado do app. O manifesto não ganha permissões. Como o app já tem internet e microfone para outras coisas, a trava fica no código: o `Sandbox` só deixa o jogo abrir `file:` e `resource:` (o resto recebe "conexão não encontrada", como um celular sem rede) e recusa `capture://` (câmera e microfone).
 - Custo zero: o GitHub Actions do `cartridge-m3g` fica na cota grátis de repositórios públicos.
 
 ## Passos
-- [ ] 1. Módulo `cartridge-j2me` com o motor (commit fixo, `README`, `LICENSE`) compilando no Cartridge. Medir o tamanho e decidir o som (`ffmpeg-kit`).
+- [x] 1. Módulo `cartridge-j2me` com o motor (commit fixo, `README`, `LICENSE`) compilando no Cartridge. Medir o tamanho e decidir o som (`ffmpeg-kit`).
 - [ ] 2. `JavaGameActivity` abrindo um `.jar` de teste no emulador, com conversão, guarda em `files/java/` e o processo fechando ao sair.
 - [ ] 3. Sistema "Jogos Java" (`SystemID`, `MetaSystemID`, launcher, ícone, pasta `java`/`j2me`), com nome e ícone lidos do `MANIFEST.MF`. Testes de unidade para ler o manifesto, para o `.jar` fora da pasta `java` e para o aviso do 3D.
 - [ ] 4. Controle A + "123" na PadKit e o controle físico, com as teclas de celular.
@@ -79,3 +80,6 @@ A pesquisa, o teste dos motores e as decisões do João estão em [`docs/referen
 ## Histórico
 - 2026-12-28: teste dos motores (SquirrelJME não serve; J2ME Loader roda 5 de 6) e controle A + "123" escolhido.
 - 2026-12-29: licenças conferidas no código do J2ME Loader. O M3G é EPL-1.0 e só uma linha fora dele o usa; Mascot Capsule e Motorola são Apache. O João escolheu o 3D da Nokia "como uma BIOS" (caminho 1). Spec escrita.
+- 2026-12-29: o João aprovou a spec ("siga o projeto"). Também decidiu: **núcleos continuam dentro do APK e sem botão de doação** (doação exigiria tirar FBNeo e MAME do APK, que proíbem pedir doações; ele preferiu manter como está).
+- 2026-12-29: **passo 1 feito.** Módulos `cartridge-j2me` (motor) e `cartridge-j2me-dexlib` (conversor), cópia do J2ME Loader 1.9.1 (commit `776f13e`) sem o M3G e sem as telas do app; mudanças listadas em `cartridge-j2me/README.md`. **Som:** sem o `ffmpeg-kit` (ele só convertia WAV em ADPCM; ficou uma classe vazia no lugar), MIDI e o resto tocam. **Nativo:** o PC não tem NDK (2 GB, disco a 91%); as 6 bibliotecas nativas vêm do APK oficial 1.9.1 pelo `cores.txt`, que agora aceita `<pacote>#<caminho>`. **Tamanho:** cerca de 0,9 MB de nativo por ABI (comprimido) mais o código Java; o APK de teste subiu cerca de 2 MB. Achado: o motor chama o M3G em dois lugares (`initGraphics3D` também), os dois por reflexão. 224 testes passando; o app abre no emulador.
+- 2026-12-29: **revisão independente do passo 1** achou mais código EPL da Nokia: as sequências de tons (`javax.microedition.media.tone`). O PR #72 ainda não tinha merge. Pacote retirado e reescrito do zero (Apache, a partir da JSR-135, por um agente que não leu o código da Nokia); entrada "Symbian OS" retirada do `licenses.html`; teste `SemCodigoEplTest` no CI. Também: `Sandbox` (rede e captura), `Config.startApp` não apaga mais a configuração salva, `callM3g` com class loader explícito e log, `ContextHolder` com erro claro.
