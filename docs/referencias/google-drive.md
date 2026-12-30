@@ -35,3 +35,5 @@ Preparado em 2026-12-30 para o João liberar o Drive a qualquer pessoa. Grátis,
 | Contato do desenvolvedor | o e-mail do João (não aparece para quem usa) |
 
 Depois: **Público › Publicar app** › confirmar. Com só `drive.file` (não sensível) e sem logo, não há verificação nem limite de 100 pessoas.
+
+Logo (o João quis, 2026-12-30): `soujoaomoraes.github.io` verificado no Google Search Console pela tag HTML (`google-site-verification` no `<head>` de `site/index.html`; não remover, senão a verificação cai). Depois: logo em Informações da marca e pedido na Central de verificação (alguns dias).
