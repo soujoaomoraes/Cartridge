@@ -1,0 +1,21 @@
+# Google Drive: projeto no Google Cloud
+
+Configuração feita pelo João em 2026-12-30 para os saves no Google Drive (spec 0015, parte 2). Custo zero.
+
+## O que existe
+- **Projeto:** "Cartridge", na conta Google do João (console: https://console.cloud.google.com).
+- **API:** Google Drive API ativada (APIs e serviços › Biblioteca).
+- **Google Auth Platform** (antiga "Tela de consentimento OAuth"): público **Externo**, status **Em teste**, usuários de teste = Gmail do João (e de quem mais for usar, até 100). Escopo único: `https://www.googleapis.com/auth/drive.appdata` (pasta escondida do Drive, só do app; permissão não sensível, sem verificação obrigatória).
+- **Clientes OAuth (tipo Android):** o Google reconhece o app pelo pacote e pela impressão SHA-1 da chave que o assina. Não há senha (client secret) em cliente Android; os IDs abaixo não são segredo.
+
+| Nome | Pacote | SHA-1 da chave | ID do cliente |
+|---|---|---|---|
+| Cartridge | `com.soujoaomoraes.cartridge` | `68:B1:F7:DC:0A:10:0B:82:D3:EB:6A:34:52:37:A5:08:7D:2D:AD:EC` (chave do APK oficial, `chave-assinatura/`) | `7690527765-06q6ditvbsb26mvlnfg9llmcbugfav3b.apps.googleusercontent.com` |
+| Cartridge teste | `com.soujoaomoraes.cartridge.debug` | `74:86:E7:86:A0:C4:FE:80:9C:24:79:48:C5:FD:84:24:A8:6D:AE:63` (`debug.keystore` do repo) | `7690527765-9aeav2rfo50to0an7ikkqn3t3t4qatvj.apps.googleusercontent.com` |
+
+O app não precisa do ID nem do JSON baixado: o login (`GoogleSignIn` com `requestScopes(DRIVE_APPDATA)`, como no `lemuroid-app-ext-play`) acha o cliente pelo pacote e pela assinatura. O JSON não precisa ir para o repo.
+
+## Como refazer (se a chave ou o pacote mudarem)
+1. Console › Google Auth Platform › **Clientes** › **+ Criar cliente** › tipo **Android**.
+2. Nome, pacote e SHA-1. Para tirar o SHA-1: `keytool -list -v -keystore <arquivo> -storepass <senha>` (o `keytool` vem no JDK 17, `C:/Users/User/AppData/Local/Programs/jdk-17/bin/`; a senha do `debug.keystore` é `android`).
+3. Se mais gente for usar o app antes de publicar a tela de login: Google Auth Platform › **Público-alvo** › **Usuários de teste**.

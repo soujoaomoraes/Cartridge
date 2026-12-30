@@ -27,7 +27,7 @@ sequenceDiagram
     C-->>D: DESYNC (se o resumo for diferente)
 ```
 
-- **Lockstep:** todos rodam o mesmo jogo, do mesmo estado, com os mesmos botões em cada quadro. Os botões de cada um valem 4 quadros depois de lidos (`DELAY`, uns 66 ms), tempo para chegarem pela rede. Um quadro só roda quando os botões de todos chegaram; se a rede atrasa, o jogo espera (aparece como "esperas" no log).
+- **Lockstep:** todos rodam o mesmo jogo, do mesmo estado, com os mesmos botões em cada quadro. Os botões de cada um valem alguns quadros depois de lidos (a **margem**), tempo para chegarem pela rede. A margem é automática (motor `cartridge-4`, protocolo 3): quando alguém entra, o dono mede 5 idas e voltas até ele (`PING`/`PONG`) e escolhe, pela pior rede da partida, de 2 a 8 quadros (`Netplay::delayFor`: uma ida e volta e meia mais um quadro); a margem vai no `WELCOME`, então só muda nas entradas, quando todos já recarregam o estado. Numa rede de casa fica em 2 quadros (~33 ms). Um quadro só roda quando os botões de todos chegaram; se a rede atrasa, o jogo espera (aparece como "esperas" no log).
 - **O dono é o centro:** só ele decide quem está em cada quadro e manda o quadro pronto. Por isso alguém pode entrar ou sair a qualquer hora sem dessincronizar os outros. Quando alguém entra, **todos** (o dono inclusive) recarregam o mesmo estado naquele quadro, porque o estado salvo de alguns núcleos não guarda tudo. Quem não responde por 60 s sai; o convidado que fica 60 s sem notícia do dono desiste e joga sozinho. Envios desistem depois de 4 s parados (a linha do jogo não pode travar). Sem convidados, o dono joga normalmente, sem o atraso de 4 quadros.
 - **Mesmo jogo:** identificado por `console/título da base do libretro` (`CartridgeNetplay.gameId`), igual nos celulares mesmo com nomes de arquivo diferentes.
 - **Conferência:** resumo (FNV-1a) da RAM do jogo (`RETRO_MEMORY_SYSTEM_RAM`; sem ela, do estado inteiro). Não se usa o estado inteiro porque o de alguns núcleos (Genesis Plus GX) guarda ponteiros e bytes de enchimento que mudam entre aparelhos.
@@ -58,5 +58,5 @@ O motor é o LibretroDroid (GPLv3) no commit fixo de `compilar.sh`, mais o códi
 - 4 jogadores no Super Nintendo e no Mega Drive pedem o adaptador (Multitap; Team Player ou 4-Way Play), que tem de ser ligado em todos os aparelhos no mesmo quadro: ainda não feito. O N64 tem 4 controles sem adaptador.
 - O jogo anda na velocidade do aparelho mais lento.
 - Se a tela de um convidado apagar ou ele abrir o menu, a partida espera (até 60 s).
-- Atraso: a margem fixa de 4 quadros (~67 ms, `DELAY` em `netplay.h`) vale para todos e se soma ao atraso normal da tela e do jogo. Numa rede de casa, 1 a 2 quadros bastariam (ver spec 0015, "Atraso").
+- Atraso: a margem (2 quadros numa rede de casa) vale para todos e se soma ao atraso normal da tela e do jogo. Menos que isso só com rollback (ver spec 0015, "Atraso").
 - Pela internet fica para outra spec.
