@@ -1,0 +1,19 @@
+# Cartridge (GPLv3): deixa no Maven local (~/.m2) o motor dos jogos com as mudanças do Cartridge
+# (cartridge-libretrodroid). Usa o cache quando nada mudou; senão compila (uns 10 minutos).
+# Precisa do Java 17 já instalado.
+name: Motor dos jogos do Cartridge
+description: LibretroDroid com as mudanças do Cartridge no Maven local
+runs:
+  using: composite
+  steps:
+    - id: versao
+      shell: bash
+      run: echo "versao=$(grep -o '"com.swordfish:libretrodroid:[^"]*"' buildSrc/src/main/java/deps.kt | tr -d '"' | cut -d: -f3)" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository/com/swordfish/libretrodroid
+        key: libretrodroid-${{ steps.versao.outputs.versao }}-${{ hashFiles('cartridge-libretrodroid/**') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash cartridge-libretrodroid/compilar.sh

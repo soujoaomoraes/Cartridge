@@ -1,0 +1,34 @@
+# Cartridge (GPLv3): testa o jogo com amigos (netplay.cpp) e compila o LibretroDroid (motor dos
+# jogos, de Swordfish90, GPLv3) com as mudanças de cartridge-libretrodroid. O motor sai como
+# artefato no formato de repositório Maven, para usar no PC (ver cartridge-libretrodroid/README.md).
+name: LibretroDroid (Cartridge)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths:
+      - ".github/workflows/libretrodroid.yml"
+      - ".github/actions/libretrodroid/**"
+      - "cartridge-libretrodroid/**"
+      - "buildSrc/src/main/java/deps.kt"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Teste do jogo com amigos
+        run: bash cartridge-libretrodroid/testar.sh
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: ./.github/actions/libretrodroid
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: libretrodroid
+          path: ~/.m2/repository/com/swordfish/libretrodroid

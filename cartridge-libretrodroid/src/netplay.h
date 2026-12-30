@@ -1,0 +1,188 @@
+/*
+ *     Copyright (C) 2026  Cartridge (soujoaomoraes)
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#ifndef LIBRETRODROID_NETPLAY_H
+#define LIBRETRODROID_NETPLAY_H
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace libretrodroid {
+
+/** Os botões e o analógico de um jogador num quadro. */
+struct NetplayPad {
+    uint16_t buttons = 0;
+    int16_t analog[4] = { 0, 0, 0, 0 };  // esquerdo x, y; direito x, y
+};
+
+/**
+ * Cartridge: jogo com amigos na mesma rede (até 4 jogadores), por "lockstep".
+ *
+ * Todos rodam o mesmo jogo a partir do mesmo estado e, a cada quadro, com os mesmos botões. Quem
+ * cria a partida (o dono, jogador 1) é o centro: cada convidado lê os botões do seu jogador e manda
+ * para o dono com DELAY quadros de antecedência; o dono junta os botões de todos e devolve a cada
+ * convidado o quadro pronto (FRAME). Só o dono decide quem está em cada quadro, então alguém pode
+ * entrar ou sair no meio do jogo sem dessincronizar os outros. Quem entra recebe o estado do jogo
+ * e o save do dono (WELCOME). Sem convidados, o dono joga normalmente, sem atraso.
+ *
+ * A cada HASH_INTERVAL quadros o dono manda um resumo da RAM do jogo; cada convidado compara com o
+ * seu e avisa se der diferente (dessincronia).
+ *
+ * Tudo em "beforeFrame", "afterFrame" e "inputState" roda na linha do núcleo; a rede tem linhas
+ * próprias.
+ */
+class Netplay {
+public:
+    static constexpr uint32_t DELAY = 4;
+    static constexpr uint32_t HASH_INTERVAL = 120;
+    static constexpr unsigned MAX_PLAYERS = 4;
+    static constexpr uint32_t PROTOCOL = 2;
+    static constexpr int DROP_AFTER_SECONDS = 60;
+
+    enum Phase : int { OFF = 0, CONNECTING = 1, WAITING = 2, RUNNING = 3, FAILED = 4 };
+    enum Error : int {
+        NONE = 0,
+        PORT_BUSY = 1,
+        NOT_FOUND = 2,
+        CONNECTION_LOST = 3,
+        DIFFERENT_GAME = 4,
+        FULL = 5,
+        DIFFERENT_VERSION = 6,
+        STATE_FAILED = 7,
+    };
+
+    /** O que a partida precisa do emulador. Tudo é chamado na linha do núcleo. */
+    struct Core {
+        std::function<std::vector<int8_t>()> serialize;
+        std::function<bool(const std::vector<int8_t>&)> unserialize;
+        std::function<std::vector<int8_t>()> readSram;
+        std::function<void(const std::vector<int8_t>&)> writeSram;
+        std::function<uint64_t()> ramHash;
+        std::function<NetplayPad()> sampleLocal;
+    };
+
+    struct Info {
+        int phase = OFF;
+        int player = 0;       // 0 = dono (jogador 1); 1 a 3 = convidados
+        int players = 0;      // quantos estão jogando, contando este aparelho
+        uint32_t frame = 0;
+        uint32_t stalls = 0;  // quadros que esperaram a rede
+        uint32_t desyncFrame = 0;
+        int error = NONE;
+    };
+
+    ~Netplay() { stop(); }
+
+    void host(int port, const std::string& gameId);
+    void join(const std::string& address, int port, const std::string& gameId);
+    void stop();
+
+    bool isActive() const { return active.load(); }
+    bool overridesInput() const { return lockstep.load(); }
+
+    /** Antes de cada quadro. Se devolver false, o quadro não roda agora (esperando a rede). */
+    bool beforeFrame(const Core& core);
+    void afterFrame(const Core& core);
+    int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) const;
+
+    Info info();
+
+    static uint64_t hash(const void* data, size_t size, uint64_t seed = 1469598103934665603ULL);
+
+private:
+    enum MessageType : uint8_t {
+        HELLO = 1,    // convidado → dono: versão, jogo
+        WELCOME = 2,  // dono → convidado: jogador, quadro, estado, save
+        REJECT = 3,   // dono → convidado: motivo
+        INPUT = 4,    // convidado → dono: quadro, botões
+        FRAME = 5,    // dono → convidado: quadro, botões de todos
+        HASH = 6,     // dono → convidado: quadro, resumo da RAM
+        DESYNC = 7,   // convidado → dono: quadro em que deu diferente
+    };
+
+    struct Peer {
+        int fd = -1;
+        int slot = -1;           // 1 a 3 quando está jogando
+        bool ready = false;      // mandou um HELLO válido e espera vaga
+        std::atomic<bool> closed { false };
+        uint32_t firstInput = 0; // primeiro quadro com os botões dele
+        std::map<uint32_t, NetplayPad> inputs;
+        std::mutex sendMutex;
+        std::thread reader;
+    };
+
+    struct Welcome {
+        int slot = 0;
+        uint32_t frame = 0;
+        std::vector<int8_t> state;
+        std::vector<int8_t> sram;
+    };
+
+    void acceptLoop();
+    void peerLoop(std::shared_ptr<Peer> peer);
+    void guestLoop(std::string address, int port);
+    bool hostBeforeFrame(const Core& core);
+    bool guestBeforeFrame(const Core& core);
+    void admit(const Core& core, std::vector<std::shared_ptr<Peer>>& joining);
+    void fail(int error);
+    void close(const std::shared_ptr<Peer>& peer);
+    static bool send(int fd, std::mutex& lock, uint8_t type, const std::vector<uint8_t>& payload);
+
+    std::atomic<bool> active { false };
+    std::atomic<bool> lockstep { false };
+    std::atomic<int> phase { OFF };
+    bool isHost = true;
+    std::string gameId;
+    int listenFd = -1;
+    std::thread worker;
+
+    std::mutex coreMutex;  // a linha do núcleo e o começo/fim da partida
+    std::mutex mutex;  // protege tudo abaixo que a rede também mexe
+    std::vector<std::shared_ptr<Peer>> peers;  // dono: todos que já conectaram
+    std::shared_ptr<Peer> slots[MAX_PLAYERS];  // dono: quem joga em cada porta
+    int hostFd = -1;                           // convidado: conexão com o dono
+    std::mutex hostSendMutex;
+    std::unique_ptr<Welcome> welcome;          // convidado: chegou e falta aplicar
+    std::map<uint32_t, std::vector<NetplayPad>> frames;  // convidado: quadros prontos do dono
+    std::map<uint32_t, uint64_t> hostHashes;   // convidado
+    std::map<uint32_t, uint64_t> localHashes;  // convidado
+    int error = NONE;
+    int localPlayer = 0;
+    uint8_t activeMask = 0;                    // convidado: quem está jogando (bit = porta)
+    uint32_t desyncFrame = 0;
+    uint32_t frame = 0;
+    uint32_t stalls = 0;
+
+    // Só na linha do núcleo.
+    std::map<uint32_t, NetplayPad> localInputs;
+    uint32_t nextSample = 0;
+    NetplayPad pads[MAX_PLAYERS];
+    bool stalling = false;
+    std::chrono::steady_clock::time_point stallStart;
+};
+
+}
+
+#endif
