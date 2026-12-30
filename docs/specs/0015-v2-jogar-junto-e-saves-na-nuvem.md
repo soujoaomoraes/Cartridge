@@ -1,6 +1,6 @@
 # Spec 0015: v2, jogo em dupla na mesma rede e saves no Google Drive
 
-**Status:** em andamento (teste descartável do jogo em dupla feito). **Criada:** 2026-12-30. **Atualizada:** 2026-12-30.
+**Status:** em andamento (jogar com amigos feito e testado no emulador; falta o teste entre celulares). **Criada:** 2026-12-30. **Atualizada:** 2026-12-30.
 
 ## O que é
 A v2 do Cartridge, pedida pelo João depois da v1.0, tem duas partes:
@@ -46,8 +46,8 @@ Pela internet (cada um na sua casa) fica para depois.
 ## Passos
 - [x] 1. Teste descartável do jogo em dupla (branch `cartridge/netplay-teste`, não vai para o `master`).
 - [x] 2. Dessincronia do quadro 120: a conferência passou a usar só a RAM do jogo (ver "Conferência"). Confirmar entre dois celulares.
-- [ ] 3. Jogar com amigos de verdade, até 4 jogadores: motor novo e teste no CI (feito), "Jogar com amigos" no menu, achar a partida sozinho, conferir o jogo, saves do convidado protegidos, testes no emulador.
-- [ ] 4. Testar com Mortal Kombat (Mega Drive), Street Fighter II Turbo e Super Mario Kart (Super Nintendo) em dois celulares.
+- [x] 3. Jogar com amigos de verdade, até 4 jogadores: motor novo e teste no CI, "Jogar com amigos" no menu, achar a partida sozinho, conferir o jogo, saves do convidado protegidos, testes no emulador.
+- [ ] 4. Testar entre dois celulares (busca na rede, dessincronia entre aparelhos diferentes) com Mortal Kombat (Mega Drive) e Street Fighter II Turbo (Super Nintendo); 4 jogadores com um jogo de N64.
 - [ ] 5. Saves no Google Drive (com o projeto do Google Cloud criado pelo João).
 - [ ] 6. Pesquisar o cabo do GBA (Street Fighter do GBA).
 - [ ] 7. Documentação e Release v2.0 (pede OK).
@@ -56,3 +56,4 @@ Pela internet (cada um na sua casa) fica para depois.
 - 2026-12-30: spec criada. Ordem dos jogos combinada com o João: Mortal Kombat (Mega Drive), depois um jogo de Super Nintendo (o Super Mario Kart não está no MEGA dele; usado o Street Fighter II Turbo), depois pesquisar o Street Fighter do GBA. Jogos baixados do MEGA do João e copiados para `jogos/md` e `jogos/snes` no celular dele.
 - 2026-12-30: **teste descartável funcionou.** Patch `0001-netplay.patch` (arquivo novo `netplay.cpp` e ligações em `step`, na leitura de botões e na ponte JNI) compilado pelo `libretrodroid.yml` (run 52668081051). Gatilho só pelo adb (`setprop debug.cartridge.np host` / `guest:<ip>`, `CartridgeNetplay.kt`). Celular do João (host) e emulador do PC (convidado) com Streets of Rage 3: conectaram, o estado de 1 MB passou, os dois rodaram juntos e o START do celular levou os dois para a abertura. O João achou as telas "bem parecidas". O emulador roda a uns 40 quadros por segundo e segura o celular (entre dois celulares deve ficar nos 60). A conferência por hash acusou diferença no quadro 120 mesmo sem botões: falta descobrir se é algo invisível (áudio, por exemplo) ou dessincronia de verdade.
 - 2026-12-30: saves no Drive entram na v2 (pedido do João). Verificação do Google: grátis; com `drive.appdata` não é obrigatória.
+- 2026-12-30 (madrugada, João dormindo, liberou seguir sozinho): **até 4 jogadores** (pedido do João). Motor reescrito (`cartridge-libretrodroid/src/netplay.cpp`): o dono é o centro e manda o quadro pronto, então dá para entrar e sair no meio; quem entra recebe estado e save; botões e analógico; conferência pela RAM do jogo (explica o aviso do quadro 120). Teste no CI com 4 aparelhos simulados (todos iguais em milhares de quadros; ASan/UBSan e TSan). App: ☰ › Jogar com amigos, busca pelo NSD, endereço digitado, saves do convidado protegidos, carregar e reiniciar bloqueados. **Teste no emulador** (o celular estava bloqueado e ficou de fora): como dono, com 3 jogadores simulados (`jogador_simulado.py`), 4 jogando o Streets of Rage 3 de verdade a ~42 quadros/s, o 5º e o de outro jogo recusados, entradas e saídas no meio sem dessincronia; como convidado de um dono simulado, entrou pelo endereço, recebeu o estado, os botões do dono levaram o jogo à escolha de personagem, "Salvar" bloqueado com aviso, a queda do dono avisada e nada gravado ao fechar. Ficou para depois: Multitap (4 no Super Nintendo).

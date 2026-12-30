@@ -1,9 +1,10 @@
 # Visão geral: como o Cartridge funciona
 
-**Atualizado:** 2026-12-29. Este é o mapa. Os detalhes de cada parte ficam nos outros documentos de `docs/arquitetura/`:
+**Atualizado:** 2026-12-30. Este é o mapa. Os detalhes de cada parte ficam nos outros documentos de `docs/arquitetura/`:
 - [`launcher.md`](launcher.md): tela inicial e temas;
 - [`nucleos.md`](nucleos.md): núcleos, BIOS, Saturn, Wii e GameCube;
 - [`jogos-java.md`](jogos-java.md): Jogos Java (motor do J2ME Loader, fora do LibretroDroid);
+- [`jogar-com-amigos.md`](jogar-com-amigos.md): jogar com amigos na mesma rede (até 4, mudança no motor LibretroDroid);
 - [`ci.md`](ci.md): CI;
 - [`release.md`](release.md): APK;
 - [`pagina.md`](pagina.md): site.
@@ -90,6 +91,7 @@ flowchart TD
 | Workflow | O que faz |
 |---|---|
 | `checkstyle.yml` | CI de cada PR: ktlint no `cartridge-cores`, testes e APK de teste. É o check `build`, que o `master` protegido exige. |
+| `libretrodroid.yml` | Testa o jogo com amigos e compila o motor LibretroDroid com as mudanças de `cartridge-libretrodroid` (a ação `.github/actions/libretrodroid` faz o mesmo, com cache, no `checkstyle.yml` e no `publish.yml`). |
 | `nucleos.yml` | Compila os núcleos próprios do Cartridge com NDK e commits fixos (e os patches de `cartridge-cores/patches/`) e gera os arquivos das Releases `nucleos-*`. |
 | `teste-saturn.yml`, `teste-wii.yml` | Só teste: núcleos x86_64 e homebrew para o emulador. Nunca distribuídos. |
 | `publish.yml` | Tag `v*`: compila, assina e publica o APK como pré-lançamento. Pede o OK do João. |
@@ -104,6 +106,7 @@ flowchart TD
 | `lemuroid-metadata-libretro-db` | Reconhece o jogo pelo banco do libretro. |
 | `lemuroid-app-ext-free` | Baixa núcleos no build de teste (`CoreUpdaterImpl`). |
 | `cartridge-cores` | Núcleos próprios do Cartridge (lista fixa `cores.txt`). |
+| `cartridge-libretrodroid` | Mudanças do Cartridge no motor LibretroDroid (jogo com amigos), compiladas no GitHub Actions. Ver [`jogar-com-amigos.md`](jogar-com-amigos.md). |
 | `cartridge-j2me` | Motor dos Jogos Java (J2ME Loader, **Apache-2.0**; nunca depende do código GPL do app). Ver [`jogos-java.md`](jogos-java.md). |
 | `cartridge-j2me-dexlib` | Conversor de `.jar` para dex do J2ME Loader (Apache-2.0). |
 | `lemuroid-cores` (submódulo) | Núcleos do LemuroidCores para o APK de Release. |

@@ -22,6 +22,10 @@ Pré-visualização: extensão Compose Preview no VS Code (`yuri-schimke.compose
 ## Comandos
 
 ```powershell
+# Motor dos jogos (uma vez por versão de deps.libretrodroid): o app usa o LibretroDroid do Cartridge,
+# compilado no GitHub Actions. Baixe o artefato "libretrodroid" do último workflow verde do branch:
+#   gh run download <id> -n libretrodroid -D $env:TEMP\ld   (gh run list --workflow libretrodroid.yml)
+# e copie o conteúdo para $env:USERPROFILE\.m2\repository\com\swordfish\libretrodroid\
 # Compilar (variante sem Google, núcleos baixados sob demanda)
 $env:JAVA_HOME = "$env:LOCALAPPDATA\Programs\jdk-17"
 .\gradlew.bat assembleFreeDynamicDebug

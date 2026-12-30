@@ -5,6 +5,7 @@ Três workflows em `.github/workflows/`, todos grátis (repo público, cota do G
 | Workflow | Quando roda | O que faz |
 |---|---|---|
 | `checkstyle.yml` ("Checkstyle") | push e PR para o `master` | ktlint do `cartridge-cores`, testes de unidade e APK `freeDynamicDebug` |
+| `libretrodroid.yml` ("LibretroDroid (Cartridge)") | push que mexa em `cartridge-libretrodroid`, na ação ou no `deps.kt` | teste do jogo com amigos (`testar.sh`) e o motor como artefato Maven |
 | `nucleos.yml` ("Núcleos (Cartridge)") | manual, ou push que mexa no próprio arquivo | compila os núcleos TIC-80 e FAKE-08 (ver `nucleos.md`) |
 | `publish.yml` (herdado do Lemuroid) | tag (menos `nucleos-*`) | APK de release; ainda precisa da chave de assinatura (passo 7 do `CLAUDE.md`) |
 
@@ -40,3 +41,6 @@ Ligada com OK do João (o GitHub sugeria "Protect this branch"; é grátis):
 - sem revisão obrigatória (projeto de uma pessoa só) e admins podem passar por cima em emergência (`enforce_admins` desligado).
 
 Se o CI travar no checkout (já aconteceu), cancele e rode de novo: `gh run cancel <id>` e `gh run rerun <id>`.
+
+## Motor dos jogos (desde 2026-12-30)
+O app usa o LibretroDroid com as mudanças do Cartridge (`com.swordfish:libretrodroid:cartridge-N`), que não existe em nenhum repositório público. A ação `.github/actions/libretrodroid` (usada no `checkstyle.yml` e no `publish.yml`, logo depois do Java) restaura o motor do cache (`~/.m2`), com chave pela versão do `deps.kt` e pelo conteúdo de `cartridge-libretrodroid`; se faltar, roda `compilar.sh` (uns 3 minutos). Ver [`jogar-com-amigos.md`](jogar-com-amigos.md).

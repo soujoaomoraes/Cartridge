@@ -1,7 +1,10 @@
 # cartridge-libretrodroid
 
-Mudanças do Cartridge no [LibretroDroid](https://github.com/Swordfish90/LibretroDroid), o motor que roda os jogos (de Filippo Scognamiglio, GPLv3). O motor não é copiado para cá: o workflow `.github/workflows/libretrodroid.yml` baixa o commit fixo, aplica os arquivos de `patches/` e compila.
+Mudanças do Cartridge no [LibretroDroid](https://github.com/Swordfish90/LibretroDroid), o motor que roda os jogos (de Filippo Scognamiglio, GPLv3). O motor não é copiado para cá: `compilar.sh` baixa o commit fixo, junta os arquivos abaixo e compila no GitHub Actions.
 
-- `0001-netplay.patch`: jogo em dupla na mesma rede ("lockstep"). Arquivo novo `netplay.cpp` e ligações no quadro (`step`), na leitura de botões e na ponte com o app (`netplayStart`, `netplayStop`, `netplayStatus`). Em teste (v2).
+- `src/netplay.{h,cpp}`: jogar com amigos na mesma rede, até 4 jogadores ("lockstep"). Não depende do Android.
+- `patches/0001-netplay.patch`: liga a partida ao motor (quadro em `step`, leitura de botões, ponte JNI e Java: `netplayHost`, `netplayJoin`, `netplayStop`, `netplayInfo`).
+- `test/netplay_test.cpp` e `testar.sh`: teste com 4 aparelhos simulados, roda no CI.
+- `test/jogador_simulado.py`: jogador de mentira (convidado ou dono) para testar um aparelho de verdade.
 
-Para usar no PC: baixe o artefato do workflow (`gh run download`) para `~/.m2/repository/com/swordfish/libretrodroid` e aponte `deps.libretrodroid` para `com.swordfish:libretrodroid:<versão>`.
+Como funciona e como testar: [`docs/arquitetura/jogar-com-amigos.md`](../docs/arquitetura/jogar-com-amigos.md). A versão publicada (`cartridge-N`) está em `deps.libretrodroid`; mudou algo aqui, suba o N.
