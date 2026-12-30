@@ -21,7 +21,7 @@ for patch in "$AQUI"/patches/*.patch; do
     git -C "$LD" apply --whitespace=nowarn "$patch"
 done
 
-yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1" > /dev/null
+{ yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1" > /dev/null
 cd "$LD"
 chmod +x gradlew
 ./gradlew --no-daemon -q :libretrodroid:publishReleasePublicationToMavenLocal -Pversion="$VERSAO"
