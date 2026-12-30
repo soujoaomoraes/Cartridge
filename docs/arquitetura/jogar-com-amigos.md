@@ -5,11 +5,11 @@
 Cada pessoa joga no próprio celular, vendo o jogo na própria tela, com o mesmo jogo aberto e na mesma rede (Wi-Fi ou o roteador de um dos celulares). Quem cria a partida é o **dono** e jogador 1; até 3 amigos entram como jogadores 2, 3 e 4, inclusive no meio do jogo.
 
 ## Para quem usa
-- No jogo: ☰ › **Jogar com amigos**. Só aparece nos consoles com mais de um controle no mesmo aparelho e leves: NES, Super Nintendo, Mega Drive, Sega CD, Master System, N64, PS1, Atari 2600 e 7800, PC Engine, Arcade (FBNeo, MAME 2003 Plus), PICO-8 e TIC-80 (lista em `CartridgeNetplay.SUPPORTED_SYSTEMS`).
+- No jogo: ☰ › **Jogar com amigos**. Só aparece nos consoles com mais de um controle no mesmo aparelho e leves: NES, Super Nintendo, Mega Drive, Master System, N64, PS1, Atari 2600 e 7800, PC Engine, Arcade (FBNeo, MAME 2003 Plus), PICO-8 e TIC-80 (lista em `CartridgeNetplay.SUPPORTED_SYSTEMS`).
 - Sem partida: **Criar partida**; as partidas do mesmo jogo achadas na rede ("Entrar na partida de <nome do celular>"); um campo para **digitar o endereço** do dono (quando o roteador bloqueia a busca).
 - Numa partida: "Partida aberta: N de 4 jogando. Seu endereço: ..." (dono) ou "Você é o jogador N" (convidado), e **Sair da partida**.
 - Avisos curtos na tela: partida criada, alguém entrou ou saiu, entrou como jogador N, conexão caiu, dessincronia, recusas (outro jogo, partida cheia, outra versão do Cartridge).
-- **Saves:** o convidado joga o jogo do dono; até fechar o jogo, nada é salvo no celular dele (save do jogo, salvamento automático, slots). Durante a partida, carregar e reiniciar ficam bloqueados para todos.
+- **Saves:** o convidado joga o jogo do dono; depois que o jogo do dono chega e até fechar o jogo, nada é salvo no celular dele (save do jogo, salvamento automático, slots). Quem tentou entrar e foi recusado continua salvando normalmente. Durante a partida, carregar e reiniciar ficam bloqueados, e "Trocar disco" e "Configurações" somem do menu (mudariam o jogo num celular só). O Sega CD ficou de fora: a memória interna dele é um arquivo só para todos os jogos. Arcade: o recorde (hiscore) do convidado pode ficar com o do dono.
 
 ## Como funciona
 
@@ -28,7 +28,7 @@ sequenceDiagram
 ```
 
 - **Lockstep:** todos rodam o mesmo jogo, do mesmo estado, com os mesmos botões em cada quadro. Os botões de cada um valem 4 quadros depois de lidos (`DELAY`, uns 66 ms), tempo para chegarem pela rede. Um quadro só roda quando os botões de todos chegaram; se a rede atrasa, o jogo espera (aparece como "esperas" no log).
-- **O dono é o centro:** só ele decide quem está em cada quadro e manda o quadro pronto. Por isso alguém pode entrar ou sair a qualquer hora sem dessincronizar os outros. Quem não responde por 60 s sai. Sem convidados, o dono joga normalmente, sem o atraso de 4 quadros.
+- **O dono é o centro:** só ele decide quem está em cada quadro e manda o quadro pronto. Por isso alguém pode entrar ou sair a qualquer hora sem dessincronizar os outros. Quando alguém entra, **todos** (o dono inclusive) recarregam o mesmo estado naquele quadro, porque o estado salvo de alguns núcleos não guarda tudo. Quem não responde por 60 s sai; o convidado que fica 60 s sem notícia do dono desiste e joga sozinho. Envios desistem depois de 4 s parados (a linha do jogo não pode travar). Sem convidados, o dono joga normalmente, sem o atraso de 4 quadros.
 - **Mesmo jogo:** identificado por `console/título da base do libretro` (`CartridgeNetplay.gameId`), igual nos celulares mesmo com nomes de arquivo diferentes.
 - **Conferência:** resumo (FNV-1a) da RAM do jogo (`RETRO_MEMORY_SYSTEM_RAM`; sem ela, do estado inteiro). Não se usa o estado inteiro porque o de alguns núcleos (Genesis Plus GX) guarda ponteiros e bytes de enchimento que mudam entre aparelhos.
 - **Rede:** TCP na porta 55435, sem criptografia (só na rede local). Busca pelo NSD do Android: serviço `_cartridge._tcp` com o jogo no atributo `game`.
