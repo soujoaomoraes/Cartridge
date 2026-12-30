@@ -24,6 +24,7 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.libretrodroid.LibretroDroid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -54,10 +55,13 @@ object CartridgeNetplay {
     private const val TAG = "CartridgeNetplay"
     private const val POLL_MILLIS = 300L
 
-    /** Consoles com mais de um controle no mesmo aparelho e leves o bastante. */
+    /**
+     * Consoles com mais de um controle no mesmo aparelho e leves o bastante. Fora o Sega CD: a
+     * memória interna dele é um arquivo só para todos os jogos, e o convidado a gravaria com a do dono.
+     */
     private val SUPPORTED_SYSTEMS =
         setOf(
-            "nes", "snes", "md", "scd", "sms", "n64", "psx", "atari2600", "atari7800", "pce",
+            "nes", "snes", "md", "sms", "n64", "psx", "atari2600", "atari7800", "pce",
             "fbneo", "mame2003plus", "tic80", "pico8",
         )
 
@@ -90,61 +94,84 @@ object CartridgeNetplay {
         data object Desync : Event
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // Uma linha só, em ordem: ligar, desligar e ler o estado nunca se cruzam, e nada disso trava a
+    // tela (desligar espera a conexão em andamento, até 3 s).
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val mutableStatus = MutableStateFlow(Status())
     private val mutableEvents = MutableSharedFlow<Event>(extraBufferCapacity = 16)
     private var registration: NetplayDiscovery.Registration? = null
     private var polling: Job? = null
+    @Volatile
     private var hosting = false
 
     val status: StateFlow<Status> = mutableStatus.asStateFlow()
     val events: SharedFlow<Event> = mutableEvents.asSharedFlow()
 
-    /** Este celular entrou na partida de alguém: até fechar o jogo, nada é salvo nele. */
     @Volatile
-    var protectsSaves = false
-        private set
+    private var joinedSomeone = false
+
+    /**
+     * Este celular já recebeu o jogo de um dono: até fechar o jogo, nada é salvo nele. Lê o motor na
+     * hora (e não só o estado de [status], que atrasa até 300 ms) e só liga quando o jogo do dono
+     * chegou de fato: quem tentou entrar e foi recusado continua salvando o próprio jogo.
+     */
+    val protectsSaves: Boolean
+        get() {
+            if (!joinedSomeone && !hosting && runCatching { LibretroDroid.netplayInfo()[1] > 0 }.getOrDefault(false)) {
+                joinedSomeone = true
+            }
+            return joinedSomeone
+        }
 
     val blocksStateChanges: Boolean
-        get() = protectsSaves || (status.value.phase == Phase.RUNNING)
+        get() = protectsSaves || status.value.active
 
     fun isSupported(game: Game): Boolean = game.systemId in SUPPORTED_SYSTEMS
 
     /** Igual em todos os celulares com o mesmo jogo (o título vem da base do libretro). */
     fun gameId(game: Game): String = "${game.systemId}/${game.title}"
 
-    @Synchronized
     fun host(
         context: Context,
         game: Game,
     ) {
-        stopNative()
-        hosting = true
-        LibretroDroid.netplayHost(PORT, gameId(game))
-        registration = NetplayDiscovery.register(context.applicationContext, gameId(game), PORT)
-        mutableEvents.tryEmit(Event.Created)
-        startPolling()
+        val appContext = context.applicationContext
+        scope.launch {
+            stopNative()
+            hosting = true
+            LibretroDroid.netplayHost(PORT, gameId(game))
+            val started = readStatus()
+            if (started.phase == Phase.FAILED) {
+                mutableStatus.value = started
+                mutableEvents.tryEmit(Event.Failed(started.error))
+                return@launch
+            }
+            registration = NetplayDiscovery.register(appContext, gameId(game), PORT)
+            mutableEvents.tryEmit(Event.Created)
+            startPolling()
+        }
     }
 
-    @Synchronized
     fun join(
         game: Game,
         address: String,
         port: Int = PORT,
     ) {
-        stopNative()
-        hosting = false
-        protectsSaves = true
-        LibretroDroid.netplayJoin(address.trim(), port, gameId(game))
-        startPolling()
+        scope.launch {
+            stopNative()
+            hosting = false
+            LibretroDroid.netplayJoin(address.trim(), port, gameId(game))
+            startPolling()
+        }
     }
 
-    @Synchronized
     fun leave() {
-        stopNative()
+        scope.launch { stopNative() }
     }
 
     private fun stopNative() {
+        if (!hosting) joinedSomeone = protectsSaves // guarda antes de o motor esquecer
         polling?.cancel()
         polling = null
         registration?.unregister()

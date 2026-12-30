@@ -42,7 +42,9 @@ namespace libretrodroid {
 
 namespace {
 
-constexpr uint32_t MAX_MESSAGE = 256u * 1024u * 1024u;
+constexpr uint32_t MAX_MESSAGE = 256u * 1024u * 1024u;  // estado de um jogo, do dono para o convidado
+constexpr uint32_t MAX_GUEST_MESSAGE = 64u * 1024u;      // tudo o que um convidado manda é pequeno
+constexpr int SEND_TIMEOUT_SECONDS = 4;
 constexpr size_t PAD_BYTES = 10;
 
 bool readFully(int fd, void* buffer, size_t size) {
@@ -56,12 +58,12 @@ bool readFully(int fd, void* buffer, size_t size) {
     return true;
 }
 
-bool readMessage(int fd, uint8_t& type, std::vector<uint8_t>& payload) {
+bool readMessage(int fd, uint8_t& type, std::vector<uint8_t>& payload, uint32_t maxSize = MAX_MESSAGE) {
     uint8_t header[5];
     if (!readFully(fd, header, sizeof(header))) return false;
     uint32_t size;
     memcpy(&size, header + 1, 4);
-    if (size > MAX_MESSAGE) return false;
+    if (size > maxSize) return false;
     type = header[0];
     payload.resize(size);
     return size == 0 || readFully(fd, payload.data(), size);
@@ -70,6 +72,12 @@ bool readMessage(int fd, uint8_t& type, std::vector<uint8_t>& payload) {
 void noDelay(int fd) {
     int one = 1;
     setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+}
+
+// Um envio que não anda por SEND_TIMEOUT_SECONDS desiste (a linha do núcleo não pode travar).
+void sendTimeout(int fd) {
+    timeval timeout { SEND_TIMEOUT_SECONDS, 0 };
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
 }
 
 void closeFd(int fd) {
@@ -127,9 +135,17 @@ struct Reader {
 }
 
 uint64_t Netplay::hash(const void* data, size_t size, uint64_t seed) {
+    // FNV-1a de 8 em 8 bytes (a RAM do N64 tem 8 MB e isto roda a cada 2 segundos).
     uint64_t value = seed;
     auto* bytes = static_cast<const uint8_t*>(data);
-    for (size_t i = 0; i < size; i++) {
+    size_t i = 0;
+    for (; i + 8 <= size; i += 8) {
+        uint64_t word;
+        memcpy(&word, bytes + i, 8);
+        value ^= word;
+        value *= 1099511628211ULL;
+    }
+    for (; i < size; i++) {
         value ^= bytes[i];
         value *= 1099511628211ULL;
     }
@@ -158,9 +174,12 @@ bool Netplay::send(int fd, std::mutex& lock, uint8_t type, const std::vector<uin
 void Netplay::host(int port, const std::string& id) {
     stop();
     std::lock_guard<std::mutex> coreLock(coreMutex);
-    isHost = true;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        isHost = true;
+        localPlayer = 0;
+    }
     gameId = id;
-    localPlayer = 0;
     phase = WAITING;
     active = true;
 
@@ -185,7 +204,11 @@ void Netplay::host(int port, const std::string& id) {
 void Netplay::join(const std::string& address, int port, const std::string& id) {
     stop();
     std::lock_guard<std::mutex> coreLock(coreMutex);
-    isHost = false;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        isHost = false;
+        localPlayer = 0;
+    }
     gameId = id;
     phase = CONNECTING;
     active = true;
@@ -233,6 +256,7 @@ void Netplay::stop() {
     stalls = 0;
     stalling = false;
     activeMask = 0;
+    lockstep = false;
     phase = OFF;
 }
 
@@ -276,9 +300,14 @@ void Netplay::acceptLoop() {
             break;
         }
         noDelay(fd);
+        sendTimeout(fd);
         auto peer = std::make_shared<Peer>();
         peer->fd = fd;
         std::lock_guard<std::mutex> lock(mutex);
+        if (!active) {
+            closeFd(fd);
+            break;
+        }
         peers.push_back(peer);
         peer->reader = std::thread([this, peer] { peerLoop(peer); });
     }
@@ -287,7 +316,7 @@ void Netplay::acceptLoop() {
 void Netplay::peerLoop(std::shared_ptr<Peer> peer) {
     uint8_t type;
     std::vector<uint8_t> payload;
-    while (active && readMessage(peer->fd, type, payload)) {
+    while (active && readMessage(peer->fd, type, payload, MAX_GUEST_MESSAGE)) {
         Reader in { payload };
         switch (type) {
             case HELLO: {
@@ -314,7 +343,8 @@ void Netplay::peerLoop(std::shared_ptr<Peer> peer) {
                 NetplayPad pad = in.pad();
                 if (!in.ok) break;
                 std::lock_guard<std::mutex> lock(mutex);
-                if (peer->slot > 0) peer->inputs[inputFrame] = pad;
+                bool plausible = inputFrame >= frame && inputFrame <= frame + 16 * DELAY;
+                if (peer->slot > 0 && plausible) peer->inputs[inputFrame] = pad;
                 break;
             }
             case DESYNC: {
@@ -362,8 +392,7 @@ void Netplay::guestLoop(std::string address, int port) {
         if (active) fail(NOT_FOUND);
         return;
     }
-    timeval none { 0, 0 };
-    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &none, sizeof(none));
+    sendTimeout(fd);
     noDelay(fd);
     {
         std::lock_guard<std::mutex> lock(mutex);
@@ -390,7 +419,7 @@ void Netplay::guestLoop(std::string address, int port) {
                 next->frame = in.get<uint32_t>();
                 next->state = in.bytes();
                 next->sram = in.bytes();
-                if (!in.ok) break;
+                if (!in.ok || next->slot < 1 || next->slot >= static_cast<int>(MAX_PLAYERS)) break;
                 NP_LOG("convidado: entrou como jogador %d no quadro %u (estado %zu bytes, save %zu bytes)",
                     next->slot + 1, next->frame, next->state.size(), next->sram.size());
                 std::lock_guard<std::mutex> lock(mutex);
@@ -452,7 +481,8 @@ bool Netplay::beforeFrame(const Core& core) {
     return isHost ? hostBeforeFrame(core) : guestBeforeFrame(core);
 }
 
-void Netplay::admit(const Core& core, std::vector<std::shared_ptr<Peer>>& joining) {
+void Netplay::admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& joining,
+                    const std::vector<std::shared_ptr<Peer>>& everyone) {
     if (!lockstep) {
         localInputs.clear();
         for (uint32_t f = frame; f < frame + DELAY; f++) localInputs[f] = NetplayPad();
@@ -460,15 +490,20 @@ void Netplay::admit(const Core& core, std::vector<std::shared_ptr<Peer>>& joinin
         lockstep = true;
         phase = RUNNING;
     }
+    // Todos partem do mesmo estado carregado, o dono inclusive: o estado salvo de alguns núcleos
+    // não guarda tudo, e quem continuasse do estado "vivo" poderia andar diferente.
     auto state = core.serialize();
     auto sram = core.readSram();
+    core.unserialize(state);
     for (auto& peer : joining) {
+        NP_LOG("host: jogador %d entrou no quadro %u", peer->slot + 1, frame);
+    }
+    for (auto& peer : everyone) {
         Writer out;
         out.put<int32_t>(peer->slot);
         out.put<uint32_t>(frame);
         out.bytes(state.data(), state.size());
         out.bytes(sram.data(), sram.size());
-        NP_LOG("host: jogador %d entrou no quadro %u", peer->slot + 1, frame);
         if (!send(peer->fd, peer->sendMutex, WELCOME, out.data)) close(peer);
     }
 }
@@ -477,6 +512,7 @@ bool Netplay::hostBeforeFrame(const Core& core) {
     if (phase.load() == FAILED) return true;
 
     std::vector<std::shared_ptr<Peer>> joining;
+    std::vector<std::shared_ptr<Peer>> everyone;
     bool anyone = false;
     {
         std::lock_guard<std::mutex> lock(mutex);
@@ -502,10 +538,18 @@ bool Netplay::hostBeforeFrame(const Core& core) {
             slots[free] = peer;
             joining.push_back(peer);
         }
-        for (unsigned i = 1; i < MAX_PLAYERS; i++) anyone = anyone || slots[i];
+        for (unsigned i = 1; i < MAX_PLAYERS; i++) {
+            if (slots[i]) everyone.push_back(slots[i]);
+        }
+        anyone = !everyone.empty();
+        // Quem entra faz todos recarregarem neste quadro: os botões de cada um voltam a valer
+        // DELAY quadros depois (até lá, parado), como no começo da partida.
+        if (!joining.empty()) {
+            for (auto& peer : everyone) peer->firstInput = frame + DELAY;
+        }
     }
 
-    if (!joining.empty()) admit(core, joining);
+    if (!joining.empty()) admit(core, joining, everyone);
 
     if (!anyone) {
         if (lockstep) NP_LOG("host: todos saíram, voltando a jogar sozinho");
@@ -585,14 +629,16 @@ bool Netplay::guestBeforeFrame(const Core& core) {
         lockstep = false;
         return true;
     }
+    if (current == RUNNING && !lockstep) return true;
 
-    if (current == CONNECTING) {
-        std::unique_ptr<Welcome> ready;
-        {
-            std::lock_guard<std::mutex> lock(mutex);
-            ready = std::move(welcome);
-        }
-        if (!ready) return false;
+    // O estado do dono chega ao entrar e de novo sempre que alguém entra (todos recarregam no mesmo
+    // quadro). Já jogando, ele vale no quadro em que foi tirado; o FRAME desse quadro vem depois dele.
+    std::unique_ptr<Welcome> ready;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (welcome && (current == CONNECTING || welcome->frame == frame)) ready = std::move(welcome);
+    }
+    if (ready) {
         core.writeSram(ready->sram);
         if (!core.unserialize(ready->state)) {
             fail(STATE_FAILED);
@@ -604,9 +650,14 @@ bool Netplay::guestBeforeFrame(const Core& core) {
             localPlayer = ready->slot;
             frames.erase(frames.begin(), frames.lower_bound(frame));
         }
-        nextSample = frame + DELAY;
-        lockstep = true;
-        phase = RUNNING;
+        if (current == CONNECTING) {
+            nextSample = frame + DELAY;
+            lockstep = true;
+            phase = RUNNING;
+            current = RUNNING;
+        }
+    } else if (current == CONNECTING) {
+        return guestWaited();
     }
 
     if (nextSample == frame + DELAY) {
@@ -622,17 +673,42 @@ bool Netplay::guestBeforeFrame(const Core& core) {
         nextSample++;
     }
 
-    std::lock_guard<std::mutex> lock(mutex);
-    auto found = frames.find(frame);
-    if (found == frames.end()) {
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        auto found = frames.find(frame);
+        if (found != frames.end()) {
+            stalling = false;
+            for (unsigned i = 0; i < MAX_PLAYERS; i++) {
+                pads[i] = i < found->second.size() ? found->second[i] : NetplayPad();
+            }
+            frames.erase(frames.begin(), std::next(found));
+            return true;
+        }
         stalls++;
-        return false;
     }
-    for (unsigned i = 0; i < MAX_PLAYERS; i++) {
-        pads[i] = i < found->second.size() ? found->second[i] : NetplayPad();
+    return guestWaited();
+}
+
+// O convidado esperando o dono: depois de DROP_AFTER_SECONDS sem nada, desiste e joga sozinho.
+bool Netplay::guestWaited() {
+    auto now = std::chrono::steady_clock::now();
+    if (!stalling) {
+        stalling = true;
+        stallStart = now;
+    } else if (now - stallStart > std::chrono::seconds(DROP_AFTER_SECONDS)) {
+        NP_LOG("convidado: o dono parou de responder");
+        stalling = false;
+        fail(CONNECTION_LOST);
+        lockstep = false;
+        int fd;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            fd = hostFd;
+        }
+        if (fd >= 0) shutdown(fd, SHUT_RDWR);
+        return true;
     }
-    frames.erase(frames.begin(), std::next(found));
-    return true;
+    return false;
 }
 
 void Netplay::afterFrame(const Core& core) {

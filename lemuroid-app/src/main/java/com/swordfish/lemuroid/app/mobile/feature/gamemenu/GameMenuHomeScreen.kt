@@ -31,6 +31,8 @@ fun GameMenuHomeScreen(
     gameMenuRequest: GameMenuActivity.GameMenuRequest,
     onResult: KFunction1<Intent.() -> Unit, Unit>,
 ) {
+    // Cartridge: na partida com amigos, nada que mude o jogo só neste celular (disco, opções do núcleo).
+    val inMatch = CartridgeNetplay.status.value.active || CartridgeNetplay.protectsSaves
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         if (gameMenuRequest.coreConfig.statesSupported) {
             LemuroidSettingsMenuLink(
@@ -121,7 +123,7 @@ fun GameMenuHomeScreen(
             )
         }
 
-        if (gameMenuRequest.numDisks > 1) {
+        if (gameMenuRequest.numDisks > 1 && !inMatch) {
             LemuroidSettingsList(
                 title = { Text(text = stringResource(id = R.string.game_menu_change_disk_button)) },
                 items = (1..gameMenuRequest.numDisks).map { stringResource(R.string.game_menu_change_disk_disk, it) },
@@ -152,7 +154,7 @@ fun GameMenuHomeScreen(
             },
         )
 
-        if (gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) {
+        if ((gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) && !inMatch) {
             LemuroidSettingsMenuLink(
                 title = { Text(text = stringResource(id = R.string.game_menu_settings)) },
                 icon = {

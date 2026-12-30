@@ -170,7 +170,7 @@ object deps {
         const val padkit                   = "io.github.swordfish90:padkit:${versions.padkit}"
         // Cartridge: o motor com o jogo com amigos, compilado de cartridge-libretrodroid (compilar.sh).
         // A versão muda a cada mudança no motor. Original: com.github.Swordfish90:LibretroDroid:${versions.libretrodroid}
-        const val libretrodroid            = "com.swordfish:libretrodroid:cartridge-2"
+        const val libretrodroid            = "com.swordfish:libretrodroid:cartridge-3"
 //        const val libretrodroid            = "com.swordfish:libretrodroid:unspecified"
     }
 

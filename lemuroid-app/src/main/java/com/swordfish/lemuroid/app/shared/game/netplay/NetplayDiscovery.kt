@@ -62,12 +62,14 @@ object NetplayDiscovery {
     ): Registration? {
         val manager = context.getSystemService(NsdManager::class.java) ?: return null
         val info =
-            NsdServiceInfo().apply {
-                serviceName = deviceName(context)
-                serviceType = SERVICE_TYPE
-                setPort(port)
-                setAttribute(ATTRIBUTE_GAME, gameId.take(200))
-            }
+            runCatching {
+                NsdServiceInfo().apply {
+                    serviceName = deviceName(context)
+                    serviceType = SERVICE_TYPE
+                    setPort(port)
+                    setAttribute(ATTRIBUTE_GAME, attribute(gameId))
+                }
+            }.getOrElse { return null }
         val listener =
             object : NsdManager.RegistrationListener {
                 override fun onServiceRegistered(info: NsdServiceInfo) {
@@ -147,7 +149,7 @@ object NetplayDiscovery {
                     val resolved = resolve(manager, info) ?: continue
                     val game = resolved.attributes[ATTRIBUTE_GAME]?.toString(Charsets.UTF_8)
                     val address = ipv4(resolved) ?: continue
-                    if (game != gameId.take(200)) continue
+                    if (game != attribute(gameId)) continue
                     found[info.serviceName] = Found(resolved.serviceName, address, resolved.port)
                     send(found.values.toList())
                 }
@@ -158,6 +160,13 @@ object NetplayDiscovery {
                 changes.close()
             }
         }
+
+    /** O atributo cabe em 255 bytes; o título vai cortado em 200 bytes, sem partir uma letra. */
+    private fun attribute(gameId: String): String {
+        var text = gameId
+        while (text.toByteArray(Charsets.UTF_8).size > 200) text = text.dropLast(1)
+        return text
+    }
 
     @Suppress("DEPRECATION")
     private suspend fun resolve(

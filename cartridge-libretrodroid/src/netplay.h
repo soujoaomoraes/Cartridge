@@ -145,7 +145,9 @@ private:
     void guestLoop(std::string address, int port);
     bool hostBeforeFrame(const Core& core);
     bool guestBeforeFrame(const Core& core);
-    void admit(const Core& core, std::vector<std::shared_ptr<Peer>>& joining);
+    bool guestWaited();
+    void admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& joining,
+               const std::vector<std::shared_ptr<Peer>>& everyone);
     void fail(int error);
     void close(const std::shared_ptr<Peer>& peer);
     static bool send(int fd, std::mutex& lock, uint8_t type, const std::vector<uint8_t>& payload);
