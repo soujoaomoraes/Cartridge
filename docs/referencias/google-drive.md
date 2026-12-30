@@ -19,3 +19,19 @@ O app não precisa do ID nem do JSON baixado: o login (`AuthorizationClient` com
 1. Console › Google Auth Platform › **Clientes** › **+ Criar cliente** › tipo **Android**.
 2. Nome, pacote e SHA-1. Para tirar o SHA-1: `keytool -list -v -keystore <arquivo> -storepass <senha>` (o `keytool` vem no JDK 17, `C:/Users/User/AppData/Local/Programs/jdk-17/bin/`; a senha do `debug.keystore` é `android`).
 3. Se mais gente for usar o app antes de publicar a tela de login: Google Auth Platform › **Público-alvo** › **Usuários de teste**.
+
+## Publicar o app (sair do "Em teste")
+Preparado em 2026-12-30 para o João liberar o Drive a qualquer pessoa. Grátis, sem servidor.
+
+| Campo (Google Auth Platform › Informações da marca) | Valor |
+|---|---|
+| Nome do app | `Cartridge` |
+| E-mail de suporte | o do João, ou um Gmail só do projeto: ele aparece na tela de permissão |
+| Logotipo | **deixar vazio** (com logo o Google exige verificação da marca); se um dia quiser: `site/img/logo-120.png` (120×120) |
+| Página inicial do app | `https://soujoaomoraes.github.io/Cartridge/` |
+| Política de privacidade | `https://soujoaomoraes.github.io/Cartridge/privacidade.html` |
+| Termos de serviço | `https://soujoaomoraes.github.io/Cartridge/termos.html` |
+| Domínios autorizados | `soujoaomoraes.github.io` (só é exigido verificar no Search Console se pedir verificação da marca) |
+| Contato do desenvolvedor | o e-mail do João (não aparece para quem usa) |
+
+Depois: **Público › Publicar app** › confirmar. Com só `drive.file` (não sensível) e sem logo, não há verificação nem limite de 100 pessoas.
