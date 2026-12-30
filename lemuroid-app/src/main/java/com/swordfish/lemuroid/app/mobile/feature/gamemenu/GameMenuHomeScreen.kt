@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -18,6 +19,7 @@ import com.alorma.compose.settings.storage.memory.rememberMemoryIntSettingState
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
 import com.swordfish.lemuroid.app.shared.GameMenuContract
+import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
@@ -51,6 +53,15 @@ fun GameMenuHomeScreen(
                     )
                 },
                 onClick = { navController.navigateToRoute(GameMenuRoute.LOAD) },
+            )
+        }
+
+        // Cartridge: jogar com amigos (spec 0015).
+        if (CartridgeNetplay.isSupported(gameMenuRequest.game)) {
+            LemuroidSettingsMenuLink(
+                title = { Text(text = stringResource(id = R.string.cartridge_netplay_title)) },
+                icon = { Icon(Icons.Default.Groups, contentDescription = null) },
+                onClick = { navController.navigateToRoute(GameMenuRoute.NETPLAY) },
             )
         }
 

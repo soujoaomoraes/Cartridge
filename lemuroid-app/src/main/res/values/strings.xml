@@ -361,4 +361,32 @@
     <string name="cartridge_java_rotate_portrait">Portrait</string>
     <string name="cartridge_java_rotate_landscape">Landscape</string>
     <string name="cartridge_java_controls_text">On screen\n• D-pad: the phone\'s arrow keys\n• 5: confirm (OK)\n• Soft◀ and Soft▶: the two keys under the phone\'s screen\n• C: back and delete\n• 123: shows the phone keypad (1 to 9, *, 0 and #)\n• 2468: for games that move with 2, 4, 6 and 8, the D-pad sends those numbers (lit = on; also on a controller)\n• ☰ (hold): this menu\n\nOn a controller\n• D-pad: arrows\n• A = 5, B = C\n• X = Soft◀, Y and Start = Soft▶\n• L1 = *, R1 = #, L2 = 0\n• Select: this menu</string>
+
+    <!-- Cartridge: play with friends (spec 0015) -->
+    <string name="cartridge_netplay_title">Play with friends</string>
+    <string name="cartridge_netplay_create">Create a match</string>
+    <string name="cartridge_netplay_create_summary">Friends join from the menu of this same game on their phones.</string>
+    <string name="cartridge_netplay_searching">Looking for matches of this game on the same network…</string>
+    <string name="cartridge_netplay_join_name">Join %1$s\'s match</string>
+    <string name="cartridge_netplay_address_label">Or type the address</string>
+    <string name="cartridge_netplay_address_join">Join</string>
+    <string name="cartridge_netplay_tip">Everyone must be on the same Wi-Fi network (or on one phone\'s hotspot) with the same game open. Up to 4 players. The one who creates the match is player 1.</string>
+    <string name="cartridge_netplay_hosting">Match open: %1$d of %2$d playing. Your address: %3$s</string>
+    <string name="cartridge_netplay_playing">You are player %1$d. %2$d playing.</string>
+    <string name="cartridge_netplay_connecting">Joining the match…</string>
+    <string name="cartridge_netplay_leave">Leave the match</string>
+    <string name="cartridge_netplay_created">Match created. On the other phone: same game, ☰ › Play with friends.</string>
+    <string name="cartridge_netplay_player_joined">A player joined: %1$d playing.</string>
+    <string name="cartridge_netplay_player_left">A player left: %1$d playing.</string>
+    <string name="cartridge_netplay_joined">You joined as player %1$d.</string>
+    <string name="cartridge_netplay_desync">The game is no longer the same on every phone. Leave and join the match again.</string>
+    <string name="cartridge_netplay_error_port">Could not open a match on this phone. Close the game and open it again.</string>
+    <string name="cartridge_netplay_error_not_found">Match not found. Check that you are on the same network and that the match is open.</string>
+    <string name="cartridge_netplay_error_lost">The connection to the match was lost. The game goes on on this phone only.</string>
+    <string name="cartridge_netplay_error_game">That match is of another game (or of another version of the game).</string>
+    <string name="cartridge_netplay_error_full">That match already has 4 players.</string>
+    <string name="cartridge_netplay_error_version">That match is on another version of Cartridge. Update both phones.</string>
+    <string name="cartridge_netplay_error_state">Could not load the match\'s game.</string>
+    <string name="cartridge_netplay_saves_protected">In a friend\'s match, nothing is saved on your phone.</string>
+    <string name="cartridge_netplay_blocked">You can\'t load or restart while playing with friends.</string>
 </resources>

@@ -26,6 +26,8 @@ import com.swordfish.lemuroid.lib.game.GameLoaderError
 import com.swordfish.lemuroid.lib.game.GameLoaderException
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
+import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
@@ -121,6 +123,46 @@ class BaseGameScreenViewModel(
                 reportStartupError(e)
             }
         }
+        // Cartridge: jogar com amigos (v2, spec 0015).
+        viewModelScope.launch {
+            CartridgeNetplay.events.collect { sideEffects.showToast(netplayMessage(it)) }
+        }
+        viewModelScope.launch {
+            LibretroDroidSession.state.first { it == SessionState.Ready }
+            CartridgeNetplay.startFromDebugProperty(appContext, game)
+        }
+    }
+
+    // Cartridge: avisos do jogo com amigos.
+    private fun netplayMessage(event: CartridgeNetplay.Event): String =
+        when (event) {
+            CartridgeNetplay.Event.Created -> appContext.getString(R.string.cartridge_netplay_created)
+            CartridgeNetplay.Event.Desync -> appContext.getString(R.string.cartridge_netplay_desync)
+            is CartridgeNetplay.Event.Joined -> appContext.getString(R.string.cartridge_netplay_joined, event.player)
+            is CartridgeNetplay.Event.PlayersChanged ->
+                appContext.getString(
+                    if (event.joined) R.string.cartridge_netplay_player_joined else R.string.cartridge_netplay_player_left,
+                    event.players,
+                )
+            is CartridgeNetplay.Event.Failed -> appContext.getString(NetplayTexts.error(event.error))
+        }
+
+    // Cartridge: na partida de um amigo nada é salvo; durante a partida, nada de carregar ou reiniciar.
+    private fun netplayAllowsSaving(): Boolean {
+        if (!CartridgeNetplay.protectsSaves) return true
+        sideEffects.showToast(appContext.getString(R.string.cartridge_netplay_saves_protected))
+        return false
+    }
+
+    private fun netplayAllowsStateChange(): Boolean {
+        if (!CartridgeNetplay.blocksStateChanges) return true
+        sideEffects.showToast(appContext.getString(R.string.cartridge_netplay_blocked))
+        return false
+    }
+
+    override fun onCleared() {
+        CartridgeNetplay.leave() // Cartridge
+        super.onCleared()
     }
 
     private suspend fun startGame(
@@ -232,30 +274,35 @@ class BaseGameScreenViewModel(
     fun isMenuPressed(): Flow<Boolean> = touchControls.isMenuPressed()
 
     fun saveSlot(index: Int) {
+        if (!netplayAllowsSaving()) return // Cartridge
         withLoading {
             saves.saveSlot(index)
         }
     }
 
     fun loadSlot(index: Int) {
+        if (!netplayAllowsStateChange()) return // Cartridge
         withLoading {
             saves.loadSlot(index)
         }
     }
 
     fun saveQuickSave() {
+        if (!netplayAllowsSaving()) return // Cartridge
         withLoading {
             saves.saveQuickSave()
         }
     }
 
     fun loadQuickSave() {
+        if (!netplayAllowsStateChange()) return // Cartridge
         withLoading {
             saves.loadQuickSave()
         }
     }
 
     fun reset() {
+        if (!netplayAllowsStateChange()) return // Cartridge
         withLoading {
             LibretroDroidSession.reset()
         }
@@ -276,9 +323,13 @@ class BaseGameScreenViewModel(
         }
         if (currentState.busy) return
         mutableState.update { it.copy(busy = true, exiting = true) }
+        CartridgeNetplay.leave() // Cartridge: avisa os amigos já
+        val protectsSaves = CartridgeNetplay.protectsSaves
         GameService.schedule {
-            runCatching {
-                saves.writeSaveSnapshot(saves.captureSaveSnapshot())
+            if (!protectsSaves) { // Cartridge: na partida de um amigo, não salva
+                runCatching {
+                    saves.writeSaveSnapshot(saves.captureSaveSnapshot())
+                }
             }
             sideEffects.requestSuccessfulFinish()
         }
@@ -287,6 +338,7 @@ class BaseGameScreenViewModel(
     fun requestBackgroundSave() {
         val currentState = state.value
         if (currentState.session != SessionState.Ready || currentState.busy) return
+        if (CartridgeNetplay.protectsSaves) return // Cartridge: na partida de um amigo, não salva
         GameService.schedule {
             saves.writeSaveSnapshot(saves.captureSaveSnapshot())
         }

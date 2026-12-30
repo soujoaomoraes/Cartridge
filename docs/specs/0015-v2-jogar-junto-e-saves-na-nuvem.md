@@ -24,13 +24,17 @@ Pela internet (cada um na sua casa) fica para depois.
 
 ## Como vai funcionar
 
-### Jogo em dupla (lockstep na mesma rede)
-- **Onde:** no motor dos jogos, o LibretroDroid (de Swordfish90, GPLv3). As mudanças ficam como patch em `cartridge-libretrodroid/patches/`, e o workflow `libretrodroid.yml` baixa o commit fixo, aplica e compila no GitHub Actions (escolha do João: nada de NDK no PC). Sai como repositório Maven (`com.swordfish:libretrodroid:<versão>`).
-- **Por que no motor:** a cada atualização da tela o motor roda de 0 a 2 quadros, conforme o relógio, e lê os botões de onde estiverem (`step()` e `FPSSync`). Em dois aparelhos isso nunca bate. Com a mudança, antes de cada quadro o motor espera os botões dos dois jogadores para aquele quadro.
-- **Como:** quem cria a partida é o jogador 1 e manda o estado do jogo (savestate) para quem entra, o jogador 2. Os dois começam do mesmo ponto. Cada aparelho lê os botões do seu jogador (porta 0 local) e manda ao outro com 4 quadros de antecedência (`DELAY`). O quadro só roda quando os dois botões chegaram. Conexão TCP (porta 55435). A cada 120 quadros os dois comparam um resumo (hash) do estado para achar dessincronia.
-- **Para quem usa (a fazer):** ☰ › "Jogar com amigos" no jogo; os outros celulares acham a partida sozinhos na rede (NSD/mDNS, funciona na ancoragem); o app confere se o jogo é o mesmo (hash do arquivo).
-- **Saves no jogo em dupla:** o convidado recebe o jogo do dono da partida, então não pode gravar nada por cima dos saves dele (nem save do jogo, nem salvamento automático).
-- **Riscos:** dessincronia (núcleos com detalhes que dependem do processador; conferir com o hash); aparelho lento segura o outro (o jogo anda na velocidade do mais lento).
+### Jogar com amigos (lockstep na mesma rede, até 4 jogadores)
+- **Onde:** no motor dos jogos, o LibretroDroid (de Swordfish90, GPLv3). O código da partida fica em `cartridge-libretrodroid/src/netplay.{h,cpp}` (não depende do Android); o patch `patches/0001-netplay.patch` só o liga ao motor. `cartridge-libretrodroid/compilar.sh` baixa o commit fixo, junta tudo e compila no GitHub Actions (escolha do João: nada de NDK no PC). A ação `.github/actions/libretrodroid` faz isso com cache nos workflows do app e da Release; a versão (`cartridge-N`) fica em `deps.libretrodroid` e muda a cada mudança no motor.
+- **Por que no motor:** a cada atualização da tela o motor roda de 0 a 2 quadros, conforme o relógio, e lê os botões de onde estiverem (`step()` e `FPSSync`). Em dois aparelhos isso nunca bate. Com a mudança, antes de cada quadro o motor espera os botões de todos para aquele quadro.
+- **Como:** quem cria a partida é o dono e jogador 1, e é o centro. Cada convidado lê os botões e o analógico do seu jogador (porta 0 local) e manda ao dono com 4 quadros de antecedência (`DELAY`). O dono junta os de todos e devolve a cada convidado o quadro pronto (`FRAME`), com quem está jogando. Como só o dono decide quem está em cada quadro, dá para entrar e sair no meio do jogo. Quem entra recebe o estado do jogo e o save (`.srm`) do dono (`WELCOME`). Sem convidados, o dono joga normalmente, sem atraso. Conexão TCP, porta 55435. Quem não responde por 60 s sai da partida.
+- **Conferência:** a cada 120 quadros o dono manda um resumo (hash FNV) da **RAM do jogo**, e cada convidado compara com o seu; se der diferente, todos são avisados. Não se compara o estado inteiro: o do Genesis Plus GX copia estruturas inteiras da memória (com ponteiros de função e bytes de enchimento), que mudam de um aparelho para o outro sem mudar o jogo; é a explicação provável do aviso no quadro 120 do teste descartável.
+- **Mesmo jogo:** o jogo é identificado pelo console e pelo título da base do libretro (`md/Streets of Rage 3 (USA)`), igual em todos os celulares mesmo com nomes de arquivo diferentes. O dono recusa quem tem outro jogo, outra versão do protocolo, ou chega com 4 jogando.
+- **Para quem usa:** ☰ › **Jogar com amigos** (só nos consoles com mais de um controle no mesmo aparelho e leves: NES, Super Nintendo, Mega Drive, Sega CD, Master System, N64, PS1, Atari 2600 e 7800, PC Engine, Arcade, PICO-8, TIC-80). Sem partida: "Criar partida", as partidas do mesmo jogo achadas na rede ("Entrar na partida de <nome do celular>", pelo NSD do Android, serviço `_cartridge._tcp`) e um campo para digitar o endereço (se o roteador bloquear a busca). Numa partida: quantos jogam, o endereço do dono e "Sair da partida". Avisos curtos na tela quando alguém entra ou sai, quando a conexão cai e se houver dessincronia.
+- **Saves:** o convidado joga o jogo do dono, então, até fechar o jogo, nada é salvo no celular dele (nem save do jogo, nem salvamento automático, nem slots). Durante a partida, carregar e reiniciar ficam bloqueados para todos.
+- **Testes:** `cartridge-libretrodroid/testar.sh` roda no CI um teste com 4 aparelhos simulados (jogo falso que mistura os botões de todos): todos iguais em cada quadro, entrada no meio, saída, recusa de outro jogo e da partida cheia, save do dono chegando, dessincronia acusada; com os detectores de erro de memória e de corrida entre linhas. `test/jogador_simulado.py` é um jogador de mentira (convidado ou dono) para testar um aparelho de verdade sem um segundo celular.
+- **Riscos:** dessincronia (núcleos com detalhes que dependem do processador; a conferência avisa); aparelho lento segura os outros (o jogo anda na velocidade do mais lento); com a tela de um convidado desligada, a partida para até ele voltar (ou 60 s).
+- **Fica para depois:** 4 jogadores no Super Nintendo precisam do Multitap ligado em todos os aparelhos no mesmo quadro (no Mega Drive, do Team Player ou do 4-Way Play); hoje o N64 é o console com 4 controles sem adaptador.
 
 ### Saves no Google Drive
 - **Base:** o Lemuroid já tem isso na versão da Play Store (`lemuroid-app-ext-play`, `SaveSyncManagerImpl`): sincroniza os saves do jogo (`.srm`), os saves do app (slots e automático) e as miniaturas, numa pasta escondida do Drive só do app (`appDataFolder`, permissão `drive.appdata`).
@@ -41,8 +45,8 @@ Pela internet (cada um na sua casa) fica para depois.
 
 ## Passos
 - [x] 1. Teste descartável do jogo em dupla (branch `cartridge/netplay-teste`, não vai para o `master`).
-- [ ] 2. Entender a dessincronia acusada no quadro 120 (comparar os dois estados byte a byte).
-- [ ] 3. Jogo em dupla de verdade: "Jogar com amigos" no menu, achar a partida sozinho, conferir o jogo, saves do convidado protegidos, testes.
+- [x] 2. Dessincronia do quadro 120: a conferência passou a usar só a RAM do jogo (ver "Conferência"). Confirmar entre dois celulares.
+- [ ] 3. Jogar com amigos de verdade, até 4 jogadores: motor novo e teste no CI (feito), "Jogar com amigos" no menu, achar a partida sozinho, conferir o jogo, saves do convidado protegidos, testes no emulador.
 - [ ] 4. Testar com Mortal Kombat (Mega Drive), Street Fighter II Turbo e Super Mario Kart (Super Nintendo) em dois celulares.
 - [ ] 5. Saves no Google Drive (com o projeto do Google Cloud criado pelo João).
 - [ ] 6. Pesquisar o cabo do GBA (Street Fighter do GBA).
