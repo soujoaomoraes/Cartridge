@@ -35,7 +35,8 @@ allprojects {
     configurations.all {
         resolutionStrategy.eachDependency {
             when (requested.group) {
-                "com.google.android.gms" -> useVersion(deps.versions.gms)
+                // Cartridge (spec 0015): o login novo do Google Drive (play-services-auth 21) não roda
+                // com tudo preso na 17.0.0; cada biblioteca gms usa a versão que a 21 pede.
                 "org.jetbrains.kotlin" -> {
                     if (!name.startsWith("ktlint")) {
                         if (requested.name.startsWith("kotlin-stdlib-jre")) {

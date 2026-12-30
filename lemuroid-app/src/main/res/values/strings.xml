@@ -389,4 +389,5 @@
     <string name="cartridge_netplay_error_state">Could not load the match\'s game.</string>
     <string name="cartridge_netplay_saves_protected">In a friend\'s match, nothing is saved on your phone.</string>
     <string name="cartridge_netplay_blocked">You can\'t load or restart while playing with friends.</string>
+    <string name="cartridge_drive_synced_before_game">Newer save brought from Google Drive.</string>
 </resources>

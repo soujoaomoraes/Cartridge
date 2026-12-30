@@ -51,6 +51,7 @@ class GameLaunchTaskHandler(
     private fun rescheduleBackgroundWork(context: Context) {
         // Let's slightly delay the sync. Maybe the user wants to play another game.
         SaveSyncWork.enqueueAutoWork(context, 5)
+        SaveSyncWork.enqueueAfterGameWork(context) // Cartridge (spec 0015): envia o save já, não em 5 minutos
         CacheCleanerWork.enqueueCleanCacheLRU(context)
     }
 

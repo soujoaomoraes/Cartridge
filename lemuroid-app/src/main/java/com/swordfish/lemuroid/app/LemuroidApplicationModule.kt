@@ -401,7 +401,9 @@ abstract class LemuroidApplicationModule {
             coresSelection: CoresSelection,
             gameLaunchTaskHandler: GameLaunchTaskHandler,
             retrogradeDatabase: RetrogradeDatabase,
-        ) = GameLauncher(coresSelection, gameLaunchTaskHandler, retrogradeDatabase)
+            saveSyncManager: SaveSyncManager,
+            settingsManager: SettingsManager,
+        ) = GameLauncher(coresSelection, gameLaunchTaskHandler, retrogradeDatabase, saveSyncManager, settingsManager)
 
         @Provides
         @PerApp

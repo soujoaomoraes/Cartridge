@@ -2,6 +2,7 @@ package com.swordfish.lemuroid.app.shared.game
 
 import android.app.Activity
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.app.mobile.feature.java.JavaGameActivity
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.common.displayToast
@@ -10,17 +11,22 @@ import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import timber.log.Timber
 
 class GameLauncher(
     private val coresSelection: CoresSelection,
     private val gameLaunchTaskHandler: GameLaunchTaskHandler,
     private val retrogradeDb: RetrogradeDatabase,
+    private val saveSyncManager: SaveSyncManager,
+    private val settingsManager: SettingsManager,
 ) {
     @OptIn(DelicateCoroutinesApi::class)
     fun launchGameAsync(
@@ -41,6 +47,7 @@ class GameLauncher(
             // Cartridge (spec 0014): o jogo Java não devolve resultado, então não há handleGameFinish para
             // reagendar as tarefas de fundo; não as cancela.
             if (system.id != SystemID.J2ME) gameLaunchTaskHandler.handleGameStart(activity.applicationContext)
+            if (system.id != SystemID.J2ME) pullFromDrive(activity, game, coreConfig.coreID)
             withContext(Dispatchers.Main) {
                 // Cartridge (spec 0014): os Jogos Java abrem no motor do J2ME Loader, não no LibretroDroid.
                 if (system.id == SystemID.J2ME) {
@@ -55,5 +62,27 @@ class GameLauncher(
         }
 
         return true
+    }
+
+    // Cartridge (spec 0015): antes de abrir, traz do Google Drive o save deste jogo se lá estiver mais
+    // novo (jogou em outro celular). Espera até PULL_TIMEOUT_MS; sem internet, abre com o do celular.
+    private suspend fun pullFromDrive(
+        activity: Activity,
+        game: Game,
+        core: com.swordfish.lemuroid.lib.library.CoreID,
+    ) {
+        if (!saveSyncManager.isConfigured() || !settingsManager.syncSaves()) return
+        val includeStates = core.coreName in settingsManager.syncStatesCores()
+        val stem = game.fileName.substringBeforeLast(".")
+        val changed =
+            withTimeoutOrNull(PULL_TIMEOUT_MS) { saveSyncManager.syncGame(stem, core, includeStates) }
+        Timber.i("Cartridge: Google Drive antes de abrir $stem: ${changed ?: "sem resposta a tempo"}")
+        if (changed != null && changed > 0) {
+            withContext(Dispatchers.Main) { activity.displayToast(R.string.cartridge_drive_synced_before_game) }
+        }
+    }
+
+    companion object {
+        private const val PULL_TIMEOUT_MS = 8_000L
     }
 }

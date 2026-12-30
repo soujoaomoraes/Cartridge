@@ -149,6 +149,19 @@ class SaveSyncWork(
             )
         }
 
+        // Cartridge (spec 0015): envio logo depois de jogar (ao sair do jogo ou ao ir para o fundo), com
+        // qualquer rede. Fica no WorkManager: roda mesmo se o app for fechado em seguida.
+        fun enqueueAfterGameWork(applicationContext: Context) {
+            WorkManager.getInstance(applicationContext).enqueueUniqueWork(
+                UNIQUE_WORK_ID + "AfterGame",
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<SaveSyncWork>()
+                    .setInputData(workDataOf(IS_AUTO to true))
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .build(),
+            )
+        }
+
         fun cancelManualWork(applicationContext: Context) {
             WorkManager.getInstance(applicationContext).cancelUniqueWork(UNIQUE_WORK_ID)
         }

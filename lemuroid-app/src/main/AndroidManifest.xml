@@ -176,6 +176,15 @@
 
         <receiver android:name=".app.shared.library.LibraryIndexBroadcastReceiver" />
         <receiver android:name=".app.shared.library.CoreUpdateBroadcastReceiver" />
+        <!-- Cartridge (spec 0015): avisos do Google Drive (do jogo e da tela de conexão). -->
+        <receiver
+            android:name=".app.shared.savesync.CartridgeDriveReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.soujoaomoraes.cartridge.DRIVE_SYNC" />
+                <action android:name="com.soujoaomoraes.cartridge.DRIVE_CONNECTED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.startup.InitializationProvider"
