@@ -145,6 +145,7 @@ class BaseGameScreenViewModel(
         val config = GameSessionConfig.build(appContext, data, systemCoreConfig, settingsManager)
 
         LibretroDroidSession.create(config, data.saveRAMData, data.initialState)
+        CartridgeNetplay.startIfRequested(appContext, viewModelScope) // Cartridge: v2, teste em dupla
 
         observeSessionState()
     }
