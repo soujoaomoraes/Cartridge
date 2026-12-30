@@ -1,6 +1,6 @@
 # Cartridge
 
-App de emulação para Android com cara de launcher de videogame: carrossel de consoles, capas grandes e navegação pelo controle na TV. Grátis, sem anúncios e software livre. Projeto pessoal em desenvolvimento (pré-lançamento).
+App de emulação para Android com cara de launcher de videogame: carrossel de consoles, capas grandes e navegação pelo controle na TV. Grátis, sem anúncios e software livre. Projeto pessoal, em desenvolvimento.
 
 **Página do app:** https://soujoaomoraes.github.io/Cartridge/
 

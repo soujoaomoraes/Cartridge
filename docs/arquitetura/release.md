@@ -16,7 +16,7 @@ Como sai um APK instalável. Os núcleos têm Release própria (`nucleos-*`), de
 5. O workflow `publish.yml` então:
    - compila o `freeBundleRelease` só para `arm64-v8a` (`-PcartridgeAbis=arm64-v8a`): **todos os núcleos vão dentro do APK** (spec 0011, passo 10; ver `nucleos.md`). A v0.1 usava o `freeDynamicRelease`, que baixava os núcleos ao abrir cada console;
    - assina o APK com a chave do Cartridge;
-   - publica a Release como **pré-lançamento**, com `Cartridge-v<versão>.apk`, `SHA256SUMS` e as notas.
+   - publica a Release como **versão estável** (desde a v1.1; até a v1.0 eram pré-lançamento), com `Cartridge-v<versão>.apk`, `SHA256SUMS` e as notas.
 
 Tags `nucleos-*` não disparam o `publish.yml`, porque ele só reage a `v*`.
 
@@ -48,3 +48,4 @@ O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatór
 | v0.2 | 2 | 2026-12-28 | frontend único, núcleos no APK (arm64, 108 MB), Android 7.0+ |
 | v0.3 | 3 | 2026-12-28 | `neogeo.zip` como BIOS, arrastar na tela toda, README e página próprios (108 MB) |
 | v1.0 | 4 | 2026-12-29 | Wii, Dreamcast, Jogos Java, Configurações em grupos, PS1 com recompilador (112 MB) |
+| v1.1 | 5 | 2026-12-30 | primeira estável; jogar com amigos (beta) na mesma rede, até 4 jogadores |
