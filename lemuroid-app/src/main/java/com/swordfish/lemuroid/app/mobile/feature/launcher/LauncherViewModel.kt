@@ -72,6 +72,12 @@ data class LauncherState(
     fun hasChosenWallpaper(block: LauncherBlock?): Boolean = block?.let(ArtPack::name) in chosenWallpapers
 }
 
+/**
+ * Estado do launcher, igual para os três temas (spec 0002 e 0011): junta os jogos do banco em blocos
+ * (★ Favoritos e um por console), a Paleta escolhida, se a busca de jogos está rodando, as artes e os
+ * wallpapers dos consoles (baixa os que faltam) e os favoritos marcados na tela.
+ * Como funciona: docs/arquitetura/launcher.md.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(
     db: RetrogradeDatabase,
