@@ -162,6 +162,10 @@ class SaveSyncWork(
             )
         }
 
+        fun cancelAfterGameWork(applicationContext: Context) {
+            WorkManager.getInstance(applicationContext).cancelUniqueWork(UNIQUE_WORK_ID + "AfterGame")
+        }
+
         fun cancelManualWork(applicationContext: Context) {
             WorkManager.getInstance(applicationContext).cancelUniqueWork(UNIQUE_WORK_ID)
         }

@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -102,9 +103,10 @@ class CartridgeSaveSyncManager(
                     val drive = CartridgeDrive.create(appContext) ?: return@runCatching
                     var transferred = 0
                     val firstSync = lastSyncTimestamp == 0L
-                    syncAll(drive, cores, null, firstSync) { emit(++transferred) }
+                    val failures = syncAll(drive, cores, null, firstSync) { emit(++transferred) }
                     currentCoroutineContext().ensureActive()
-                    lastSyncTimestamp = System.currentTimeMillis()
+                    // Com falha, a próxima vez ainda conta como primeira: o Drive continua vencendo.
+                    if (failures == 0) lastSyncTimestamp = System.currentTimeMillis()
                 }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     Timber.e(it, "Cartridge: erro ao sincronizar com o Google Drive")
@@ -140,13 +142,15 @@ class CartridgeSaveSyncManager(
         fileFilter: ((String) -> Boolean)?,
         firstSync: Boolean,
         onTransfer: suspend () -> Unit,
-    ) {
+    ): Int {
         val folders = Folders(drive)
-        syncFolder(drive, folders, AREA_SAVES, directoriesManager.getSavesDirectory(), null, fileFilter, firstSync, onTransfer)
-        if (cores.isEmpty()) return
+        var failures =
+            syncFolder(drive, folders, AREA_SAVES, directoriesManager.getSavesDirectory(), null, fileFilter, firstSync, onTransfer)
+        if (cores.isEmpty()) return failures
         val coreNames = cores.map { it.coreName }.toSet()
-        syncFolder(drive, folders, AREA_STATES, directoriesManager.getStatesDirectory(), coreNames, fileFilter, firstSync, onTransfer)
-        syncFolder(
+        failures +=
+            syncFolder(drive, folders, AREA_STATES, directoriesManager.getStatesDirectory(), coreNames, fileFilter, firstSync, onTransfer)
+        failures += syncFolder(
             drive,
             folders,
             AREA_STATE_PREVIEWS,
@@ -156,6 +160,7 @@ class CartridgeSaveSyncManager(
             firstSync,
             onTransfer,
         )
+        return failures
     }
 
     override fun computeSavesSpace() = getSizeHumanReadable(directoriesManager.getSavesDirectory())
@@ -176,18 +181,21 @@ class CartridgeSaveSyncManager(
         fileFilter: ((String) -> Boolean)?,
         firstSync: Boolean,
         onTransfer: suspend () -> Unit,
-    ) {
+    ): Int {
         currentCoroutineContext().ensureActive()
         val remoteFiles = buildRemoteFileMap(getRemoteFiles(drive, area))
         val localFiles = buildLocalFileMap(localFolder)
 
+        var failures = 0
         (remoteFiles.keys + localFiles.keys)
             .filter { key -> prefixes == null || prefixes.any { key.startsWith(it) } }
             .filter { key -> fileFilter == null || fileFilter(key) }
             .forEach { key ->
                 currentCoroutineContext().ensureActive()
-                syncFile(drive, folders, area, localFolder, key, remoteFiles[key], localFiles[key], firstSync, onTransfer)
+                val ok = syncFile(drive, folders, area, localFolder, key, remoteFiles[key], localFiles[key], firstSync, onTransfer)
+                if (!ok) failures++
             }
+        return failures
     }
 
     private suspend fun syncFile(
@@ -200,7 +208,7 @@ class CartridgeSaveSyncManager(
         localFile: File?,
         firstSync: Boolean,
         onTransfer: suspend () -> Unit,
-    ) {
+    ): Boolean =
         runCatching {
             when {
                 remoteFile != null && localFile == null -> {
@@ -228,8 +236,7 @@ class CartridgeSaveSyncManager(
         }.onFailure {
             if (it is kotlinx.coroutines.CancellationException) throw it
             Timber.e(it, "Cartridge: não sincronizou $relativePath")
-        }
-    }
+        }.isSuccess
 
     private fun areDifferent(
         remoteFile: RemoteFile,
@@ -279,7 +286,7 @@ class CartridgeSaveSyncManager(
         drive.files().create(metadata, FileContent(MIME, localFile)).setFields("id").execute()
     }
 
-    private fun download(
+    private suspend fun download(
         drive: Drive,
         remoteFile: RemoteFile,
         localFile: File,
@@ -288,6 +295,11 @@ class CartridgeSaveSyncManager(
         // Baixa num arquivo ao lado e troca no fim: se a rede cair no meio, o save do celular fica inteiro.
         val partial = File(localFile.parentFile, localFile.name + ".baixando")
         partial.outputStream().use { drive.files().get(remoteFile.id).executeMediaAndDownloadTo(it) }
+        // Se a busca de antes de abrir o jogo passou do tempo, o jogo já abriu: não troca mais nada.
+        if (!currentCoroutineContext().isActive) {
+            partial.delete()
+            currentCoroutineContext().ensureActive()
+        }
         if (!partial.renameTo(localFile)) {
             partial.copyTo(localFile, overwrite = true)
             partial.delete()
@@ -295,15 +307,17 @@ class CartridgeSaveSyncManager(
         localFile.setLastModified(remoteFile.modifiedTime.value)
     }
 
+    // Se houver dois arquivos do mesmo save no Drive (dois celulares enviando juntos), vale o mais novo.
     private fun buildRemoteFileMap(remoteFiles: Sequence<RemoteFile>): Map<String, RemoteFile> =
         remoteFiles
             .mapNotNull { file -> file.appProperties?.get(PROPERTY_LOCAL_PATH)?.let { it to file } }
-            .toMap()
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, files) -> files.maxBy { it.modifiedTime?.value ?: 0L } }
 
     private fun buildLocalFileMap(folder: File): Map<String, File> =
         folder
             .walkBottomUp()
-            .filter { it.exists() && !it.isDirectory && it.length() > 0 && !it.name.endsWith(".baixando") }
+            .filter { it.exists() && !it.isDirectory && it.length() > 0 && !isTemporaryFile(it.name) }
             .map { it.toRelativeString(folder) to it }
             .toMap()
 
@@ -413,6 +427,14 @@ class CartridgeSaveSyncManager(
             // "<nome>." e não só "<nome>": "Mega Man X" não pode levar junto o "Mega Man X2".
             return relativePath.substringAfterLast('/').startsWith("$fileStem.")
         }
+
+        /**
+         * Arquivos de passagem que não vão para o Drive: o download em andamento e os do `AtomicFile`
+         * (o `.new` enquanto grava e o `.bak` do Android antigo, que restauraria um save velho).
+         */
+        fun isTemporaryFile(name: String): Boolean = TEMPORARY_SUFFIXES.any { name.endsWith(it) }
+
+        private val TEMPORARY_SUFFIXES = listOf(".baixando", ".new", ".bak", ".tmp")
 
         /** As pastas no Drive onde fica um arquivo da [area]: a área e as subpastas do celular. */
         fun folderChain(

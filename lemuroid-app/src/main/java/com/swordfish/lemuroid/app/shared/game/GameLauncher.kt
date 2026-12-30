@@ -14,6 +14,7 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -66,6 +67,8 @@ class GameLauncher(
 
     // Cartridge (spec 0015): antes de abrir, traz do Google Drive o save deste jogo se lá estiver mais
     // novo (jogou em outro celular). Espera até PULL_TIMEOUT_MS; sem internet, abre com o do celular.
+    // A busca roda à parte: as chamadas do Drive bloqueiam e não param no tempo limite; se ela passar
+    // do tempo, é cancelada e não troca mais nenhum arquivo (o jogo já abriu).
     private suspend fun pullFromDrive(
         activity: Activity,
         game: Game,
@@ -74,8 +77,12 @@ class GameLauncher(
         if (!saveSyncManager.isConfigured() || !settingsManager.syncSaves()) return
         val includeStates = core.coreName in settingsManager.syncStatesCores()
         val stem = game.fileName.substringBeforeLast(".")
-        val changed =
-            withTimeoutOrNull(PULL_TIMEOUT_MS) { saveSyncManager.syncGame(stem, core, includeStates) }
+        val pull =
+            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).async {
+                saveSyncManager.syncGame(stem, core, includeStates)
+            }
+        val changed = withTimeoutOrNull(PULL_TIMEOUT_MS) { pull.await() }
+        if (changed == null) pull.cancel()
         Timber.i("Cartridge: Google Drive antes de abrir $stem: ${changed ?: "sem resposta a tempo"}")
         if (changed != null && changed > 0) {
             withContext(Dispatchers.Main) { activity.displayToast(R.string.cartridge_drive_synced_before_game) }

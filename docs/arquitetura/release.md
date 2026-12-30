@@ -49,3 +49,6 @@ O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatór
 | v0.3 | 3 | 2026-12-28 | `neogeo.zip` como BIOS, arrastar na tela toda, README e página próprios (108 MB) |
 | v1.0 | 4 | 2026-12-29 | Wii, Dreamcast, Jogos Java, Configurações em grupos, PS1 com recompilador (112 MB) |
 | v1.1 | 5 | 2026-12-30 | primeira estável; jogar com amigos (beta) na mesma rede, até 4 jogadores |
+| v1.2.0 | 6 | 2026-12-30 | saves no Google Drive (pasta "Cartridge" no Meu Drive) |
+
+A partir da v1.2.0 as versões têm três números (decisão do João, 2026-12-30): o terceiro é para correções (1.2.1), o do meio para novidades (1.3.0) e o primeiro para mudanças grandes (2.0.0). **Próxima novidade planejada: v1.3.0 = multiplayer do GBA por cabo link** (cada um com o seu jogo; trocar Pokémon, corridas, Bomberman), começando por uma pesquisa de núcleo (VBA-M tem cabo link pela rede, GPL; o mGBA de hoje não tem no Android).

@@ -5,6 +5,7 @@ import com.swordfish.lemuroid.ext.feature.savesync.CartridgeSaveSyncManager.Comp
 import com.swordfish.lemuroid.ext.feature.savesync.CartridgeSaveSyncManager.Companion.escape
 import com.swordfish.lemuroid.ext.feature.savesync.CartridgeSaveSyncManager.Companion.folderChain
 import com.swordfish.lemuroid.ext.feature.savesync.CartridgeSaveSyncManager.Companion.isFileOfGame
+import com.swordfish.lemuroid.ext.feature.savesync.CartridgeSaveSyncManager.Companion.isTemporaryFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,5 +60,14 @@ class CartridgeDriveFilesTest {
     fun namesWithQuotesDoNotBreakTheDriveSearch() {
         assertEquals("Sonic\\'s", escape("Sonic's"))
         assertEquals("a\\\\b", escape("a\\b"))
+    }
+
+    @Test
+    fun filesBeingWrittenDoNotGoToTheDrive() {
+        assertTrue(isTemporaryFile("Sonic.srm.new"))
+        assertTrue(isTemporaryFile("Sonic.state.bak"))
+        assertTrue(isTemporaryFile("Sonic.srm.baixando"))
+        assertFalse(isTemporaryFile("Sonic.srm"))
+        assertFalse(isTemporaryFile("Sonic.state.metadata"))
     }
 }

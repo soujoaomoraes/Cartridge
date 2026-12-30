@@ -45,6 +45,7 @@ class GameLaunchTaskHandler(
     private fun cancelBackgroundWork(context: Context) {
         SaveSyncWork.cancelAutoWork(context)
         SaveSyncWork.cancelManualWork(context)
+        SaveSyncWork.cancelAfterGameWork(context) // Cartridge (spec 0015): não sincroniza com um jogo aberto
         CacheCleanerWork.cancelCleanCacheLRU(context)
     }
 
