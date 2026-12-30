@@ -1,1 +1,1 @@
-All in one emulator on Android
+Emulation app that looks like a game console launcher

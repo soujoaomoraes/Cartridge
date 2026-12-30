@@ -1,0 +1,15 @@
+O Cartridge é um app de emulação para Android com cara de launcher de videogame: carrossel de consoles, capas grandes e navegação pelo controle na TV. Grátis, sem anúncios e software livre (GPLv3). É um fork do Lemuroid, de Filippo Scognamiglio (Swordfish90).
+
+O que tem:
+
+- Tela inicial com três temas (Artflix, estilo PS5 e estilo PS3), deitada ou em pé, paletas de cor e bloco Favoritos
+- Pesquisa de jogos e controle completo pelo gamepad
+- Artes e wallpapers dos consoles para baixar, e fundo próprio por console
+- Mais de 30 consoles, do Atari 2600 ao Wii, com os núcleos dentro do app
+- PICO-8, TIC-80, Sega Saturn e Dreamcast com núcleos compilados pelo próprio projeto
+- Jogos Java dos celulares antigos, com o motor do J2ME Loader
+- Salvamento automático, saves rápidos, avanço rápido e controles na tela ajustáveis
+
+Nem todo aparelho roda todo console: Wii, GameCube, PS2 e Dreamcast pedem um celular forte.
+
+O app não traz jogos nem BIOS: use os do seu próprio console.

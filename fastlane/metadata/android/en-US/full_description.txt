@@ -1,51 +1,15 @@
-Lemuroid is an open-source emulator based on Libretro. It's designed to work on a wide range of devices, from phones to TVs, and to provide the best user experience on Android. It's completely free and without ads.
-
-
-Supported Systems:
-
-- Atari 2600 (A26)
-- Atari 7800 (A78)
-- Atari Lynx (Lynx)
-- Nintendo (NES)
-- Super Nintendo (SNES)
-- Game Boy (GB)
-- Game Boy Color (GBC)
-- Game Boy Advance (GBA)
-- Sega Genesis (aka Megadrive)
-- Sega CD (aka Mega CD)
-- Sega Master System (SMS)
-- Sega Game Gear (GG)
-- Nintendo 64 (N64)
-- Nintendo GameCube (GC)
-- PlayStation (PSX)
-- PlayStation 2 (PS2)
-- PlayStation Portable (PSP)
-- FinalBurn Neo (Arcade)
-- Nintendo DS (NDS)
-- NEC PC Engine (PCE)
-- Neo Geo Pocket (NGP)
-- Neo Geo Pocket Color (NGC)
-- WonderSwan (WS)
-- WonderSwan Color (WSC)
-- Nintendo 3DS (3DS)
-
+Cartridge is an emulation app for Android that looks like a game console launcher: a carousel of consoles, big covers and full gamepad navigation on TV. Free, no ads, free software (GPLv3). It is a fork of Lemuroid, by Filippo Scognamiglio (Swordfish90).
 
 Features:
 
-- Automatically save and restore game states
-- ROMs scanning and indexing
-- Optimized touch controls
-- Quick save/load with slots
-- Support for zipped ROMs
-- Display simulation (LCD/CRT)
-- Fast-forward support
-- Gamepad support
-- Tilt to stick support
-- Touch control customization (size and position)
-- Cloud save sync
-- No ads
-- Local multiplayer (connect multiple gamepads to the same device)
+- Home screen with three themes (Artflix, PS5 style and PS3 style), landscape or portrait, color palettes and a Favorites block
+- Game search and full gamepad control
+- Downloadable console art and wallpapers, plus your own wallpaper per console
+- More than 30 consoles, from Atari 2600 to Wii, with the cores inside the app
+- PICO-8, TIC-80, Sega Saturn and Dreamcast with cores built by the project
+- Java games from old phones, powered by the J2ME Loader engine
+- Auto save, quick save slots, fast-forward and adjustable touch controls
 
-Keep in mind not every device can emulate every console. A very powerful one is required for more recent systems such as PSP and DS and 3DS.
+Not every device can run every console: Wii, GameCube, PS2 and Dreamcast need a powerful phone.
 
-This application does not contain any games. You need to provide your own legally owned ROM files.
+The app contains no games or BIOS files: use the ones from your own console.

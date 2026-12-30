@@ -83,6 +83,12 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherPalette
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import kotlin.math.abs
 
+/*
+ * Peças do tema A (Artflix) usadas pelo ArtflixTheme: escala das medidas, cores do tema a partir da
+ * Paleta, o quadro com a arte grande e a fileira, os blocos de console e as dicas de botão.
+ * Spec: docs/specs/0002-launcher-tema-a.md.
+ */
+
 /**
  * Medidas do mockup (lado menor da tela = 540 dp), escaladas pelo lado menor real:
  * a altura em paisagem, a largura em pé. Assim os itens têm o mesmo tamanho nas duas posições.
