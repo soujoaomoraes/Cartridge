@@ -1,0 +1,612 @@
+diff --git a/libretrodroid/src/main/cpp/CMakeLists.txt b/libretrodroid/src/main/cpp/CMakeLists.txt
+index c880865..356b7b6 100644
+--- a/libretrodroid/src/main/cpp/CMakeLists.txt
++++ b/libretrodroid/src/main/cpp/CMakeLists.txt
+@@ -60,6 +60,8 @@ add_library(libretrodroid SHARED
+         environment.cpp
+         input.h
+         input.cpp
++
++        netplay.cpp
+         shadermanager.h
+         shadermanager.cpp
+         rumble.h
+diff --git a/libretrodroid/src/main/cpp/libretrodroid.cpp b/libretrodroid/src/main/cpp/libretrodroid.cpp
+index 83c2098..cfed1cb 100644
+--- a/libretrodroid/src/main/cpp/libretrodroid.cpp
++++ b/libretrodroid/src/main/cpp/libretrodroid.cpp
+@@ -411,6 +411,7 @@ void LibretroDroid::onContextDestroyed() {
+ 
+ void LibretroDroid::destroy() {
+     LOGD("Performing libretrodroid destroy");
++    netplay.stop();
+ 
+     if (audio) audio->stop();
+     input = nullptr;
+@@ -482,7 +483,22 @@ bool LibretroDroid::step() {
+     {
+         SharedContext::Scope context(sharedContext.get(), SharedContext::Target::Core);
+         for (size_t i = 0; i < frames * frameSpeed; i++) {
+-            core->retro_run();
++            // Cartridge: em dupla, cada quadro espera os botões dos dois aparelhos.
++            if (netplay.isActive()) {
++                auto serialize = [this]() {
++                    std::vector<int8_t> data(core->retro_serialize_size());
++                    core->retro_serialize(data.data(), data.size());
++                    return data;
++                };
++                auto unserialize = [this](const std::vector<int8_t>& data) {
++                    return core->retro_unserialize(data.data(), data.size());
++                };
++                if (!netplay.beforeFrame([this]() { return sampleLocalPad(); }, serialize, unserialize)) break;
++                core->retro_run();
++                netplay.afterFrame(serialize);
++            } else {
++                core->retro_run();
++            }
+         }
+     }
+ 
+@@ -578,12 +594,36 @@ int16_t LibretroDroid::handleSetInputState(
+     unsigned int index,
+     unsigned int id
+ ) {
++    if (netplay.overridesInput()) {
++        return netplay.inputState(port, device, id);
++    }
+     if (input) {
+         return input->getInputState(port, device, index, id);
+     }
+     return 0;
+ }
+ 
++uint16_t LibretroDroid::sampleLocalPad() {
++    uint16_t mask = 0;
++    if (!input) return mask;
++    for (unsigned id = 0; id < 16; id++) {
++        if (input->getInputState(0, RETRO_DEVICE_JOYPAD, 0, id)) mask |= (1 << id);
++    }
++    return mask;
++}
++
++void LibretroDroid::netplayStart(bool host, const std::string& address, int port) {
++    netplay.start(host, address, port);
++}
++
++void LibretroDroid::netplayStop() {
++    netplay.stop();
++}
++
++std::string LibretroDroid::netplayStatus() {
++    return netplay.isActive() ? netplay.status() : "";
++}
++
+ uintptr_t LibretroDroid::handleGetCurrentFrameBuffer() {
+     if (video) {
+         return video->getCurrentFramebuffer();
+diff --git a/libretrodroid/src/main/cpp/libretrodroid.h b/libretrodroid/src/main/cpp/libretrodroid.h
+index 1eccad2..67d791f 100644
+--- a/libretrodroid/src/main/cpp/libretrodroid.h
++++ b/libretrodroid/src/main/cpp/libretrodroid.h
+@@ -41,6 +41,7 @@
+ #include "utils/javautils.h"
+ #include "environment.h"
+ #include "vfs/vfsfile.h"
++#include "netplay.h"
+ #include "renderers/es3/framebufferrenderer.h"
+ #include "renderers/es2/imagerendereres2.h"
+ #include "renderers/es3/imagerendereres3.h"
+@@ -136,6 +137,11 @@ public:
+     int16_t handleSetInputState(unsigned port, unsigned device, unsigned index, unsigned id);
+     uintptr_t handleGetCurrentFrameBuffer();
+ 
++    // Cartridge: jogo em dupla na mesma rede (netplay.h).
++    void netplayStart(bool host, const std::string& address, int port);
++    void netplayStop();
++    std::string netplayStatus();
++
+ private:
+     enum class InitializationStage { New, CoreInitialized, GameLoaded, GraphicsInitialized };
+ 
+@@ -153,6 +159,8 @@ protected:
+     static void callback_retro_set_input_poll();
+ 
+ private:
++    Netplay netplay;
++    uint16_t sampleLocalPad();
+     unsigned int frameSpeed = 1;
+     bool audioEnabled = true;
+     bool preferLowLatencyAudio = false;
+diff --git a/libretrodroid/src/main/cpp/libretrodroidjni.cpp b/libretrodroid/src/main/cpp/libretrodroidjni.cpp
+index a57de3e..4c88f72 100644
+--- a/libretrodroid/src/main/cpp/libretrodroidjni.cpp
++++ b/libretrodroid/src/main/cpp/libretrodroidjni.cpp
+@@ -252,6 +252,31 @@ JNIEXPORT jbyteArray JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_seri
+     return result;
+ }
+ 
++JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayStart(
++    JNIEnv* env,
++    jclass obj,
++    jboolean host,
++    jstring address,
++    jint port
++) {
++    auto addressString = JniString(env, address);
++    LibretroDroid::getInstance().netplayStart(host, addressString.stdString(), port);
++}
++
++JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayStop(
++    JNIEnv* env,
++    jclass obj
++) {
++    LibretroDroid::getInstance().netplayStop();
++}
++
++JNIEXPORT jstring JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayStatus(
++    JNIEnv* env,
++    jclass obj
++) {
++    return env->NewStringUTF(LibretroDroid::getInstance().netplayStatus().c_str());
++}
++
+ JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_reset(
+     JNIEnv* env,
+     jclass obj
+diff --git a/libretrodroid/src/main/cpp/netplay.cpp b/libretrodroid/src/main/cpp/netplay.cpp
+new file mode 100644
+index 0000000..e2508b7
+--- /dev/null
++++ b/libretrodroid/src/main/cpp/netplay.cpp
+@@ -0,0 +1,333 @@
++/*
++ *     Copyright (C) 2026  Cartridge (soujoaomoraes)
++ *
++ *     This program is free software: you can redistribute it and/or modify
++ *     it under the terms of the GNU General Public License as published by
++ *     the Free Software Foundation, either version 3 of the License, or
++ *     (at your option) any later version.
++ *
++ *     This program is distributed in the hope that it will be useful,
++ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
++ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ *     GNU General Public License for more details.
++ *
++ *     You should have received a copy of the GNU General Public License
++ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
++ */
++
++#include "netplay.h"
++
++#include <arpa/inet.h>
++#include <netinet/in.h>
++#include <netinet/tcp.h>
++#include <sys/socket.h>
++#include <unistd.h>
++#include <chrono>
++#include <cstring>
++
++#include "log.h"
++#include "../../libretro-common/include/libretro.h"
++
++namespace libretrodroid {
++
++namespace {
++
++bool readFully(int fd, void* buffer, size_t size) {
++    auto* out = static_cast<uint8_t*>(buffer);
++    size_t done = 0;
++    while (done < size) {
++        ssize_t read = recv(fd, out + done, size - done, 0);
++        if (read <= 0) return false;
++        done += read;
++    }
++    return true;
++}
++
++void configure(int fd) {
++    int one = 1;
++    setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
++}
++
++}
++
++void Netplay::start(bool isHost, const std::string& address, int port) {
++    stop();
++    host = isHost;
++    {
++        std::lock_guard<std::mutex> lock(mutex);
++        localInputs.clear();
++        remoteInputs.clear();
++        localHashes.clear();
++        remoteHashes.clear();
++        receivedState.clear();
++        stateReady = false;
++        failure.clear();
++        frame = 0;
++        nextSample = 0;
++        masks[0] = masks[1] = 0;
++        stalls = 0;
++        desyncFrame = 0;
++    }
++    phase = Phase::CONNECTING;
++    active = true;
++    LOGI("Netplay: starting as %s (%s:%d)", host ? "host" : "guest", address.c_str(), port);
++    if (host) {
++        worker = std::thread([this, port] { hostLoop(port); });
++    } else {
++        worker = std::thread([this, address, port] { guestLoop(address, port); });
++    }
++}
++
++void Netplay::stop() {
++    active = false;
++    int fd = socketFd.exchange(-1);
++    if (fd >= 0) {
++        shutdown(fd, SHUT_RDWR);
++        close(fd);
++    }
++    if (listenFd >= 0) {
++        shutdown(listenFd, SHUT_RDWR);
++        close(listenFd);
++        listenFd = -1;
++    }
++    if (worker.joinable()) worker.join();
++}
++
++void Netplay::hostLoop(int port) {
++    listenFd = socket(AF_INET, SOCK_STREAM, 0);
++    int one = 1;
++    setsockopt(listenFd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
++    sockaddr_in addr {};
++    addr.sin_family = AF_INET;
++    addr.sin_addr.s_addr = htonl(INADDR_ANY);
++    addr.sin_port = htons(port);
++    if (bind(listenFd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 || listen(listenFd, 1) != 0) {
++        fail(std::string("não abriu a porta: ") + strerror(errno));
++        return;
++    }
++    int fd = accept(listenFd, nullptr, nullptr);
++    close(listenFd);
++    listenFd = -1;
++    if (fd < 0 || !active) {
++        if (fd >= 0) close(fd);
++        return;
++    }
++    configure(fd);
++    socketFd = fd;
++    LOGI("Netplay: guest connected");
++    phase = Phase::SYNCING;
++    receiveLoop();
++}
++
++void Netplay::guestLoop(std::string address, int port) {
++    sockaddr_in addr {};
++    addr.sin_family = AF_INET;
++    addr.sin_port = htons(port);
++    if (inet_pton(AF_INET, address.c_str(), &addr.sin_addr) != 1) {
++        fail("endereço inválido: " + address);
++        return;
++    }
++    for (int attempt = 0; attempt < 60 && active; attempt++) {
++        int fd = socket(AF_INET, SOCK_STREAM, 0);
++        if (connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0) {
++            configure(fd);
++            socketFd = fd;
++            LOGI("Netplay: connected to host");
++            phase = Phase::SYNCING;
++            receiveLoop();
++            return;
++        }
++        close(fd);
++        std::this_thread::sleep_for(std::chrono::seconds(1));
++    }
++    if (active) fail("não achou a partida em " + address);
++}
++
++void Netplay::receiveLoop() {
++    while (active) {
++        int fd = socketFd.load();
++        uint8_t header[5];
++        if (fd < 0 || !readFully(fd, header, sizeof(header))) break;
++        uint32_t size;
++        memcpy(&size, header + 1, sizeof(size));
++        std::vector<int8_t> payload(size);
++        if (size > 0 && !readFully(fd, payload.data(), size)) break;
++
++        std::lock_guard<std::mutex> lock(mutex);
++        switch (header[0]) {
++            case INPUT: {
++                uint32_t inputFrame;
++                uint16_t mask;
++                memcpy(&inputFrame, payload.data(), 4);
++                memcpy(&mask, payload.data() + 4, 2);
++                remoteInputs[inputFrame] = mask;
++                break;
++            }
++            case STATE:
++                receivedState = std::move(payload);
++                stateReady = true;
++                break;
++            case HASH: {
++                uint32_t hashFrame;
++                uint64_t value;
++                memcpy(&hashFrame, payload.data(), 4);
++                memcpy(&value, payload.data() + 4, 8);
++                remoteHashes[hashFrame] = value;
++                auto local = localHashes.find(hashFrame);
++                if (local != localHashes.end() && local->second != value && desyncFrame == 0) {
++                    desyncFrame = hashFrame;
++                    LOGW("Netplay: DESYNC at frame %u", hashFrame);
++                }
++                break;
++            }
++            default:
++                break;
++        }
++    }
++    if (active) fail("a conexão caiu");
++}
++
++bool Netplay::sendMessage(uint8_t type, const void* data, uint32_t size) {
++    int fd = socketFd.load();
++    if (fd < 0) return false;
++    std::lock_guard<std::mutex> lock(sendMutex);
++    std::vector<uint8_t> buffer(5 + size);
++    buffer[0] = type;
++    memcpy(buffer.data() + 1, &size, 4);
++    if (size > 0) memcpy(buffer.data() + 5, data, size);
++    size_t done = 0;
++    while (done < buffer.size()) {
++        ssize_t sent = send(fd, buffer.data() + done, buffer.size() - done, MSG_NOSIGNAL);
++        if (sent <= 0) return false;
++        done += sent;
++    }
++    return true;
++}
++
++void Netplay::fail(const std::string& reason) {
++    LOGW("Netplay: failed (%s)", reason.c_str());
++    {
++        std::lock_guard<std::mutex> lock(mutex);
++        failure = reason;
++    }
++    phase = Phase::FAILED;
++}
++
++bool Netplay::beforeFrame(const SampleLocal& sampleLocal, const Serialize& serialize, const Unserialize& unserialize) {
++    Phase current = phase.load();
++    if (current == Phase::FAILED) return true;  // segue sozinho, como um jogo normal
++    if (current == Phase::CONNECTING) return false;
++
++    if (current == Phase::SYNCING) {
++        if (host) {
++            auto state = serialize();
++            if (!sendMessage(STATE, state.data(), state.size())) return false;
++            LOGI("Netplay: sent initial state (%zu bytes)", state.size());
++        } else {
++            std::vector<int8_t> state;
++            {
++                std::lock_guard<std::mutex> lock(mutex);
++                if (!stateReady) return false;
++                state = receivedState;
++            }
++            if (!unserialize(state)) {
++                fail("não carregou o estado do outro aparelho");
++                return true;
++            }
++            LOGI("Netplay: loaded initial state (%zu bytes)", state.size());
++        }
++        std::lock_guard<std::mutex> lock(mutex);
++        frame = 0;
++        for (uint32_t f = 0; f < DELAY; f++) {
++            localInputs[f] = 0;
++            if (remoteInputs.find(f) == remoteInputs.end()) remoteInputs[f] = 0;
++        }
++        nextSample = DELAY;
++        phase = Phase::RUNNING;
++    }
++
++    if (nextSample == frame + DELAY) {
++        uint16_t mask = sampleLocal();
++        uint8_t payload[6];
++        memcpy(payload, &nextSample, 4);
++        memcpy(payload + 4, &mask, 2);
++        {
++            std::lock_guard<std::mutex> lock(mutex);
++            localInputs[nextSample] = mask;
++        }
++        sendMessage(INPUT, payload, sizeof(payload));
++        nextSample++;
++    }
++
++    std::lock_guard<std::mutex> lock(mutex);
++    auto remote = remoteInputs.find(frame);
++    if (remote == remoteInputs.end()) {
++        stalls++;
++        return false;
++    }
++    uint16_t local = localInputs[frame];
++    masks[host ? 0 : 1] = local;
++    masks[host ? 1 : 0] = remote->second;
++    localInputs.erase(localInputs.begin(), localInputs.lower_bound(frame));
++    remoteInputs.erase(remoteInputs.begin(), remoteInputs.lower_bound(frame));
++    return true;
++}
++
++void Netplay::afterFrame(const Serialize& serialize) {
++    if (phase.load() != Phase::RUNNING) return;
++    uint32_t done;
++    {
++        std::lock_guard<std::mutex> lock(mutex);
++        done = ++frame;
++    }
++    if (done % HASH_INTERVAL != 0) return;
++
++    uint64_t value = hash(serialize());
++    uint8_t payload[12];
++    memcpy(payload, &done, 4);
++    memcpy(payload + 4, &value, 8);
++    {
++        std::lock_guard<std::mutex> lock(mutex);
++        localHashes[done] = value;
++        auto remote = remoteHashes.find(done);
++        if (remote != remoteHashes.end() && remote->second != value && desyncFrame == 0) {
++            desyncFrame = done;
++            LOGW("Netplay: DESYNC at frame %u", done);
++        }
++    }
++    sendMessage(HASH, payload, sizeof(payload));
++}
++
++int16_t Netplay::inputState(unsigned port, unsigned device, unsigned id) const {
++    if (device != RETRO_DEVICE_JOYPAD || port > 1 || id > 15) return 0;
++    return (masks[port] >> id) & 1;
++}
++
++std::string Netplay::status() {
++    std::lock_guard<std::mutex> lock(mutex);
++    switch (phase.load()) {
++        case Phase::CONNECTING:
++            return host ? "esperando o outro jogador" : "procurando a partida";
++        case Phase::SYNCING:
++            return "sincronizando";
++        case Phase::FAILED:
++            return "parou: " + failure;
++        case Phase::RUNNING:
++            break;
++    }
++    std::string text = "jogando em dupla, quadro " + std::to_string(frame) +
++        ", esperas " + std::to_string(stalls);
++    if (desyncFrame != 0) text += ", DESSINCRONIZOU no quadro " + std::to_string(desyncFrame);
++    return text;
++}
++
++uint64_t Netplay::hash(const std::vector<int8_t>& data) {
++    uint64_t value = 1469598103934665603ULL;
++    for (int8_t byte : data) {
++        value ^= static_cast<uint8_t>(byte);
++        value *= 1099511628211ULL;
++    }
++    return value;
++}
++
++}
+diff --git a/libretrodroid/src/main/cpp/netplay.h b/libretrodroid/src/main/cpp/netplay.h
+new file mode 100644
+index 0000000..939415f
+--- /dev/null
++++ b/libretrodroid/src/main/cpp/netplay.h
+@@ -0,0 +1,96 @@
++/*
++ *     Copyright (C) 2026  Cartridge (soujoaomoraes)
++ *
++ *     This program is free software: you can redistribute it and/or modify
++ *     it under the terms of the GNU General Public License as published by
++ *     the Free Software Foundation, either version 3 of the License, or
++ *     (at your option) any later version.
++ *
++ *     This program is distributed in the hope that it will be useful,
++ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
++ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ *     GNU General Public License for more details.
++ *
++ *     You should have received a copy of the GNU General Public License
++ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
++ */
++
++#ifndef LIBRETRODROID_NETPLAY_H
++#define LIBRETRODROID_NETPLAY_H
++
++#include <atomic>
++#include <cstdint>
++#include <functional>
++#include <map>
++#include <mutex>
++#include <string>
++#include <thread>
++#include <vector>
++
++namespace libretrodroid {
++
++/**
++ * Cartridge: jogo em dupla na mesma rede por "lockstep". Os dois aparelhos rodam o mesmo jogo a
++ * partir do mesmo estado e, a cada quadro, usam os mesmos botões: cada aparelho lê os botões do
++ * seu jogador, manda para o outro com DELAY quadros de antecedência e só roda o quadro quando tem
++ * os botões dos dois. Quem cria a partida é o jogador 1 e manda o estado inicial; quem entra é o 2.
++ */
++class Netplay {
++public:
++    static constexpr uint32_t DELAY = 4;
++    static constexpr uint32_t HASH_INTERVAL = 120;
++
++    using Serialize = std::function<std::vector<int8_t>()>;
++    using Unserialize = std::function<bool(const std::vector<int8_t>&)>;
++    using SampleLocal = std::function<uint16_t()>;
++
++    void start(bool host, const std::string& address, int port);
++    void stop();
++    bool isActive() const { return active.load(); }
++    bool overridesInput() const { return active.load() && phase.load() == Phase::RUNNING; }
++
++    // Chamados na linha do núcleo, antes e depois de cada retro_run.
++    bool beforeFrame(const SampleLocal& sampleLocal, const Serialize& serialize, const Unserialize& unserialize);
++    void afterFrame(const Serialize& serialize);
++
++    int16_t inputState(unsigned port, unsigned device, unsigned id) const;
++    std::string status();
++
++private:
++    enum class Phase { CONNECTING, SYNCING, RUNNING, FAILED };
++    enum MessageType : uint8_t { INPUT = 1, STATE = 2, HASH = 3 };
++
++    void hostLoop(int port);
++    void guestLoop(std::string address, int port);
++    void receiveLoop();
++    bool sendMessage(uint8_t type, const void* data, uint32_t size);
++    void fail(const std::string& reason);
++    static uint64_t hash(const std::vector<int8_t>& data);
++
++    std::atomic<bool> active { false };
++    std::atomic<Phase> phase { Phase::CONNECTING };
++    bool host = true;
++    int listenFd = -1;
++    std::atomic<int> socketFd { -1 };
++    std::thread worker;
++
++    std::mutex mutex;
++    std::mutex sendMutex;
++    std::map<uint32_t, uint16_t> localInputs;
++    std::map<uint32_t, uint16_t> remoteInputs;
++    std::map<uint32_t, uint64_t> localHashes;
++    std::map<uint32_t, uint64_t> remoteHashes;
++    std::vector<int8_t> receivedState;
++    bool stateReady = false;
++    std::string failure;
++
++    uint32_t frame = 0;
++    uint32_t nextSample = 0;
++    uint16_t masks[2] = { 0, 0 };
++    uint32_t stalls = 0;
++    uint32_t desyncFrame = 0;
++};
++
++}
++
++#endif
+diff --git a/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java b/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
+index 7f7da44..81a027c 100644
+--- a/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
++++ b/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
+@@ -98,6 +98,11 @@ public class LibretroDroid {
+     );
+ 
+     public static native void loadGameFromPath(String gameFilePath);
++
++    // Cartridge: jogo em dupla na mesma rede (netplay.cpp).
++    public static native void netplayStart(boolean host, String address, int port);
++    public static native void netplayStop();
++    public static native String netplayStatus();
+     public static native void loadGameFromBytes(byte[] gameFileBytes);
+     public static native void loadGameFromVirtualFiles(List<DetachedVirtualFile> virtualFiles);
+     public static native void resume();
