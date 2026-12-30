@@ -8,7 +8,7 @@ set -euo pipefail
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 RAIZ="$(dirname "$AQUI")"
 COMMIT=ff29deb257cf835d20a44676f1c84c374778e855
-VERSAO="$(grep -o '"com.swordfish:libretrodroid:[^"]*"' "$RAIZ/buildSrc/src/main/java/deps.kt" | tr -d '"' | cut -d: -f3)"
+VERSAO="$(sed -n 's/^ *const val libretrodroid *= *"com.swordfish:libretrodroid:\([^"]*\)".*/\1/p' "$RAIZ/buildSrc/src/main/java/deps.kt")"
 LD="${1:-${RUNNER_TEMP:-/tmp}/libretrodroid}"
 
 echo "LibretroDroid $COMMIT + Cartridge, versão $VERSAO, em $LD"

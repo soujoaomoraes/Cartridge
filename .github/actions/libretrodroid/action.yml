@@ -9,7 +9,7 @@ runs:
     - id: versao
       shell: bash
       run: |
-        echo "versao=$(grep -o '"com.swordfish:libretrodroid:[^"]*"' buildSrc/src/main/java/deps.kt | tr -d '"' | cut -d: -f3)" >> "$GITHUB_OUTPUT"
+        echo "versao=$(sed -n 's/^ *const val libretrodroid *= *"com.swordfish:libretrodroid:\([^"]*\)".*/\1/p' buildSrc/src/main/java/deps.kt)" >> "$GITHUB_OUTPUT"
     - id: cache
       uses: actions/cache@v4
       with:
