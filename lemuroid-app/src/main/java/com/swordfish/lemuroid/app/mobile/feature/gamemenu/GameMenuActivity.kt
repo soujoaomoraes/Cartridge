@@ -213,6 +213,10 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                             },
                         )
                     }
+                    // Cartridge: jogar com amigos (spec 0015).
+                    composable(GameMenuRoute.NETPLAY) {
+                        GameMenuNetplayScreen(gameMenuRequest.game) { onResult { } }
+                    }
                     composable(GameMenuRoute.OPTIONS) {
                         GameMenuCoreOptionsScreen(
                             viewModel(

@@ -1,0 +1,241 @@
+diff --git a/libretrodroid/src/main/cpp/CMakeLists.txt b/libretrodroid/src/main/cpp/CMakeLists.txt
+index c880865..f62b058 100644
+--- a/libretrodroid/src/main/cpp/CMakeLists.txt
++++ b/libretrodroid/src/main/cpp/CMakeLists.txt
+@@ -60,6 +60,8 @@ add_library(libretrodroid SHARED
+         environment.cpp
+         input.h
+         input.cpp
++        netplay.h
++        netplay.cpp
+         shadermanager.h
+         shadermanager.cpp
+         rumble.h
+diff --git a/libretrodroid/src/main/cpp/libretrodroid.cpp b/libretrodroid/src/main/cpp/libretrodroid.cpp
+index 83c2098..36a5fe3 100644
+--- a/libretrodroid/src/main/cpp/libretrodroid.cpp
++++ b/libretrodroid/src/main/cpp/libretrodroid.cpp
+@@ -22,6 +22,8 @@
+ #include <string>
+ #include <utility>
+ #include <vector>
++#include <algorithm>  // Cartridge
++#include <cstring>  // Cartridge
+ #include <unordered_set>
+ 
+ #include "libretrodroid.h"
+@@ -411,6 +413,7 @@ void LibretroDroid::onContextDestroyed() {
+ 
+ void LibretroDroid::destroy() {
+     LOGD("Performing libretrodroid destroy");
++    netplay.stop();  // Cartridge
+ 
+     if (audio) audio->stop();
+     input = nullptr;
+@@ -482,7 +485,14 @@ bool LibretroDroid::step() {
+     {
+         SharedContext::Scope context(sharedContext.get(), SharedContext::Target::Core);
+         for (size_t i = 0; i < frames * frameSpeed; i++) {
+-            core->retro_run();
++            // Cartridge: no jogo com amigos, cada quadro espera os botões de todos (netplay.h).
++            if (netplay.isActive()) {
++                if (!netplay.beforeFrame(netplayHooks)) break;
++                core->retro_run();
++                netplay.afterFrame(netplayHooks);
++            } else {
++                core->retro_run();
++            }
+         }
+     }
+ 
+@@ -579,11 +589,75 @@ int16_t LibretroDroid::handleSetInputState(
+     unsigned int id
+ ) {
+     if (input) {
++        if (netplay.overridesInput()) return netplay.inputState(port, device, index, id);  // Cartridge
+         return input->getInputState(port, device, index, id);
+     }
+     return 0;
+ }
+ 
++// Cartridge: jogo com amigos na mesma rede (netplay.h).
++void LibretroDroid::prepareNetplayHooks() {
++    netplayHooks.serialize = [this]() {
++        std::vector<int8_t> data(core->retro_serialize_size());
++        if (!data.empty()) core->retro_serialize(data.data(), data.size());
++        return data;
++    };
++    netplayHooks.unserialize = [this](const std::vector<int8_t>& data) {
++        return core->retro_unserialize(data.data(), data.size());
++    };
++    netplayHooks.readSram = [this]() {
++        size_t size = core->retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
++        auto* data = static_cast<int8_t*>(core->retro_get_memory_data(RETRO_MEMORY_SAVE_RAM));
++        if (data == nullptr || size == 0) return std::vector<int8_t>();
++        return std::vector<int8_t>(data, data + size);
++    };
++    netplayHooks.writeSram = [this](const std::vector<int8_t>& sram) {
++        size_t size = core->retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
++        auto* data = static_cast<int8_t*>(core->retro_get_memory_data(RETRO_MEMORY_SAVE_RAM));
++        if (data == nullptr || size == 0) return;
++        memset(data, 0, size);
++        memcpy(data, sram.data(), std::min(size, sram.size()));
++    };
++    // A RAM do jogo, e não o estado inteiro: o estado de alguns núcleos guarda ponteiros e bytes
++    // de enchimento que mudam de um aparelho para o outro sem mudar o jogo.
++    netplayHooks.ramHash = [this]() {
++        size_t size = core->retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
++        void* data = core->retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
++        if (data != nullptr && size > 0) return Netplay::hash(data, size);
++        auto state = netplayHooks.serialize();
++        return Netplay::hash(state.data(), state.size());
++    };
++    netplayHooks.sampleLocal = [this]() {
++        NetplayPad pad;
++        if (!input) return pad;
++        for (unsigned id = 0; id < 16; id++) {
++            if (input->getInputState(0, RETRO_DEVICE_JOYPAD, 0, id)) pad.buttons |= (1 << id);
++        }
++        for (unsigned axis = 0; axis < 4; axis++) {
++            pad.analog[axis] = input->getInputState(0, RETRO_DEVICE_ANALOG, axis / 2, axis % 2);
++        }
++        return pad;
++    };
++}
++
++void LibretroDroid::netplayHost(int port, const std::string& gameId) {
++    prepareNetplayHooks();
++    netplay.host(port, gameId);
++}
++
++void LibretroDroid::netplayJoin(const std::string& address, int port, const std::string& gameId) {
++    prepareNetplayHooks();
++    netplay.join(address, port, gameId);
++}
++
++void LibretroDroid::netplayStop() {
++    netplay.stop();
++}
++
++Netplay::Info LibretroDroid::netplayInfo() {
++    return netplay.info();
++}
++
+ uintptr_t LibretroDroid::handleGetCurrentFrameBuffer() {
+     if (video) {
+         return video->getCurrentFramebuffer();
+diff --git a/libretrodroid/src/main/cpp/libretrodroid.h b/libretrodroid/src/main/cpp/libretrodroid.h
+index 1eccad2..16cfd53 100644
+--- a/libretrodroid/src/main/cpp/libretrodroid.h
++++ b/libretrodroid/src/main/cpp/libretrodroid.h
+@@ -40,6 +40,7 @@
+ #include "shadermanager.h"
+ #include "utils/javautils.h"
+ #include "environment.h"
++#include "netplay.h"
+ #include "vfs/vfsfile.h"
+ #include "renderers/es3/framebufferrenderer.h"
+ #include "renderers/es2/imagerendereres2.h"
+@@ -136,6 +137,12 @@ public:
+     int16_t handleSetInputState(unsigned port, unsigned device, unsigned index, unsigned id);
+     uintptr_t handleGetCurrentFrameBuffer();
+ 
++    // Cartridge: jogo com amigos na mesma rede (netplay.h).
++    void netplayHost(int port, const std::string& gameId);
++    void netplayJoin(const std::string& address, int port, const std::string& gameId);
++    void netplayStop();
++    Netplay::Info netplayInfo();
++
+ private:
+     enum class InitializationStage { New, CoreInitialized, GameLoaded, GraphicsInitialized };
+ 
+@@ -153,6 +160,10 @@ protected:
+     static void callback_retro_set_input_poll();
+ 
+ private:
++    // Cartridge: jogo com amigos na mesma rede.
++    Netplay netplay;
++    Netplay::Core netplayHooks;
++    void prepareNetplayHooks();
+     unsigned int frameSpeed = 1;
+     bool audioEnabled = true;
+     bool preferLowLatencyAudio = false;
+diff --git a/libretrodroid/src/main/cpp/libretrodroidjni.cpp b/libretrodroid/src/main/cpp/libretrodroidjni.cpp
+index a57de3e..4f318e5 100644
+--- a/libretrodroid/src/main/cpp/libretrodroidjni.cpp
++++ b/libretrodroid/src/main/cpp/libretrodroidjni.cpp
+@@ -252,6 +252,55 @@ JNIEXPORT jbyteArray JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_seri
+     return result;
+ }
+ 
++// Cartridge: jogo com amigos na mesma rede (netplay.h).
++JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayHost(
++    JNIEnv* env,
++    jclass obj,
++    jint port,
++    jstring gameId
++) {
++    auto id = JniString(env, gameId);
++    LibretroDroid::getInstance().netplayHost(port, id.stdString());
++}
++
++JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayJoin(
++    JNIEnv* env,
++    jclass obj,
++    jstring address,
++    jint port,
++    jstring gameId
++) {
++    auto addressString = JniString(env, address);
++    auto id = JniString(env, gameId);
++    LibretroDroid::getInstance().netplayJoin(addressString.stdString(), port, id.stdString());
++}
++
++JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayStop(
++    JNIEnv* env,
++    jclass obj
++) {
++    LibretroDroid::getInstance().netplayStop();
++}
++
++JNIEXPORT jintArray JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayInfo(
++    JNIEnv* env,
++    jclass obj
++) {
++    auto info = LibretroDroid::getInstance().netplayInfo();
++    jint values[7] = {
++        info.phase,
++        info.player,
++        info.players,
++        static_cast<jint>(info.frame),
++        static_cast<jint>(info.stalls),
++        static_cast<jint>(info.desyncFrame),
++        info.error,
++    };
++    jintArray result = env->NewIntArray(7);
++    env->SetIntArrayRegion(result, 0, 7, values);
++    return result;
++}
++
+ JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_reset(
+     JNIEnv* env,
+     jclass obj
+diff --git a/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java b/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
+index 7f7da44..e8223ea 100644
+--- a/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
++++ b/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
+@@ -98,6 +98,14 @@ public class LibretroDroid {
+     );
+ 
+     public static native void loadGameFromPath(String gameFilePath);
++
++    // Cartridge: jogo com amigos na mesma rede (netplay.cpp). netplayInfo devolve
++    // {fase, jogador, jogadores, quadro, esperas, quadro da dessincronia, erro}.
++    public static native void netplayHost(int port, String gameId);
++    public static native void netplayJoin(String address, int port, String gameId);
++    public static native void netplayStop();
++    public static native int[] netplayInfo();
++
+     public static native void loadGameFromBytes(byte[] gameFileBytes);
+     public static native void loadGameFromVirtualFiles(List<DetachedVirtualFile> virtualFiles);
+     public static native void resume();

@@ -31,6 +31,9 @@ jobs:
         distribution: 'temurin'
         cache: gradle
 
+    - name: Motor dos jogos do Cartridge (cartridge-libretrodroid)
+      uses: ./.github/actions/libretrodroid
+
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
     - name: ktlint, testes e APK (freeDynamicDebug)

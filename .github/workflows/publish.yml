@@ -31,6 +31,9 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
+      - name: Motor dos jogos do Cartridge (cartridge-libretrodroid)
+        uses: ./.github/actions/libretrodroid
+
       - name: Notas da Release existem
         run: test -s "docs/releases/${GITHUB_REF_NAME}.md"
 

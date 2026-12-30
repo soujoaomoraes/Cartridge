@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -18,6 +19,7 @@ import com.alorma.compose.settings.storage.memory.rememberMemoryIntSettingState
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
 import com.swordfish.lemuroid.app.shared.GameMenuContract
+import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
@@ -29,6 +31,8 @@ fun GameMenuHomeScreen(
     gameMenuRequest: GameMenuActivity.GameMenuRequest,
     onResult: KFunction1<Intent.() -> Unit, Unit>,
 ) {
+    // Cartridge: na partida com amigos, nada que mude o jogo só neste celular (disco, opções do núcleo).
+    val inMatch = CartridgeNetplay.status.value.active || CartridgeNetplay.protectsSaves
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         if (gameMenuRequest.coreConfig.statesSupported) {
             LemuroidSettingsMenuLink(
@@ -51,6 +55,15 @@ fun GameMenuHomeScreen(
                     )
                 },
                 onClick = { navController.navigateToRoute(GameMenuRoute.LOAD) },
+            )
+        }
+
+        // Cartridge: jogar com amigos (spec 0015).
+        if (CartridgeNetplay.isSupported(gameMenuRequest.game)) {
+            LemuroidSettingsMenuLink(
+                title = { Text(text = stringResource(id = R.string.cartridge_netplay_title)) },
+                icon = { Icon(Icons.Default.Groups, contentDescription = null) },
+                onClick = { navController.navigateToRoute(GameMenuRoute.NETPLAY) },
             )
         }
 
@@ -110,7 +123,7 @@ fun GameMenuHomeScreen(
             )
         }
 
-        if (gameMenuRequest.numDisks > 1) {
+        if (gameMenuRequest.numDisks > 1 && !inMatch) {
             LemuroidSettingsList(
                 title = { Text(text = stringResource(id = R.string.game_menu_change_disk_button)) },
                 items = (1..gameMenuRequest.numDisks).map { stringResource(R.string.game_menu_change_disk_disk, it) },
@@ -141,7 +154,7 @@ fun GameMenuHomeScreen(
             },
         )
 
-        if (gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) {
+        if ((gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) && !inMatch) {
             LemuroidSettingsMenuLink(
                 title = { Text(text = stringResource(id = R.string.game_menu_settings)) },
                 icon = {
