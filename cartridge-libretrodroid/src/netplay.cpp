@@ -23,6 +23,8 @@
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
+#include <algorithm>
+#include <cmath>
 #include <cstring>
 
 #ifdef __ANDROID__
@@ -46,6 +48,12 @@ constexpr uint32_t MAX_MESSAGE = 256u * 1024u * 1024u;  // estado de um jogo, do
 constexpr uint32_t MAX_GUEST_MESSAGE = 64u * 1024u;      // tudo o que um convidado manda é pequeno
 constexpr int SEND_TIMEOUT_SECONDS = 4;
 constexpr size_t PAD_BYTES = 10;
+constexpr double FRAME_MS = 1000.0 / 60.0;
+
+uint64_t nowNs() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 bool readFully(int fd, void* buffer, size_t size) {
     auto* out = static_cast<uint8_t*>(buffer);
@@ -152,6 +160,18 @@ uint64_t Netplay::hash(const void* data, size_t size, uint64_t seed) {
     return value;
 }
 
+// A margem cobre uma ida e volta e meia (folga para a variação da rede) mais o quadro em andamento.
+uint32_t Netplay::delayFor(double rttMs) {
+    double frames = std::ceil(std::max(0.0, rttMs) * 1.5 / FRAME_MS) + 1;
+    return static_cast<uint32_t>(std::clamp(frames, double(MIN_DELAY), double(MAX_DELAY)));
+}
+
+void Netplay::ping(const std::shared_ptr<Peer>& peer) {
+    Writer out;
+    out.put<uint64_t>(nowNs());
+    send(peer->fd, peer->sendMutex, PING, out.data);
+}
+
 bool Netplay::send(int fd, std::mutex& lock, uint8_t type, const std::vector<uint8_t>& payload) {
     if (fd < 0) return false;
     std::vector<uint8_t> buffer(5 + payload.size());
@@ -256,6 +276,7 @@ void Netplay::stop() {
     stalls = 0;
     stalling = false;
     activeMask = 0;
+    delay = 0;
     lockstep = false;
     phase = OFF;
 }
@@ -278,6 +299,7 @@ Netplay::Info Netplay::info() {
     result.stalls = stalls;
     result.desyncFrame = desyncFrame;
     result.error = error;
+    result.delay = delay.load();
     if (isHost) {
         result.players = 1;
         for (unsigned i = 1; i < MAX_PLAYERS; i++) {
@@ -334,8 +356,21 @@ void Netplay::peerLoop(std::shared_ptr<Peer> peer) {
                     shutdown(peer->fd, SHUT_RDWR);
                     break;
                 }
+                ping(peer);  // vaga só depois de medir a rede (PONG)
+                break;
+            }
+            case PONG: {
+                uint64_t sentAt = in.get<uint64_t>();
+                if (!in.ok || peer->pongs >= PINGS) break;
+                double rtt = (nowNs() - sentAt) / 1e6;
                 std::lock_guard<std::mutex> lock(mutex);
-                peer->ready = true;
+                peer->rttMs = std::max(peer->rttMs, rtt);
+                if (++peer->pongs < PINGS) {
+                    ping(peer);
+                } else {
+                    NP_LOG("host: rede até o convidado: %.1f ms de ida e volta (pior de %d)", peer->rttMs, PINGS);
+                    peer->ready = true;
+                }
                 break;
             }
             case INPUT: {
@@ -343,7 +378,7 @@ void Netplay::peerLoop(std::shared_ptr<Peer> peer) {
                 NetplayPad pad = in.pad();
                 if (!in.ok) break;
                 std::lock_guard<std::mutex> lock(mutex);
-                bool plausible = inputFrame >= frame && inputFrame <= frame + 16 * DELAY;
+                bool plausible = inputFrame >= frame && inputFrame <= frame + 16 * MAX_DELAY;
                 if (peer->slot > 0 && plausible) peer->inputs[inputFrame] = pad;
                 break;
             }
@@ -417,15 +452,20 @@ void Netplay::guestLoop(std::string address, int port) {
                 auto next = std::make_unique<Welcome>();
                 next->slot = in.get<int32_t>();
                 next->frame = in.get<uint32_t>();
+                next->delay = in.get<uint32_t>();
                 next->state = in.bytes();
                 next->sram = in.bytes();
                 if (!in.ok || next->slot < 1 || next->slot >= static_cast<int>(MAX_PLAYERS)) break;
+                if (next->delay < MIN_DELAY || next->delay > MAX_DELAY) break;
                 NP_LOG("convidado: entrou como jogador %d no quadro %u (estado %zu bytes, save %zu bytes)",
                     next->slot + 1, next->frame, next->state.size(), next->sram.size());
                 std::lock_guard<std::mutex> lock(mutex);
                 welcome = std::move(next);
                 break;
             }
+            case PING:
+                send(fd, hostSendMutex, PONG, payload);
+                break;
             case REJECT: {
                 int reason = in.get<int32_t>();
                 fail(in.ok ? reason : CONNECTION_LOST);
@@ -482,14 +522,19 @@ bool Netplay::beforeFrame(const Core& core) {
 }
 
 void Netplay::admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& joining,
-                    const std::vector<std::shared_ptr<Peer>>& everyone) {
+                    const std::vector<std::shared_ptr<Peer>>& everyone, uint32_t newDelay) {
     if (!lockstep) {
         localInputs.clear();
-        for (uint32_t f = frame; f < frame + DELAY; f++) localInputs[f] = NetplayPad();
-        nextSample = frame + DELAY;
         lockstep = true;
         phase = RUNNING;
     }
+    // A margem pode mudar a cada entrada: os botões do dono já lidos continuam valendo, o que
+    // faltar até a nova margem fica sem botões e o resto é lido de novo.
+    for (uint32_t f = frame; f < frame + newDelay; f++) localInputs.emplace(f, NetplayPad());
+    localInputs.erase(localInputs.lower_bound(frame + newDelay), localInputs.end());
+    nextSample = frame + newDelay;
+    if (delay != newDelay) NP_LOG("host: margem de %u quadros", newDelay);
+    delay = newDelay;
     // Todos partem do mesmo estado carregado, o dono inclusive: o estado salvo de alguns núcleos
     // não guarda tudo, e quem continuasse do estado "vivo" poderia andar diferente.
     auto state = core.serialize();
@@ -502,6 +547,7 @@ void Netplay::admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& 
         Writer out;
         out.put<int32_t>(peer->slot);
         out.put<uint32_t>(frame);
+        out.put<uint32_t>(newDelay);
         out.bytes(state.data(), state.size());
         out.bytes(sram.data(), sram.size());
         if (!send(peer->fd, peer->sendMutex, WELCOME, out.data)) close(peer);
@@ -514,6 +560,7 @@ bool Netplay::hostBeforeFrame(const Core& core) {
     std::vector<std::shared_ptr<Peer>> joining;
     std::vector<std::shared_ptr<Peer>> everyone;
     bool anyone = false;
+    uint32_t newDelay = delay;
     {
         std::lock_guard<std::mutex> lock(mutex);
         for (unsigned i = 1; i < MAX_PLAYERS; i++) {
@@ -534,7 +581,6 @@ bool Netplay::hostBeforeFrame(const Core& core) {
                 continue;
             }
             peer->slot = static_cast<int>(free);
-            peer->firstInput = frame + DELAY;
             slots[free] = peer;
             joining.push_back(peer);
         }
@@ -542,14 +588,17 @@ bool Netplay::hostBeforeFrame(const Core& core) {
             if (slots[i]) everyone.push_back(slots[i]);
         }
         anyone = !everyone.empty();
-        // Quem entra faz todos recarregarem neste quadro: os botões de cada um voltam a valer
-        // DELAY quadros depois (até lá, parado), como no começo da partida.
+        // Quem entra faz todos recarregarem neste quadro, com a margem da pior rede entre eles: os
+        // botões de cada um voltam a valer a margem depois (até lá, parado), como no começo.
         if (!joining.empty()) {
-            for (auto& peer : everyone) peer->firstInput = frame + DELAY;
+            double worst = 0;
+            for (auto& peer : everyone) worst = std::max(worst, peer->rttMs);
+            newDelay = delayFor(worst);
+            for (auto& peer : everyone) peer->firstInput = frame + newDelay;
         }
     }
 
-    if (!joining.empty()) admit(core, joining, everyone);
+    if (!joining.empty()) admit(core, joining, everyone, newDelay);
 
     if (!anyone) {
         if (lockstep) NP_LOG("host: todos saíram, voltando a jogar sozinho");
@@ -558,7 +607,7 @@ bool Netplay::hostBeforeFrame(const Core& core) {
         return true;
     }
 
-    if (nextSample == frame + DELAY) {
+    if (nextSample == frame + delay) {
         localInputs[nextSample] = core.sampleLocal();
         nextSample++;
     }
@@ -650,8 +699,9 @@ bool Netplay::guestBeforeFrame(const Core& core) {
             localPlayer = ready->slot;
             frames.erase(frames.begin(), frames.lower_bound(frame));
         }
+        delay = ready->delay;
+        nextSample = frame + ready->delay;
         if (current == CONNECTING) {
-            nextSample = frame + DELAY;
             lockstep = true;
             phase = RUNNING;
             current = RUNNING;
@@ -660,7 +710,7 @@ bool Netplay::guestBeforeFrame(const Core& core) {
         return guestWaited();
     }
 
-    if (nextSample == frame + DELAY) {
+    if (nextSample == frame + delay) {
         Writer out;
         out.put<uint32_t>(nextSample);
         out.pad(core.sampleLocal());

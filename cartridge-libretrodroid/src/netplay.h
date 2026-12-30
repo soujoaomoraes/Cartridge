@@ -42,7 +42,7 @@ struct NetplayPad {
  *
  * Todos rodam o mesmo jogo a partir do mesmo estado e, a cada quadro, com os mesmos botões. Quem
  * cria a partida (o dono, jogador 1) é o centro: cada convidado lê os botões do seu jogador e manda
- * para o dono com DELAY quadros de antecedência; o dono junta os botões de todos e devolve a cada
+ * para o dono com alguns quadros de antecedência (a margem, medida pela rede quando alguém entra); o dono junta os botões de todos e devolve a cada
  * convidado o quadro pronto (FRAME). Só o dono decide quem está em cada quadro, então alguém pode
  * entrar ou sair no meio do jogo sem dessincronizar os outros. Quem entra recebe o estado do jogo
  * e o save do dono (WELCOME). Sem convidados, o dono joga normalmente, sem atraso.
@@ -55,12 +55,12 @@ struct NetplayPad {
  */
 class Netplay {
 public:
-    static constexpr uint32_t DELAY = 4;
     static constexpr uint32_t MIN_DELAY = 2;
     static constexpr uint32_t MAX_DELAY = 8;
     static constexpr uint32_t HASH_INTERVAL = 120;
     static constexpr unsigned MAX_PLAYERS = 4;
-    static constexpr uint32_t PROTOCOL = 2;
+    static constexpr uint32_t PROTOCOL = 3;
+    static constexpr int PINGS = 5;  // idas e voltas medidas quando um convidado chega
     static constexpr int DROP_AFTER_SECONDS = 60;
 
     enum Phase : int { OFF = 0, CONNECTING = 1, WAITING = 2, RUNNING = 3, FAILED = 4 };
@@ -113,7 +113,7 @@ public:
     Info info();
 
     /** A margem (quadros) para uma ida e volta de rttMs milissegundos. */
-    static uint32_t delayFor(double rttMs) { (void) rttMs; return DELAY; }
+    static uint32_t delayFor(double rttMs);
 
     static uint64_t hash(const void* data, size_t size, uint64_t seed = 1469598103934665603ULL);
 
@@ -126,6 +126,8 @@ private:
         FRAME = 5,    // dono → convidado: quadro, botões de todos
         HASH = 6,     // dono → convidado: quadro, resumo da RAM
         DESYNC = 7,   // convidado → dono: quadro em que deu diferente
+        PING = 8,     // dono → convidado: hora do envio (medir a rede)
+        PONG = 9,     // convidado → dono: a mesma hora, de volta
     };
 
     struct Peer {
@@ -134,6 +136,8 @@ private:
         bool ready = false;      // mandou um HELLO válido e espera vaga
         std::atomic<bool> closed { false };
         uint32_t firstInput = 0; // primeiro quadro com os botões dele
+        int pongs = 0;           // idas e voltas já medidas
+        double rttMs = 0;        // a pior delas
         std::map<uint32_t, NetplayPad> inputs;
         std::mutex sendMutex;
         std::thread reader;
@@ -142,6 +146,7 @@ private:
     struct Welcome {
         int slot = 0;
         uint32_t frame = 0;
+        uint32_t delay = 0;
         std::vector<int8_t> state;
         std::vector<int8_t> sram;
     };
@@ -153,7 +158,8 @@ private:
     bool guestBeforeFrame(const Core& core);
     bool guestWaited();
     void admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& joining,
-               const std::vector<std::shared_ptr<Peer>>& everyone);
+               const std::vector<std::shared_ptr<Peer>>& everyone, uint32_t newDelay);
+    static void ping(const std::shared_ptr<Peer>& peer);
     void fail(int error);
     void close(const std::shared_ptr<Peer>& peer);
     static bool send(int fd, std::mutex& lock, uint8_t type, const std::vector<uint8_t>& payload);
@@ -182,6 +188,7 @@ private:
     uint32_t desyncFrame = 0;
     uint32_t frame = 0;
     uint32_t stalls = 0;
+    std::atomic<uint32_t> delay { 0 };         // a margem da partida (0 = ainda sem partida)
 
     // Só na linha do núcleo.
     std::map<uint32_t, NetplayPad> localInputs;

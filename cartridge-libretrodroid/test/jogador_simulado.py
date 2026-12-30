@@ -11,9 +11,9 @@ import struct
 import threading
 import time
 
-PROTOCOLO = 2
-HELLO, WELCOME, REJECT, INPUT, FRAME, HASH, DESYNC = range(1, 8)
-DELAY = 4
+PROTOCOLO = 3
+HELLO, WELCOME, REJECT, INPUT, FRAME, HASH, DESYNC, PING, PONG = range(1, 10)
+DELAY = 4  # a margem que o dono simulado manda (o dono de verdade mede a rede)
 ERROS = {1: "porta ocupada", 2: "não achou", 3: "conexão caiu", 4: "outro jogo", 5: "partida cheia",
          6: "outra versão", 7: "estado não carregou"}
 
@@ -58,22 +58,27 @@ def convidado(a):
     s = conectar(a.endereco, a.porta)
     jogo = a.jogo.encode()
     enviar(s, HELLO, struct.pack("<II", PROTOCOLO, len(jogo)) + jogo)
-    tipo, dados = ler(s)
+    while True:
+        tipo, dados = ler(s)
+        if tipo == PING:  # o dono mede a rede antes de dar a vaga
+            enviar(s, PONG, dados)
+            continue
+        break
     if tipo == REJECT:
         motivo = struct.unpack("<i", dados[:4])[0]
         print(f"RECUSADO: {ERROS.get(motivo, motivo)}")
         return
-    vaga, quadro = struct.unpack("<iI", dados[:8])
-    tamanho = struct.unpack("<I", dados[8:12])[0]
-    estado = dados[12:12 + tamanho]
-    print(f"entrou como jogador {vaga + 1} no quadro {quadro} (estado {tamanho} bytes)")
+    vaga, quadro, margem = struct.unpack("<iII", dados[:12])
+    tamanho = struct.unpack("<I", dados[12:16])[0]
+    estado = dados[16:16 + tamanho]
+    print(f"entrou como jogador {vaga + 1} no quadro {quadro}, margem de {margem} quadros (estado {tamanho} bytes)")
     if a.estado:
         open(a.estado, "wb").write(estado)
 
     fim = time.time() + a.segundos
     feitos, hashes, jogando = 0, 0, set()
     while time.time() < fim:
-        enviar(s, INPUT, struct.pack("<I", quadro + DELAY) + pad(botoes_no_quadro(quadro + DELAY, a.botao)))
+        enviar(s, INPUT, struct.pack("<I", quadro + margem) + pad(botoes_no_quadro(quadro + margem, a.botao)))
         while True:
             tipo, dados = ler(s)
             if tipo == FRAME:
@@ -109,7 +114,7 @@ def dono(a):
         enviar(s, REJECT, struct.pack("<i", 4))
         print("recusou: outro jogo")
         return
-    enviar(s, WELCOME, struct.pack("<iI", 1, 0) + struct.pack("<I", len(estado)) + estado + struct.pack("<I", 0))
+    enviar(s, WELCOME, struct.pack("<iII", 1, 0, DELAY) + struct.pack("<I", len(estado)) + estado + struct.pack("<I", 0))
 
     entradas = {}
     cond = threading.Condition()
