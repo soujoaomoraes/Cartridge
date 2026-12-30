@@ -8,7 +8,8 @@ runs:
   steps:
     - id: versao
       shell: bash
-      run: echo "versao=$(grep -o '"com.swordfish:libretrodroid:[^"]*"' buildSrc/src/main/java/deps.kt | tr -d '"' | cut -d: -f3)" >> "$GITHUB_OUTPUT"
+      run: |
+        echo "versao=$(grep -o '"com.swordfish:libretrodroid:[^"]*"' buildSrc/src/main/java/deps.kt | tr -d '"' | cut -d: -f3)" >> "$GITHUB_OUTPUT"
     - id: cache
       uses: actions/cache@v4
       with:
