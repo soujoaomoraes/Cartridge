@@ -1,5 +1,5 @@
 // Cartridge (GPLv3): aponta o botão para o APK da versão mais nova e mostra os prints.
-// As versões são pré-lançamento, e o link "releases/latest" do GitHub ignora pré-lançamentos:
+// As versões até a v1.0 eram pré-lançamento, e o link "releases/latest" do GitHub ignora pré-lançamentos:
 // por isso a página pergunta à API pública do GitHub. Se falhar, o botão leva à lista de versões.
 (function () {
   var REPO = "soujoaomoraes/Cartridge";
