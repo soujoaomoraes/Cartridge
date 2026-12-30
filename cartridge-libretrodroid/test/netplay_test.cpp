@@ -152,6 +152,12 @@ int main() {
     int port = 40000 + static_cast<int>(random() % 20000);
     const std::string game = "md/Streets of Rage 3 (USA)";
 
+    // A margem sai da ida e volta pela rede: rede de casa (até ~11 ms) fica na mínima.
+    check(Netplay::delayFor(0) == Netplay::MIN_DELAY, "sem atraso de rede, a margem mínima");
+    check(Netplay::delayFor(11) == 2, "rede de casa (11 ms): 2 quadros");
+    check(Netplay::delayFor(30) == 4, "rede lenta (30 ms): 4 quadros");
+    check(Netplay::delayFor(1000) == Netplay::MAX_DELAY, "rede muito lenta: a margem máxima");
+
     Device host(1, 7), first(2, 1), second(3, 2), late(4, 3), wrong(5, 4), extra(6, 5);
 
     host.netplay.host(port, game);
@@ -166,6 +172,8 @@ int main() {
     check(waitFor([&] { return host.netplay.info().players == 3; }, 5000), "dois convidados entraram");
     check(waitFor([&] { return first.netplay.info().phase == Netplay::RUNNING; }, 5000), "o convidado está jogando");
     check(first.sram == host.sram, "o convidado recebeu o save do dono");
+    check(host.netplay.info().delay == Netplay::MIN_DELAY, "na mesma máquina, o dono usa a margem mínima");
+    check(first.netplay.info().delay == host.netplay.info().delay, "o convidado usa a margem do dono");
     sleepMs(1500);
 
     late.netplay.join("127.0.0.1", port, game);

@@ -56,6 +56,8 @@ struct NetplayPad {
 class Netplay {
 public:
     static constexpr uint32_t DELAY = 4;
+    static constexpr uint32_t MIN_DELAY = 2;
+    static constexpr uint32_t MAX_DELAY = 8;
     static constexpr uint32_t HASH_INTERVAL = 120;
     static constexpr unsigned MAX_PLAYERS = 4;
     static constexpr uint32_t PROTOCOL = 2;
@@ -91,6 +93,7 @@ public:
         uint32_t stalls = 0;  // quadros que esperaram a rede
         uint32_t desyncFrame = 0;
         int error = NONE;
+        uint32_t delay = 0;   // margem em quadros entre apertar e valer
     };
 
     ~Netplay() { stop(); }
@@ -108,6 +111,9 @@ public:
     int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) const;
 
     Info info();
+
+    /** A margem (quadros) para uma ida e volta de rttMs milissegundos. */
+    static uint32_t delayFor(double rttMs) { (void) rttMs; return DELAY; }
 
     static uint64_t hash(const void* data, size_t size, uint64_t seed = 1469598103934665603ULL);
 
