@@ -341,7 +341,16 @@ class BaseGameScreenViewModel(
         if (CartridgeNetplay.protectsSaves) return // Cartridge: na partida de um amigo, não salva
         GameService.schedule {
             saves.writeSaveSnapshot(saves.captureSaveSnapshot())
+            // Cartridge (spec 0015): pede ao app (processo principal) para enviar ao Google Drive.
+            appContext.sendBroadcast(
+                android.content.Intent(CARTRIDGE_DRIVE_SYNC).setPackage(appContext.packageName),
+            )
         }
+    }
+
+    private companion object {
+        // O mesmo de CartridgeDrive.ACTION_SYNC (lemuroid-app-ext-free), recebido pelo CartridgeDriveReceiver.
+        const val CARTRIDGE_DRIVE_SYNC = "com.soujoaomoraes.cartridge.DRIVE_SYNC"
     }
 
     fun handleVirtualInputEvent(events: List<InputEvent>) {

@@ -25,6 +25,13 @@ abstract class SaveSyncManager {
 
     abstract fun computeStatesSpace(core: CoreID): String
 
+    // Cartridge (spec 0015): só os arquivos de um jogo, antes de abri-lo. Devolve quantos foram trocados.
+    open suspend fun syncGame(
+        fileStem: String,
+        core: CoreID,
+        includeStates: Boolean,
+    ): Int = 0
+
     fun getDisplayNameForCore(
         context: Context,
         coreID: CoreID,

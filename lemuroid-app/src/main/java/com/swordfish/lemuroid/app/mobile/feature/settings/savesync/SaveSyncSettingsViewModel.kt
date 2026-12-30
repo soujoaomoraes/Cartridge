@@ -9,8 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 
 class SaveSyncSettingsViewModel(
@@ -38,8 +41,17 @@ class SaveSyncSettingsViewModel(
         val settingsActivity: Class<out Activity>? = null,
     )
 
+    // Cartridge (spec 0015): a tela se refaz ao voltar para a frente (depois de conectar a conta) e
+    // quando uma sincronização termina; antes o estado era montado uma vez só.
+    private val refreshes = MutableStateFlow(0)
+
+    fun refresh() {
+        refreshes.value++
+    }
+
     val uiState =
-        flow { emit(buildState()) }
+        combine(refreshes, saveSyncInProgress) { _, _ -> buildState() }
+            .flowOn(Dispatchers.IO)
             .stateIn(
                 viewModelScope,
                 SharingStarted.Lazily,

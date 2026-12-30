@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge (spec 0015): saves on Google Drive. -->
+<resources>
+    <string name="cartridge_drive_missing_services">Google Drive needs Google Play Services, which this device does not have.</string>
+    <string name="cartridge_drive_connected">Connected to %s</string>
+    <string name="cartridge_drive_connected_no_email">Connected to Google Drive</string>
+    <string name="cartridge_drive_not_configured">Not connected. Tap to use your Google account.</string>
+    <string name="cartridge_drive_failed">Could not connect to Google Drive: %s</string>
+    <string name="cartridge_drive_cancelled">Google Drive was not connected.</string>
+    <string name="cartridge_drive_disconnect_title">Disconnect Google Drive?</string>
+    <string name="cartridge_drive_disconnect_message">Your saves stay on this device and on your Drive. They just stop being sent.</string>
+    <string name="cartridge_drive_disconnect">Disconnect</string>
+    <string name="cartridge_drive_disconnected">Google Drive disconnected.</string>
+    <string name="cartridge_drive_last_sync">Last sync: %s</string>
+</resources>

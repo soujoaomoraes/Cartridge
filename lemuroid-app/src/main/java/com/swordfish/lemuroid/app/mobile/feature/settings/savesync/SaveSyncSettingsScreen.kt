@@ -9,10 +9,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidScaffold
 import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
+import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsGroup
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsListMultiSelect
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
@@ -46,6 +48,11 @@ private fun SaveSyncSettingsScreenContent(
     viewModel: SaveSyncSettingsViewModel,
 ) {
     val context = LocalContext.current
+
+    // Cartridge (spec 0015): ao voltar da tela de conectar a conta, mostra "Conectado" na hora.
+    ComposableLifecycle { _, event ->
+        if (event == Lifecycle.Event.ON_RESUME) viewModel.refresh()
+    }
 
     val saveSyncState =
         viewModel.uiState

@@ -45,12 +45,14 @@ class GameLaunchTaskHandler(
     private fun cancelBackgroundWork(context: Context) {
         SaveSyncWork.cancelAutoWork(context)
         SaveSyncWork.cancelManualWork(context)
+        SaveSyncWork.cancelAfterGameWork(context) // Cartridge (spec 0015): não sincroniza com um jogo aberto
         CacheCleanerWork.cancelCleanCacheLRU(context)
     }
 
     private fun rescheduleBackgroundWork(context: Context) {
         // Let's slightly delay the sync. Maybe the user wants to play another game.
         SaveSyncWork.enqueueAutoWork(context, 5)
+        SaveSyncWork.enqueueAfterGameWork(context) // Cartridge (spec 0015): envia o save já, não em 5 minutos
         CacheCleanerWork.enqueueCleanCacheLRU(context)
     }
 

@@ -307,4 +307,5 @@
     <string name="cartridge_netplay_error_state">Não deu para carregar o jogo da partida.</string>
     <string name="cartridge_netplay_saves_protected">Na partida de um amigo, nada é salvo no seu celular.</string>
     <string name="cartridge_netplay_blocked">Durante o jogo com amigos não dá para carregar nem reiniciar.</string>
+    <string name="cartridge_drive_synced_before_game">Save mais novo trazido do Google Drive.</string>
 </resources>
