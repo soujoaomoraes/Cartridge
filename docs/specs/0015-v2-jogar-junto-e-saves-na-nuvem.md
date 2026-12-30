@@ -43,11 +43,20 @@ Pela internet (cada um na sua casa) fica para depois.
 - **Fluxo pedido pelo João:** baixar os saves do jogo antes de abrir (se houver versão mais nova no Drive) e enviar ao sair. Sem internet: joga com o local e envia depois. Conflito entre dois celulares: fica o mais recente, o outro vira cópia de segurança.
 - **Pontos:** exige os serviços do Google no celular; o APK cresce com as bibliotecas do Google; o login precisa do nome do pacote e da impressão da chave de assinatura.
 
+## Atraso (medido em 2026-12-30)
+- Rede de casa entre o M15 e o Moto G35: 4 a 5 ms de ida e volta (pior caso 11 ms); 60 quadros/s nos dois, nenhuma espera pela rede.
+- Hoje o motor usa uma margem fixa de 4 quadros (~67 ms) para todos, pensada para redes ruins.
+- **Opções:**
+  1. **Margem automática:** medir a rede quando alguém entra e usar a menor margem segura (1 a 2 quadros numa rede de casa). Mudança pequena.
+  2. **Rollback** (Fightcade, GGPO, RetroArch): cada aparelho chuta o botão do outro e, se errar, volta e refaz os quadros. Atraso zero, mas salva o estado a cada quadro (pesa no N64 e no PlayStation) e o outro jogador pode "pular" na tela. Pede uma spec própria.
+  3. **Run-ahead:** roda o jogo escondido 1 ou 2 quadros à frente para tirar o atraso interno do próprio jogo. Serve até jogando sozinho, mas dobra o uso do processador.
+
 ## Passos
 - [x] 1. Teste descartável do jogo em dupla (branch `cartridge/netplay-teste`, não vai para o `master`).
 - [x] 2. Dessincronia do quadro 120: a conferência passou a usar só a RAM do jogo (ver "Conferência"). Confirmar entre dois celulares.
 - [x] 3. Jogar com amigos de verdade, até 4 jogadores: motor novo e teste no CI, "Jogar com amigos" no menu, achar a partida sozinho, conferir o jogo, saves do convidado protegidos, testes no emulador.
-- [ ] 4. Testar entre dois celulares (busca na rede, dessincronia entre aparelhos diferentes) com Mortal Kombat (Mega Drive) e Street Fighter II Turbo (Super Nintendo); 4 jogadores com um jogo de N64.
+- [x] 4. Testar entre dois celulares (busca na rede, dessincronia entre aparelhos diferentes) com o Mortal Kombat (Mega Drive): funcionou em 2026-12-30. Ainda dá para testar o Street Fighter II Turbo (Super Nintendo) e 4 jogadores com um jogo de N64.
+- [ ] 4b. Menos atraso (ver "Atraso"): margem automática pedida ao João; rollback anotado para depois.
 - [ ] 5. Saves no Google Drive (com o projeto do Google Cloud criado pelo João).
 - [ ] 6. Pesquisar o cabo do GBA (Street Fighter do GBA).
 - [ ] 7. Documentação e Release v2.0 (pede OK).
@@ -60,3 +69,4 @@ Pela internet (cada um na sua casa) fica para depois.
 - 2026-12-30: revisão independente (subagente) achou, e foi corrigido: convidado recusado ficava sem salvar o próprio jogo (agora a proteção só liga quando o jogo do dono chega); envio do estado podia travar a linha do jogo se a rede caísse (tempo limite de 4 s); quem entra agora faz todos recarregarem o mesmo estado; convidado desiste depois de 60 s sem o dono; limite de 64 KB no que os convidados mandam; duas corridas entre linhas; Sega CD fora (memória interna compartilhada entre jogos); "Trocar disco" e "Configurações" somem na partida; porta ocupada avisa. Motor `cartridge-3`. Ficou anotado: opções do núcleo e tipo de controle diferentes entre os celulares podem dessincronizar (a conferência avisa).
 - 2026-12-30: novo teste no emulador com o motor `cartridge-3`: como dono, 3 convidados simulados entraram nos quadros 199, 547 e 894 (cada entrada faz todos recarregarem o estado), jogaram juntos e saíram, sem dessincronia; "Trocar disco" e "Configurações" somem do menu durante a partida; como convidado, a recusa ("outro jogo", com aviso na tela) não impede entrar logo depois, o "Salvar" funciona normalmente depois da recusa, e depois de jogar com o dono nada é gravado ao fechar.
 - 2026-12-30: parte 1 no `master` (PR #87, CI verde). Falta o passo 4: teste entre dois celulares.
+- 2026-12-30: **teste entre dois celulares funcionou** (passo 4): Galaxy M15 do João como dono e Moto G35 como convidado, Mortal Kombat do Mega Drive. A partida apareceu sozinha na lista do Moto (busca na rede funciona), o convidado entrou no quadro 844 e os dois jogaram mais de 2 minutos sem dessincronia, a 60 quadros/s. Ping de 4 a 5 ms. O João perguntou como diminuir o atraso: opções em "Atraso". GBA: o modo atual junta controles num console só; o GBA precisa do cabo link entre dois jogos (passo 6).

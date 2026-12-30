@@ -51,10 +51,12 @@ O motor é o LibretroDroid (GPLv3) no commit fixo de `compilar.sh`, mais o códi
 ## Como testar
 - **No CI:** `testar.sh` (4 aparelhos simulados, com ASan/UBSan e TSan), a cada push que mexa no motor.
 - **Num aparelho só (emulador):** criar a partida pelo menu, `adb forward tcp:55435 tcp:55435` e `python jogador_simulado.py convidado 127.0.0.1 55435 "<jogo>" --estado estado.bin` (até 3 ao mesmo tempo; o `<jogo>` aparece no log `CartridgeNetplay`). Para o aparelho ser o convidado: `python jogador_simulado.py dono 55435 "<jogo>" estado.bin` no PC e, no emulador, digitar o endereço `10.0.2.2`.
+- **Entre dois celulares (feito em 2026-12-30):** Galaxy M15 (dono) e Moto G35 (convidado), Mortal Kombat do Mega Drive, mesma rede Wi-Fi. A partida apareceu sozinha na lista do Moto; mais de 2 minutos juntos sem dessincronia. Ping entre os celulares: 4 a 5 ms (pior caso 11 ms); 60 quadros/s nos dois, sem esperas pela rede.
 - **Atalho de teste (só na versão de desenvolvimento):** `adb shell setprop debug.cartridge.np host` (ou `guest:<ip>`) cria ou entra na partida ao abrir o jogo. **Limpe depois** (`setprop debug.cartridge.np ""`).
 
 ## Limites conhecidos
 - 4 jogadores no Super Nintendo e no Mega Drive pedem o adaptador (Multitap; Team Player ou 4-Way Play), que tem de ser ligado em todos os aparelhos no mesmo quadro: ainda não feito. O N64 tem 4 controles sem adaptador.
 - O jogo anda na velocidade do aparelho mais lento.
 - Se a tela de um convidado apagar ou ele abrir o menu, a partida espera (até 60 s).
+- Atraso: a margem fixa de 4 quadros (~67 ms, `DELAY` em `netplay.h`) vale para todos e se soma ao atraso normal da tela e do jogo. Numa rede de casa, 1 a 2 quadros bastariam (ver spec 0015, "Atraso").
 - Pela internet fica para outra spec.
