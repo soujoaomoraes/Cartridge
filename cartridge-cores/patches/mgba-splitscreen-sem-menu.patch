@@ -1,0 +1,68 @@
+Cartridge: o mGBA Splitscreen abre direto, sem a tela "HOW MANY PLAYERS?" (spec 0016).
+O numero de GBAs vem da opcao splitscreen_players e os GBAs sao montados no retro_load_game,
+para o save state ter tamanho desde o comeco (o jogar com amigos do Cartridge precisa dele).
+O tamanho do save state passa a ser guardado por partida. Aplicado pelo nucleos.yml (MPL-2.0, como o mGBA).
+
+diff --git a/src/platform/libretro-splitscreen/libretro.c b/src/platform/libretro-splitscreen/libretro.c
+index 18eb2ec87..45084fa2a 100644
+--- a/src/platform/libretro-splitscreen/libretro.c
++++ b/src/platform/libretro-splitscreen/libretro.c
+@@ -48,6 +48,7 @@ static bool havePath;
+ static bool pendingLoad;    /* deferred until first retro_run (options ready) */
+ static int pendingPlayers;
+ static bool menuActive;     /* in-core boot menu (single-ROM quick path) */
++static size_t serializeSizeCached; /* Cartridge: tamanho do save state desta partida */
+ static unsigned lastWidth = 240;
+ static unsigned lastHeight = 160;
+ 
+@@ -746,14 +747,15 @@ bool retro_load_game(const struct retro_game_info* game) {
+ 		havePath = false;
+ 	}
+ 	_readOptions();
+-	/* Quick path: N copies of this one ROM. The count is chosen on the boot
+-	 * menu (defaulting to the persisted option) instead of requiring a trip
+-	 * to Core Options on every load. */
+-	pendingPlayers = 2;
+-	pendingLoad = true;
+-	menuActive = true;
+-	spMenuStart(playersOpt);
+-	return true;
++	/* Cartridge: sem a tela "HOW MANY PLAYERS?". O numero de GBAs vem da opcao
++	 * splitscreen_players (o Cartridge a passa antes de carregar) e os GBAs sao
++	 * montados aqui, para o save state ter tamanho desde o comeco: o jogar com
++	 * amigos do Cartridge manda o estado inicial assim que o jogo abre. */
++	pendingPlayers = playersOpt;
++	pendingLoad = false;
++	menuActive = false;
++	serializeSizeCached = 0;
++	return _doLoad(pendingPlayers, romCopy, romCopySize, havePath ? romPath : NULL);
+ }
+ 
+ bool retro_load_game_special(unsigned game_type, const struct retro_game_info* info, size_t num_info) {
+@@ -811,6 +813,7 @@ void retro_unload_game(void) {
+ 	memset(&vid, 0, sizeof(vid));
+ 	pendingLoad = false;
+ 	menuActive = false;
++	serializeSizeCached = 0; /* Cartridge */
+ 	spMenuStart(playersOpt); /* re-arm; default = the persisted option */
+ }
+ 
+@@ -829,12 +832,13 @@ size_t retro_serialize_size(void) {
+ 		return 0;
+ 	}
+ 	/* Fixed at first call per session via the padded measure in instances.c:
+-	 * the value must never INCREASE during a session, so measure generously. */
+-	static size_t cached = 0;
+-	if (!cached) {
+-		cached = sp_serialize_size(&sp);
++	 * the value must never INCREASE during a session, so measure generously.
++	 * Cartridge: guardado por partida (zerado ao carregar e ao descarregar),
++	 * porque o numero de GBAs pode mudar de uma partida para outra. */
++	if (!serializeSizeCached) {
++		serializeSizeCached = sp_serialize_size(&sp);
+ 	}
+-	return cached;
++	return serializeSizeCached;
+ }
+ 
+ bool retro_serialize(void* data, size_t size) {
