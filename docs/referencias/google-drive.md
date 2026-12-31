@@ -37,3 +37,5 @@ Preparado em 2026-12-30 para o João liberar o Drive a qualquer pessoa. Grátis,
 Depois: **Público › Publicar app** › confirmar. Com só `drive.file` (não sensível) e sem logo, não há verificação nem limite de 100 pessoas.
 
 Logo (o João quis, 2026-12-30): `soujoaomoraes.github.io` verificado no Google Search Console pela tag HTML (`google-site-verification` no `<head>` de `site/index.html`; não remover, senão a verificação cai). Depois: logo em Informações da marca e pedido na Central de verificação (alguns dias).
+
+Estado em 2026-12-30: propriedade **`https://soujoaomoraes.github.io/Cartridge/`** (tipo "Prefixo do URL", com C maiúsculo e barra no fim; o endereço com `c` minúsculo dá 404) verificada no Search Console. Central de verificação: acesso aos dados não precisa de verificação; a marca foi recusada porque o pedido saiu antes do Search Console ("site não registrado para você"). Esperar 24 h e marcar "Corrigi os problemas" › Continuar. A conta do Search Console precisa ser a dona do projeto no Cloud.
