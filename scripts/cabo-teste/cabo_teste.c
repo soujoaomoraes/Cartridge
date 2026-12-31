@@ -22,6 +22,9 @@
  *   --foco N           GBA mostrado e ouvido (splitscreen_focus_player/audio), como o convidado do app
  *   --layout L         splitscreen_layout (padrão auto: foto com todos os GBAs; o app usa focus)
  *   --log 1            mostra o log do núcleo (padrão: escondido)
+ *   --srm ARQ          save do jogo (.srm) posto na memória de save ao abrir, como o app faz
+ * Como o motor do app: o dono salva o estado, lê o save e recarrega o próprio estado; o convidado
+ * escreve o save do dono e depois carrega o estado.
  * Roteiro: uma linha por botão, "<de> <até> <porta 1-4> <BOTÕES>", BOTÕES separados por vírgula
  *   (A,B,START,SELECT,UP,DOWN,LEFT,RIGHT,L,R); quadros contados como no dono. # comenta.
  * Saída: <saida>.txt com "quadro resumo_ram [resumo_estado]" por quadro.
@@ -244,6 +247,14 @@ static uint64_t resumoRam(void) {
 	return ram && size ? fnv(ram, size) : 0;
 }
 
+static void escreverSave(const uint8_t* dados, size_t n) {
+	size_t size = core_get_memory_size(RETRO_MEMORY_SAVE_RAM);
+	uint8_t* save = core_get_memory_data(RETRO_MEMORY_SAVE_RAM);
+	if (!save || !size) return;
+	memset(save, 0, size);
+	memcpy(save, dados, n < size ? n : size);
+}
+
 static uint8_t* estado(size_t* size) {
 	*size = core_serialize_size();
 	uint8_t* buf = calloc(1, *size);
@@ -308,7 +319,7 @@ int main(int argc, char** argv) {
 	}
 	const char *nucleo = argv[1], *rom = argv[2], *saida = argv[4];
 	long quadros = 600, salvarEm = -1, antes = 0, fotosCada = 0, estadoCada = 0;
-	const char *carregar = NULL, *arqEstado = NULL, *fotos = NULL;
+	const char *carregar = NULL, *arqEstado = NULL, *fotos = NULL, *srm = NULL;
 	for (int i = 5; i + 1 < argc; i += 2) {
 		const char *op = argv[i], *v = argv[i + 1];
 		if (!strcmp(op, "--quadros")) quadros = atol(v);
@@ -325,6 +336,7 @@ int main(int argc, char** argv) {
 			snprintf(audio, sizeof(audio), "player %s", v);
 		} else if (!strcmp(op, "--layout")) layout = v;
 		else if (!strcmp(op, "--log")) mostrarLog = atoi(v) != 0;
+		else if (!strcmp(op, "--srm")) srm = v;
 		else {
 			fprintf(stderr, "opção desconhecida: %s\n", op);
 			return 2;
@@ -368,6 +380,13 @@ int main(int argc, char** argv) {
 		return 3;
 	}
 
+	if (srm) {
+		size_t n;
+		uint8_t* dados = lerArquivo(srm, &n);
+		escreverSave(dados, n);
+		free(dados);
+	}
+
 	quadroAtual = 0;
 	if (carregar) {
 		/* Convidado: roda por conta própria, sem botões, e então carrega o estado do dono. */
@@ -376,10 +395,14 @@ int main(int argc, char** argv) {
 		comBotoes = true;
 		size_t size;
 		uint8_t* dados = lerArquivo(carregar, &size);
-		if (size < 8) return 3;
+		if (size < 16) return 3;
 		int64_t k;
+		uint64_t n;
 		memcpy(&k, dados, 8);
-		if (!core_unserialize(dados + 8, size - 8)) {
+		memcpy(&n, dados + 8, 8);
+		if (16 + n > size) return 3;
+		escreverSave(dados + 16 + n, size - 16 - n);
+		if (!core_unserialize(dados + 16, n)) {
 			fprintf(stderr, "o núcleo não carregou o estado\n");
 			return 3;
 		}
@@ -412,13 +435,21 @@ int main(int argc, char** argv) {
 			/* Dono: o estado depois do quadro K; o convidado segue do quadro K + 1. */
 			size_t size;
 			uint8_t* buf = estado(&size);
+			size_t saveSize = core_get_memory_size(RETRO_MEMORY_SAVE_RAM);
+			const uint8_t* save = core_get_memory_data(RETRO_MEMORY_SAVE_RAM);
 			FILE* f = fopen(arqEstado, "wb");
 			int64_t k = quadroAtual;
-			if (!f || fwrite(&k, 8, 1, f) != 1 || fwrite(buf, 1, size, f) != size) {
+			uint64_t n = size;
+			if (!f || fwrite(&k, 8, 1, f) != 1 || fwrite(&n, 8, 1, f) != 1 || fwrite(buf, 1, size, f) != size ||
+			    (save && saveSize && fwrite(save, 1, saveSize, f) != saveSize)) {
 				fprintf(stderr, "não gravei o estado\n");
 				return 3;
 			}
 			fclose(f);
+			if (!core_unserialize(buf, size)) { /* o dono também recarrega, como no app */
+				fprintf(stderr, "o dono não recarregou o estado\n");
+				return 3;
+			}
 			free(buf);
 			fprintf(stderr, "dono: estado do quadro %ld gravado (%zu bytes)\n", q, size);
 		}
