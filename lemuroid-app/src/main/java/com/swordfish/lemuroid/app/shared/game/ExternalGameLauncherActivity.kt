@@ -132,8 +132,10 @@ class ExternalGameLauncherActivity : ImmersiveActivity() {
                     if (isLeanback) {
                         ChannelUpdateWork.enqueue(applicationContext)
                     }
-                    gameLaunchTaskHandler.handleGameFinish(false, this@ExternalGameLauncherActivity, resultCode, data)
-                    finish()
+                    // Cartridge (spec 0016): no ☰ › Cabo link o jogo reabre daqui; fica aberta para o resultado.
+                    val relaunched =
+                        gameLaunchTaskHandler.handleGameFinish(false, this@ExternalGameLauncherActivity, resultCode, data)
+                    if (!relaunched) finish()
                 }
             }
         }

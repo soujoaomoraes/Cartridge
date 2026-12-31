@@ -44,7 +44,7 @@ object NetplayDiscovery {
     private const val SERVICE_TYPE = "_cartridge._tcp."
     private const val ATTRIBUTE_GAME = "game"
 
-    data class Found(val name: String, val address: String, val port: Int)
+    data class Found(val name: String, val address: String, val port: Int, val gameId: String = "")
 
     class Registration(
         private val manager: NsdManager,
@@ -100,8 +100,15 @@ object NetplayDiscovery {
     fun discover(
         context: Context,
         gameId: String,
+    ): Flow<List<Found>> = discover(context, listOf(gameId))
+
+    /** Partidas com qualquer um dos [gameIds] (o cabo link procura as de 2, 3 e 4 GBAs). */
+    fun discover(
+        context: Context,
+        gameIds: Collection<String>,
     ): Flow<List<Found>> =
         callbackFlow {
+            val wanted = gameIds.associateBy { attribute(it) }
             val manager = context.getSystemService(NsdManager::class.java)
             if (manager == null) {
                 trySend(emptyList())
@@ -149,8 +156,8 @@ object NetplayDiscovery {
                     val resolved = resolve(manager, info) ?: continue
                     val game = resolved.attributes[ATTRIBUTE_GAME]?.toString(Charsets.UTF_8)
                     val address = ipv4(resolved) ?: continue
-                    if (game != attribute(gameId)) continue
-                    found[info.serviceName] = Found(resolved.serviceName, address, resolved.port)
+                    val gameId = wanted[game] ?: continue
+                    found[info.serviceName] = Found(resolved.serviceName, address, resolved.port, gameId)
                     send(found.values.toList())
                 }
             }

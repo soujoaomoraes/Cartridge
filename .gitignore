@@ -30,3 +30,7 @@ release.jks
 # Cartridge: repositório à parte do 3D da Nokia (EPL-1.0, github.com/soujoaomoraes/cartridge-m3g).
 # Fica aqui só porque tudo do projeto mora nesta pasta; o código EPL nunca entra no git do Cartridge.
 /cartridge-m3g/
+
+# Logs de crash da JVM (Gradle sem memória): podem ter o PATH e o usuário do PC
+hs_err_pid*.log
+replay_pid*.log

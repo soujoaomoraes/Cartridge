@@ -217,6 +217,12 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                     composable(GameMenuRoute.NETPLAY) {
                         GameMenuNetplayScreen(gameMenuRequest.game) { onResult { } }
                     }
+                    // Cartridge: cabo link do GBA (spec 0016).
+                    composable(GameMenuRoute.CABO_LINK) {
+                        GameMenuCaboLinkScreen(gameMenuRequest.game, gameMenuRequest.coreConfig) { request ->
+                            onResult { if (request != null) putExtra(GameMenuContract.RESULT_CABO_LINK, request) }
+                        }
+                    }
                     composable(GameMenuRoute.OPTIONS) {
                         GameMenuCoreOptionsScreen(
                             viewModel(

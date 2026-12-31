@@ -390,5 +390,14 @@
     <string name="cartridge_netplay_error_state">Could not load the match\'s game.</string>
     <string name="cartridge_netplay_saves_protected">In a friend\'s match, nothing is saved on your phone.</string>
     <string name="cartridge_netplay_blocked">You can\'t load or restart while playing with friends.</string>
+    <string name="cartridge_cabo_link_title">Link cable</string>
+    <string name="cartridge_cabo_link_create">Create a match with %1$d GBAs</string>
+    <string name="cartridge_cabo_link_join">Join %1$s\'s match · %2$d GBAs</string>
+    <string name="cartridge_cabo_link_searching">Looking for link cable matches of this game on the same network…</string>
+    <string name="cartridge_cabo_link_address_join">%1$d GBAs</string>
+    <string name="cartridge_cabo_link_warning">The game closes and reopens in link cable mode, from the last in-game save. Anything played after it is lost.</string>
+    <string name="cartridge_cabo_link_tip">Everyone needs the same GBA game and the same Wi-Fi network. Each phone runs all the linked GBAs and shows its own. Whoever creates the match is GBA 1. To type the address, pick how many GBAs the match has.</string>
+    <string name="cartridge_cabo_link_created">Link cable match created. On the other phone: same game, ☰ › Link cable.</string>
+    <string name="cartridge_cabo_link_full">This link cable match already has all %1$d GBAs taken. You left it.</string>
     <string name="cartridge_drive_synced_before_game">Newer save brought from Google Drive.</string>
 </resources>
