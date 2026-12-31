@@ -41,7 +41,7 @@ Tamanho: médio, cabe numa spec só.
 Tamanho: maior. Mexe no carregamento do núcleo, no nome da partida, na busca da ROM na biblioteca e na tela de entrar. Depende da parte 1.
 
 ## Outros caminhos considerados
-- **Cada celular roda só o próprio GBA, e o cabo passa pela rede** (como o mGBA de PC com duas janelas, mas por rede): é o jeito natural para jogos diferentes. Porém o cabo do GBA troca dados a cada poucos milésimos (modo multijogador), e a rede do celular não acompanha sem travar o jogo. Por isso a spec 0016 escolheu "cada celular roda todos os GBAs", e essa escolha continua valendo.
+- **Cada celular roda só o próprio GBA, e o cabo passa pela rede** (como o mGBA de PC com duas janelas, mas por rede): é o jeito natural para jogos diferentes, e serviria para a troca de Pokémon (poucas trocas pelo cabo, aguenta esperar). Porém jogos de ação trocam dados pelo cabo várias vezes por quadro e esperam a resposta em microssegundos; pela rede (~7 ms de ida e volta) eles travariam. O João quer **uma solução só para todos os jogos** (2026-12-31), então fica "cada celular roda todos os GBAs".
 - **Mandar a ROM do dono para o convidado:** descartado (distribuição de jogo).
 - **Netplay do RetroArch:** não funciona com esse núcleo (pesquisa em `gba-cabo-link.md`).
 
@@ -49,7 +49,10 @@ Tamanho: maior. Mexe no carregamento do núcleo, no nome da partida, na busca da
 - Ruby/Sapphire só trocam com Fire Red/Leaf Green depois de certos pontos da história (Pokédex nacional). Emerald troca com todos da 3ª geração.
 - Troca e batalha acontecem no 2º andar do Centro Pokémon; o jogo salva antes e depois.
 
-## Ordem sugerida
+## Decisão (2026-12-31)
+Spec 0017 (`docs/specs/0017-cabo-saves-e-jogos-do-amigo.md`): o jeito atual, com o save de cada um (parte 1) e a ROM de cada um (parte 2). Para jogos diferentes, quem entra **não escolhe** a ROM à mão: o app procura na biblioteca o arquivo com a mesma impressão digital (só o arquivo idêntico funciona) e, se não achar, avisa com o nome e o código do cartucho.
+
+## Ordem sugerida (antes da decisão)
 1. v1.3.0 com o cabo em beta (mesmo jogo, aviso "Pokémon com o save de cada um vem depois").
 2. Spec 0017, parte 1: save de cada um, testada com dois saves reais de Emerald (troca entre os dois).
 3. Parte 2 (jogos diferentes), se a parte 1 ficar boa.
