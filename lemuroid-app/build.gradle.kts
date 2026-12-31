@@ -25,8 +25,8 @@ android {
     defaultConfig {
         // Cartridge: numeração própria (docs/arquitetura/release.md). Os núcleos do Lemuroid seguem
         // CORES_VERSION em CoreUpdaterImpl, que não depende desta versão.
-        versionCode = 6
-        versionName = "1.2.0"
+        versionCode = 7
+        versionName = "1.2.1"
         applicationId = "com.soujoaomoraes.cartridge"
     }
     flavorDimensions += listOf("opensource", "cores")
