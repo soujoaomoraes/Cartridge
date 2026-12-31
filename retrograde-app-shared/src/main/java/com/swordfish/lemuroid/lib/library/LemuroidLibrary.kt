@@ -293,10 +293,9 @@ class LemuroidLibrary(
         biosManager.deleteBiosBefore(startedAtMs)
     }
 
+    // Cartridge: no PICO-8 os arquivos extras são cartuchos irmãos; o nome vem só do próprio cartucho.
     private fun sortedFilesForScanning(groupedStorageFile: GroupedStorageFiles): List<BaseStorageFile> =
-        groupedStorageFile.dataFiles.sortedBy {
-            it.name
-        } + listOf(groupedStorageFile.primaryFile)
+        Pico8Multicart.filesForMetadata(groupedStorageFile.primaryFile, groupedStorageFile.dataFiles) { it.name }
 
     private fun convertGameMetadataToGame(
         groupedStorageFile: GroupedStorageFiles,

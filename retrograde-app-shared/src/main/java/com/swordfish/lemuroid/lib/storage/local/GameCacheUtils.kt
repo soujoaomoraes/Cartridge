@@ -38,7 +38,8 @@ object GameCacheUtils {
 
     // Cartridge (spec 0013): no Dreamcast cada jogo tem a própria pasta. Muitos .gdi se chamam disc.gdi,
     // com faixas track01.bin...; numa pasta só, o segundo jogo abriria os arquivos do primeiro.
-    private val systemsWithCachePerGame = setOf("dc")
+    // No PICO-8 os cartuchos irmãos e os .lua vão junto (Pico8Multicart); dois jogos com main.lua não podem se misturar.
+    private val systemsWithCachePerGame = setOf("dc", "pico8")
 
     fun cachePath(
         folderName: String,
