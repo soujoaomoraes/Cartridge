@@ -19,6 +19,9 @@
  *   --fotos A,B,...    grava <saida>-<quadro>.ppm desses quadros (tela com todos os GBAs)
  *   --fotos-cada N     grava uma foto a cada N quadros
  *   --estado-cada N    a cada N quadros grava também o resumo do estado inteiro (serialize)
+ *   --foco N           GBA mostrado e ouvido (splitscreen_focus_player/audio), como o convidado do app
+ *   --layout L         splitscreen_layout (padrão auto: foto com todos os GBAs; o app usa focus)
+ *   --log 1            mostra o log do núcleo (padrão: escondido)
  * Roteiro: uma linha por botão, "<de> <até> <porta 1-4> <BOTÕES>", BOTÕES separados por vírgula
  *   (A,B,START,SELECT,UP,DOWN,LEFT,RIGHT,L,R); quadros contados como no dono. # comenta.
  * Saída: <saida>.txt com "quadro resumo_ram [resumo_estado]" por quadro.
@@ -47,6 +50,10 @@ static int nLinhas;
 static long quadroAtual; /* quadro na linha do tempo do dono */
 static bool comBotoes = true;
 static const char* jogadores = "2";
+static const char* foco = "1";
+static char audio[16] = "player 1";
+static const char* layout = "auto";
+static bool mostrarLog = false;
 static const char* pastaSave = "/data/local/tmp/cabo-teste";
 
 static const void* video;
@@ -81,6 +88,7 @@ static void* simbolo(void* lib, const char* nome) {
 
 static void logCore(enum retro_log_level level, const char* fmt, ...) {
 	(void) level;
+	if (!mostrarLog) return;
 	va_list args;
 	va_start(args, fmt);
 	fputs("[núcleo] ", stderr);
@@ -90,9 +98,9 @@ static void logCore(enum retro_log_level level, const char* fmt, ...) {
 
 static const char* variavel(const char* chave) {
 	if (!strcmp(chave, "splitscreen_players")) return jogadores;
-	if (!strcmp(chave, "splitscreen_layout")) return "auto"; /* foto com todos os GBAs */
-	if (!strcmp(chave, "splitscreen_focus_player")) return "1";
-	if (!strcmp(chave, "splitscreen_audio")) return "player 1";
+	if (!strcmp(chave, "splitscreen_layout")) return layout;
+	if (!strcmp(chave, "splitscreen_focus_player")) return foco;
+	if (!strcmp(chave, "splitscreen_audio")) return audio;
 	if (!strcmp(chave, "splitscreen_overlays")) return "off";
 	if (!strcmp(chave, "splitscreen_fs_assist")) return "off";
 	if (!strcmp(chave, "splitscreen_audio_low_pass")) return "on";
@@ -312,6 +320,11 @@ int main(int argc, char** argv) {
 		else if (!strcmp(op, "--fotos")) fotos = v;
 		else if (!strcmp(op, "--fotos-cada")) fotosCada = atol(v);
 		else if (!strcmp(op, "--estado-cada")) estadoCada = atol(v);
+		else if (!strcmp(op, "--foco")) {
+			foco = v;
+			snprintf(audio, sizeof(audio), "player %s", v);
+		} else if (!strcmp(op, "--layout")) layout = v;
+		else if (!strcmp(op, "--log")) mostrarLog = atoi(v) != 0;
 		else {
 			fprintf(stderr, "opção desconhecida: %s\n", op);
 			return 2;
