@@ -14,7 +14,7 @@ de um GBA so (relogio do modo cabo ajustado para agora) e gravam o estado e o sa
 para o mGBA normal (relogio real).
 
 diff --git a/src/platform/libretro-splitscreen/instances.c b/src/platform/libretro-splitscreen/instances.c
-index f8534caf0..622d3cedb 100644
+index f8534caf0..cec8f4206 100644
 --- a/src/platform/libretro-splitscreen/instances.c
 +++ b/src/platform/libretro-splitscreen/instances.c
 @@ -21,14 +21,19 @@
@@ -166,7 +166,7 @@ index f8534caf0..622d3cedb 100644
  	/* NOTE: no coordinator reset here. The lockstep driver serializes its full
  	 * state through each core's savestate (player queues, cycle offsets, sleep
  	 * flags, and — via player 0 — the coordinator bookkeeping), so the link
-@@ -945,12 +1032,148 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size) {
+@@ -945,12 +1032,229 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size) {
  	return true;
  }
  
@@ -184,24 +184,94 @@ index f8534caf0..622d3cedb 100644
 +	core->rtc.value = now - elapsed;
 +}
 +
++/* Estado do cabo (driver lockstep) de todos os GBAs, guardado antes de mexer num GBA e
++ * devolvido depois: carregar um estado ou reiniciar um GBA troca o modo do cabo dele no meio
++ * do carregamento, com o tempo interno ja trocado, e o cabo reagia com tempos errados (no
++ * GBA 1 o coordenador pulava; nos outros, avisos fora de hora e uma sincronizacao sem
++ * resposta). Devolvendo o cabo como estava, com a diferenca de tempo do GBA mexido corrigida
++ * pelo pulo do tempo interno dele, e avisando so entao o modo novo, o cabo segue como se o
++ * GBA tivesse trocado de modo naquele instante. */
++#define SP_LINK_STATE_CYCLE_OFFSET 0x34 /* player.cycleOffset no estado do driver (lockstep.c) */
++
++struct _spLinkSnapshot {
++	void* data[SP_MAX_PLAYERS];
++	size_t size[SP_MAX_PLAYERS];
++};
++
++static void _spLinkTake(struct sp_manager* sp, struct _spLinkSnapshot* snap) {
++	memset(snap, 0, sizeof(*snap));
++	if (!sp->linkAttached) {
++		return;
++	}
++	for (int i = 0; i < sp->nPlayers; ++i) {
++		struct GBASIODriver* d = &sp->players[i].driver.d;
++		if (d->saveState) {
++			d->saveState(d, &snap->data[i], &snap->size[i]);
++		}
++	}
++}
++
++static void _spLinkRestore(struct sp_manager* sp, struct _spLinkSnapshot* snap, int index, int32_t shift) {
++	for (int i = 0; i < sp->nPlayers; ++i) {
++		struct sp_player* p = &sp->players[i];
++		uint8_t* data = snap->data[i];
++		if (!data) {
++			continue;
++		}
++		if (i == index && snap->size[i] >= SP_LINK_STATE_CYCLE_OFFSET + 4) {
++			int32_t offset;
++			LOAD_32LE(offset, SP_LINK_STATE_CYCLE_OFFSET, data);
++			offset += shift;
++			STORE_32LE(offset, SP_LINK_STATE_CYCLE_OFFSET, data);
++		}
++		/* o loadState agenda o evento do cabo de novo: tirar o agendamento atual antes,
++		 * senao o evento entraria duas vezes na fila do GBA */
++		mTimingDeschedule(&((struct GBA*) p->core->board)->timing, &p->driver.event);
++		p->driver.d.loadState(&p->driver.d, data, snap->size[i]);
++		free(data);
++		snap->data[i] = NULL;
++	}
++	if (sp->linkAttached && index >= 0 && index < sp->nPlayers) {
++		struct sp_player* p = &sp->players[index];
++		if (p->driver.d.setMode) {
++			p->driver.d.setMode(&p->driver.d, ((struct GBA*) p->core->board)->sio.mode);
++		}
++	}
++}
++
 +bool sp_player_load_state(struct sp_manager* sp, int index, const void* data, size_t size) {
 +	if (index < 0 || index >= sp->nPlayers || !data || !size) {
 +		return false;
 +	}
 +	struct sp_player* p = &sp->players[index];
-+	struct VFile* vfm = VFileFromConstMemory(data, size);
-+	if (!vfm) {
++	struct GBA* gba = p->core->board;
++	/* copia do GBA como esta (com o save e o relogio): o mGBA aplica o save e o relogio do
++	 * estado mesmo quando o estado em si e recusado (outro jogo, outra versao) */
++	struct VFile* backup = VFileMemChunk(NULL, 0);
++	if (!backup || !mCoreSaveStateNamed(p->core, backup, SAVESTATE_SAVEDATA | SAVESTATE_RTC)) {
++		if (backup) {
++			backup->close(backup);
++		}
 +		return false;
 +	}
-+	bool ok = mCoreLoadStateNamed(p->core, vfm, SAVESTATE_SAVEDATA | SAVESTATE_RTC);
-+	vfm->close(vfm);
-+	/* o relogio volta para o do modo cabo mesmo se o estado nao carregou (o carregamento
-+	 * pode ter mexido no relogio antes de falhar) */
-+	_spRtcNow(p);
-+	if (ok && sp->linkAttached && p->driver.d.reset) {
-+		/* o tempo interno do GBA pulou para o do estado: o cabo recalcula a diferenca de
-+		 * tempo deste GBA para os outros e cancela uma troca pela metade */
-+		p->driver.d.reset(&p->driver.d);
++	struct _spLinkSnapshot snap;
++	_spLinkTake(sp, &snap);
++	int32_t before = mTimingCurrentTime(&gba->timing);
++
++	struct VFile* vfm = VFileFromConstMemory(data, size);
++	bool ok = vfm && mCoreLoadStateNamed(p->core, vfm, SAVESTATE_SAVEDATA | SAVESTATE_RTC);
++	if (vfm) {
++		vfm->close(vfm);
++	}
++	if (!ok) {
++		backup->seek(backup, 0, SEEK_SET);
++		mCoreLoadStateNamed(p->core, backup, SAVESTATE_SAVEDATA | SAVESTATE_RTC);
++	}
++	backup->close(backup);
++
++	_spLinkRestore(sp, &snap, index, mTimingCurrentTime(&gba->timing) - before);
++	if (ok) {
++		_spRtcNow(p);
 +	}
 +	p->lastFrameCounter = p->core->frameCounter(p->core);
 +	_spLog("[splitscreen] cartridge: estado do GBA %d %s (%zu bytes)", index + 1,
@@ -210,14 +280,25 @@ index f8534caf0..622d3cedb 100644
 +}
 +
 +bool sp_player_load_save(struct sp_manager* sp, int index, const void* data, size_t size) {
++	/* saves de outros emuladores podem ter 16 bytes de relogio no fim (128 KB + 16) */
++	if (size > GBA_SIZE_FLASH1M && size <= GBA_SIZE_FLASH1M + 16) {
++		size = GBA_SIZE_FLASH1M;
++	}
 +	if (index < 0 || index >= sp->nPlayers || !data || !size || size > GBA_SIZE_FLASH1M) {
 +		return false;
 +	}
 +	struct sp_player* p = &sp->players[index];
++	struct GBA* gba = p->core->board;
++	struct _spLinkSnapshot snap;
++	_spLinkTake(sp, &snap);
++	int32_t before = mTimingCurrentTime(&gba->timing);
 +	/* o buffer e o mesmo que o GBA usa como cartucho (VFileFromMemory em _spFinishLoad) */
 +	memset(p->saveData, 0xFF, GBA_SIZE_FLASH1M);
 +	memcpy(p->saveData, data, size);
 +	p->core->reset(p->core);
++	_spLinkRestore(sp, &snap, index, mTimingCurrentTime(&gba->timing) - before);
++	/* o reinicio zera o contador de quadros, e o relogio do modo cabo anda com ele */
++	_spRtcNow(p);
 +	p->lastFrameCounter = p->core->frameCounter(p->core);
 +	_spLog("[splitscreen] cartridge: save do GBA %d trocado (%zu bytes), GBA reiniciado", index + 1, size);
 +	return true;
@@ -315,7 +396,7 @@ index f8534caf0..622d3cedb 100644
  	/* TGB Dual convention: RETRO_MEMORY_GAMEBOY_1_SRAM + (n-1) — these ids are
  	 * frontend-defined subsystem memory types declared in the manifest; the
  	 * core maps them to players 1..3. */
-@@ -962,10 +1185,17 @@ void* sp_memory_data(struct sp_manager* sp, unsigned id) {
+@@ -962,10 +1266,17 @@ void* sp_memory_data(struct sp_manager* sp, unsigned id) {
  
  size_t sp_memory_size(struct sp_manager* sp, unsigned id) {
  	if (id == RETRO_MEMORY_SAVE_RAM) {
@@ -357,7 +438,7 @@ index 6857f6c70..11960d00c 100644
  size_t sp_memory_size(struct sp_manager* sp, unsigned id);
  
 diff --git a/src/platform/libretro-splitscreen/libretro.c b/src/platform/libretro-splitscreen/libretro.c
-index 18eb2ec87..3419f6672 100644
+index 18eb2ec87..c413ad78d 100644
 --- a/src/platform/libretro-splitscreen/libretro.c
 +++ b/src/platform/libretro-splitscreen/libretro.c
 @@ -48,6 +48,7 @@ static bool havePath;
@@ -368,7 +449,7 @@ index 18eb2ec87..3419f6672 100644
  static unsigned lastWidth = 240;
  static unsigned lastHeight = 160;
  
-@@ -650,6 +651,124 @@ static uint32_t _readKeys(unsigned port) {
+@@ -650,6 +651,148 @@ static uint32_t _readKeys(unsigned port) {
  	return keys;
  }
  
@@ -442,10 +523,25 @@ index 18eb2ec87..3419f6672 100644
 +	rename(path, done);
 +}
 +
++/* ultimo valor atendido de cada pedido; esquecidos ao abrir um jogo, para um valor que o
++ * app ainda tenha guardado de antes nao ser atendido de novo sem querer */
++static char lastState[CARTRIDGE_PEDIDO_MAX];
++static char lastSave[CARTRIDGE_PEDIDO_MAX];
++static char lastDump[CARTRIDGE_PEDIDO_MAX];
++
++static void _cartridgeForgetRequests(void) {
++	struct retro_variable var;
++	lastState[0] = lastSave[0] = lastDump[0] = 0;
++	/* o que ja estiver nas opcoes ao abrir conta como atendido */
++	var.key = "splitscreen_cartridge_estado"; var.value = NULL;
++	if (environCallback(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && strlen(var.value) < CARTRIDGE_PEDIDO_MAX) strcpy(lastState, var.value);
++	var.key = "splitscreen_cartridge_save"; var.value = NULL;
++	if (environCallback(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && strlen(var.value) < CARTRIDGE_PEDIDO_MAX) strcpy(lastSave, var.value);
++	var.key = "splitscreen_cartridge_gravar"; var.value = NULL;
++	if (environCallback(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && strlen(var.value) < CARTRIDGE_PEDIDO_MAX) strcpy(lastDump, var.value);
++}
++
 +static void _cartridgeRequests(void) {
-+	static char lastState[CARTRIDGE_PEDIDO_MAX];
-+	static char lastSave[CARTRIDGE_PEDIDO_MAX];
-+	static char lastDump[CARTRIDGE_PEDIDO_MAX];
 +	int index;
 +	const char* path;
 +	void* data;
@@ -484,6 +580,15 @@ index 18eb2ec87..3419f6672 100644
 +		ok = ok && _cartridgeWriteFile(savePath, save, saveSize);
 +		ok = ok && _cartridgeWriteFile(path, state, stateSize);
 +		free(state);
++		if (!ok) {
++			/* sinal de erro para o app nao ficar esperando */
++			char err[CARTRIDGE_PEDIDO_MAX + 8];
++			snprintf(err, sizeof(err), "%s.erro", path);
++			FILE* f = fopen(err, "wb");
++			if (f) {
++				fclose(f);
++			}
++		}
 +		snprintf(msg, sizeof(msg), "cartridge: GBA %d gravado: %s (estado %zu, save %zu bytes)",
 +		         index + 1, ok ? "ok" : "erro", stateSize, saveSize);
 +		_spLogLine(msg);
@@ -493,7 +598,7 @@ index 18eb2ec87..3419f6672 100644
  void retro_run(void) {
  	/* Boot menu (single-ROM loads): render through the normal video callback
  	 * until P1 confirms a count, then spin the sessions up in-place. The
-@@ -682,6 +801,7 @@ void retro_run(void) {
+@@ -682,6 +825,7 @@ void retro_run(void) {
  
  	/* Option updates are cheap; layout/audio/focus changes apply live. */
  	_readOptions();
@@ -501,7 +606,15 @@ index 18eb2ec87..3419f6672 100644
  	vid.layout = layoutOpt;
  	vid.audio = audioOpt;
  	vid.focused = focusedOpt;
-@@ -746,14 +866,21 @@ bool retro_load_game(const struct retro_game_info* game) {
+@@ -733,6 +877,7 @@ void retro_run(void) {
+ }
+ 
+ bool retro_load_game(const struct retro_game_info* game) {
++	_cartridgeForgetRequests(); /* Cartridge (spec 0017) */
+ 	/* Copy the ROM now (need_fullpath=false guarantees game->data), defer the
+ 	 * heavy N-instance construction until retro_run: the frontend's core
+ 	 * options are only reliable after the load call returns. */
+@@ -746,14 +891,21 @@ bool retro_load_game(const struct retro_game_info* game) {
  		havePath = false;
  	}
  	_readOptions();
@@ -531,7 +644,7 @@ index 18eb2ec87..3419f6672 100644
  }
  
  bool retro_load_game_special(unsigned game_type, const struct retro_game_info* info, size_t num_info) {
-@@ -811,6 +938,7 @@ void retro_unload_game(void) {
+@@ -811,6 +963,7 @@ void retro_unload_game(void) {
  	memset(&vid, 0, sizeof(vid));
  	pendingLoad = false;
  	menuActive = false;
@@ -539,7 +652,7 @@ index 18eb2ec87..3419f6672 100644
  	spMenuStart(playersOpt); /* re-arm; default = the persisted option */
  }
  
-@@ -829,12 +957,13 @@ size_t retro_serialize_size(void) {
+@@ -829,12 +982,13 @@ size_t retro_serialize_size(void) {
  		return 0;
  	}
  	/* Fixed at first call per session via the padded measure in instances.c:
