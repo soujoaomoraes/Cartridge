@@ -308,5 +308,13 @@
     <string name="cartridge_netplay_error_state">Não deu para carregar o jogo da partida.</string>
     <string name="cartridge_netplay_saves_protected">Na partida de um amigo, nada é salvo no seu celular.</string>
     <string name="cartridge_netplay_blocked">Durante o jogo com amigos não dá para carregar nem reiniciar.</string>
+    <string name="cartridge_cabo_link_title">Cabo link</string>
+    <string name="cartridge_cabo_link_create">Criar partida com %1$d GBAs</string>
+    <string name="cartridge_cabo_link_join">Entrar na partida de %1$s · %2$d GBAs</string>
+    <string name="cartridge_cabo_link_searching">Procurando partidas de cabo deste jogo na mesma rede…</string>
+    <string name="cartridge_cabo_link_address_join">%1$d GBAs</string>
+    <string name="cartridge_cabo_link_warning">O jogo fecha e reabre no modo cabo, a partir do último save feito dentro do jogo. O que você jogou depois dele se perde.</string>
+    <string name="cartridge_cabo_link_tip">Todos com o mesmo jogo de GBA e na mesma rede Wi-Fi. Cada celular roda todos os GBAs ligados e mostra o seu. Quem cria a partida é o GBA 1. Para digitar o endereço, escolha quantos GBAs tem a partida.</string>
+    <string name="cartridge_cabo_link_created">Partida de cabo criada. No outro celular: mesmo jogo, ☰ › Cabo link.</string>
     <string name="cartridge_drive_synced_before_game">Save mais novo trazido do Google Drive.</string>
 </resources>

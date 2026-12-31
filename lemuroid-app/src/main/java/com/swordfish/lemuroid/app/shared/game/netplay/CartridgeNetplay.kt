@@ -135,19 +135,20 @@ object CartridgeNetplay {
     fun host(
         context: Context,
         game: Game,
+        gameId: String = gameId(game), // Cartridge (spec 0016): o cabo link usa um nome próprio
     ) {
         val appContext = context.applicationContext
         scope.launch {
             stopNative()
             hosting = true
-            LibretroDroid.netplayHost(PORT, gameId(game))
+            LibretroDroid.netplayHost(PORT, gameId)
             val started = readStatus()
             if (started.phase == Phase.FAILED) {
                 mutableStatus.value = started
                 mutableEvents.tryEmit(Event.Failed(started.error))
                 return@launch
             }
-            registration = NetplayDiscovery.register(appContext, gameId(game), PORT)
+            registration = NetplayDiscovery.register(appContext, gameId, PORT)
             mutableEvents.tryEmit(Event.Created)
             startPolling()
         }
@@ -157,11 +158,12 @@ object CartridgeNetplay {
         game: Game,
         address: String,
         port: Int = PORT,
+        gameId: String = gameId(game), // Cartridge (spec 0016): o cabo link usa um nome próprio
     ) {
         scope.launch {
             stopNative()
             hosting = false
-            LibretroDroid.netplayJoin(address.trim(), port, gameId(game))
+            LibretroDroid.netplayJoin(address.trim(), port, gameId)
             startPolling()
         }
     }

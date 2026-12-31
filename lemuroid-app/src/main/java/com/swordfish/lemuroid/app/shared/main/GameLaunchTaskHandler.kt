@@ -5,15 +5,27 @@ import android.content.Context
 import android.content.Intent
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
+import com.swordfish.lemuroid.app.shared.game.netplay.CaboLink
 import com.swordfish.lemuroid.app.shared.gamecrash.GameCrashActivity
 import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
 import com.swordfish.lemuroid.app.shared.storage.cache.CacheCleanerWork
 import com.swordfish.lemuroid.ext.feature.review.ReviewManager
+import com.swordfish.lemuroid.lib.library.db.entity.Game
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 class GameLaunchTaskHandler(
     private val reviewManager: ReviewManager,
 ) {
+    /**
+     * Cartridge (spec 0016): ☰ › Cabo link fecha o jogo pedindo para reabri-lo no modo cabo. Quem
+     * reabre é o [com.swordfish.lemuroid.app.shared.game.GameLauncher], que se registra aqui (ele
+     * já depende deste objeto, então o caminho contrário criaria um ciclo).
+     */
+    @Volatile
+    var caboLinkRelaunch: ((activity: Activity, game: Game, leanback: Boolean, request: CaboLink.Request) -> Unit)? = null
+
     fun handleGameStart(context: Context) {
         cancelBackgroundWork(context)
     }
@@ -69,6 +81,14 @@ class GameLaunchTaskHandler(
         enableRatingFlow: Boolean,
         data: Intent?,
     ) {
+        // Cartridge (spec 0016): reabre no modo cabo, sem pedir avaliação no meio.
+        val caboLink = data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_CABO_LINK) as? CaboLink.Request
+        val game = data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_GAME) as? Game
+        if (caboLink != null && game != null) {
+            val leanback = data.getBooleanExtra(BaseGameActivity.PLAY_GAME_RESULT_LEANBACK, false)
+            withContext(Dispatchers.Main) { caboLinkRelaunch?.invoke(activity, game, leanback, caboLink) }
+            return
+        }
         val duration =
             data?.extras?.getLong(BaseGameActivity.PLAY_GAME_RESULT_SESSION_DURATION)
                 ?: 0L

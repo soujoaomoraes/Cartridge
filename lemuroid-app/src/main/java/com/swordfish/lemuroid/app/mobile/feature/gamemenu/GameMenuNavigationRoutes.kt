@@ -52,6 +52,12 @@ enum class GameMenuRoute(
         titleId = R.string.cartridge_netplay_title,
         parent = HOME,
     ),
+    // Cartridge: cabo link do GBA (spec 0016).
+    CABO_LINK(
+        route = "cabo_link",
+        titleId = R.string.cartridge_cabo_link_title,
+        parent = HOME,
+    ),
     ;
 
     fun canGoBack(): Boolean = parent != null

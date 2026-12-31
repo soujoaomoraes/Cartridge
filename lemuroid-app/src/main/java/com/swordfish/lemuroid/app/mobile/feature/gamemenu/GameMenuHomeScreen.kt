@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.Icon
@@ -19,6 +20,7 @@ import com.alorma.compose.settings.storage.memory.rememberMemoryIntSettingState
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
 import com.swordfish.lemuroid.app.shared.GameMenuContract
+import com.swordfish.lemuroid.app.shared.game.netplay.CaboLink
 import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
@@ -64,6 +66,14 @@ fun GameMenuHomeScreen(
                 title = { Text(text = stringResource(id = R.string.cartridge_netplay_title)) },
                 icon = { Icon(Icons.Default.Groups, contentDescription = null) },
                 onClick = { navController.navigateToRoute(GameMenuRoute.NETPLAY) },
+            )
+        }
+        // Cartridge: cabo link do GBA (spec 0016).
+        if (CaboLink.isAvailable(gameMenuRequest.game.systemId)) {
+            LemuroidSettingsMenuLink(
+                title = { Text(text = stringResource(id = R.string.cartridge_cabo_link_title)) },
+                icon = { Icon(Icons.Default.Cable, contentDescription = null) },
+                onClick = { navController.navigateToRoute(GameMenuRoute.CABO_LINK) },
             )
         }
 

@@ -7,6 +7,7 @@ import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.lib.library.SystemID
+import java.io.Serializable
 
 /**
  * Modo cabo do GBA: o jogo abre no núcleo mGBA Splitscreen, que roda de 2 a 4 GBAs ligados pelo cabo
@@ -23,6 +24,55 @@ object CaboLink {
         val shownPlayer: Int,
     )
 
+    /**
+     * O que o jogador escolheu em ☰ › Cabo link: o jogo fecha e reabre no modo cabo, e esta escolha
+     * vai junto (nos extras do intent) para criar ou entrar na partida assim que o jogo carregar.
+     */
+    sealed interface Request : Serializable {
+        val players: Int
+
+        data class Host(override val players: Int) : Request
+
+        data class Join(override val players: Int, val address: String, val port: Int) : Request
+    }
+
+    private const val GAME_ID_PREFIX = "cabo"
+
+    /** ☰ › Cabo link só nos jogos de GBA. */
+    fun isAvailable(systemId: String): Boolean = systemId == SystemID.GBA.dbname
+
+    /**
+     * Nome da partida de cabo: o número de GBAs vai no começo (`cabo2:gba/<título>`), para o
+     * convidado saber quantos GBAs abrir antes de entrar e para o nome nunca ser cortado no anúncio
+     * da rede (o título longo é cortado no fim). Partida normal e de cabo nunca se misturam.
+     */
+    fun gameId(
+        baseGameId: String,
+        players: Int,
+    ): String = "$GAME_ID_PREFIX$players:$baseGameId"
+
+    /** As partidas de cabo possíveis deste jogo (2, 3 e 4 GBAs), para a busca na rede. */
+    fun gameIds(baseGameId: String): List<String> = (MIN_PLAYERS..MAX_PLAYERS).map { gameId(baseGameId, it) }
+
+    /** Número de GBAs de uma partida de cabo, ou nulo se o nome não for de cabo. */
+    fun playersFromGameId(gameId: String): Int? {
+        if (!gameId.startsWith(GAME_ID_PREFIX)) return null
+        val colon = gameId.indexOf(':')
+        if (colon < 0) return null
+        val players = gameId.substring(GAME_ID_PREFIX.length, colon).toIntOrNull() ?: return null
+        return players.takeIf { it in MIN_PLAYERS..MAX_PLAYERS }
+    }
+
+    /** Opções que trocam a tela e o som para o GBA [player] (contado de 1) com o jogo rodando. */
+    fun shownGbaVariables(player: Int): List<CoreVariable> =
+        listOf(
+            CoreVariable("splitscreen_focus_player", "$player"),
+            CoreVariable("splitscreen_audio", "player $player"),
+        )
+
+    /** Abre sempre no GBA 1; quem entra passa para o próprio GBA quando o dono o aceita. */
+    fun coreConfig(request: Request): SystemCoreConfig = coreConfig(request.players, 1)
+
     /** Núcleo Splitscreen com [players] GBAs, mostrando (e tocando o som do) GBA [shownPlayer], contado de 1. */
     fun coreConfig(
         players: Int,
@@ -38,10 +88,7 @@ object CaboLink {
                 listOf(
                     CoreVariable("splitscreen_players", "$count"),
                     CoreVariable("splitscreen_layout", "focus"),
-                    CoreVariable("splitscreen_focus_player", "$shown"),
-                    CoreVariable("splitscreen_audio", "player $shown"),
-                    CoreVariable("splitscreen_overlays", "off"),
-                ),
+                ) + shownGbaVariables(shown) + CoreVariable("splitscreen_overlays", "off"),
         )
     }
 

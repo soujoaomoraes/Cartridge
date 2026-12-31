@@ -26,9 +26,9 @@ arm64-v8a libflycast_libretro_android.so c58490d37f0179f16d9cc767fcb263a74632db9
 x86_64 libflycast_libretro_android.so 6249afe17639f24d4cfe6c15a5bc4ce6ad3e8150db96b2505d5d2ec3a3d28aae https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-28/libflycast_libretro_android-x86_64.so
 
 # Cabo link do GBA (spec 0016): mGBA Splitscreen (MPL-2.0, github.com/Spuds0588/mgba-splitscreen @ a8cb708
-# + patches/mgba-splitscreen-sem-menu.patch), workflow de 2026-12-31 (run 52943506565), Release nucleos-2026-12-31b (só núcleos).
-arm64-v8a libmgba_splitscreen_libretro_android.so ac15a895b0fde0a76998876fe115f4f8aff410ce47d46a994afbe064eddd7b02 https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-31b/libmgba_splitscreen_libretro_android-arm64-v8a.so
-x86_64 libmgba_splitscreen_libretro_android.so 0183b01fe9048f162d06b3ca90191c501425b1dc2f054369fe55d0fad960210c https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-31b/libmgba_splitscreen_libretro_android-x86_64.so
+# + patches/mgba-splitscreen-sem-menu.patch), workflow de 2026-12-31 (run 52954189840), Release nucleos-2026-12-31c (só núcleos).
+arm64-v8a libmgba_splitscreen_libretro_android.so d0ab2b679a0d48ba689a2ee7d971d2b461c207be585b61f4f265305af38ef190 https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-31c/libmgba_splitscreen_libretro_android-arm64-v8a.so
+x86_64 libmgba_splitscreen_libretro_android.so 4695c17c70076197fdb00e47458b2beda40b6197444d20416e17f52c94a5945c https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-31c/libmgba_splitscreen_libretro_android-x86_64.so
 
 # Jogos Java (spec 0014): bibliotecas nativas do motor do J2ME Loader 1.9.1 (Apache-2.0; Oboe, Apache-2.0; libc++ do NDK,
 # Apache-2.0 com exceção LLVM), tiradas do APK oficial da Release 1.9.1. O 3D da Nokia (libjavam3g.so, EPL-1.0) NÃO entra: vai como BIOS.

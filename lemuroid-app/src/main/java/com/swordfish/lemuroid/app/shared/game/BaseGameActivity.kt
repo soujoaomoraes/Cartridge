@@ -25,6 +25,7 @@ import com.swordfish.lemuroid.app.shared.GameMenuContract
 import com.swordfish.lemuroid.app.shared.ImmersiveActivity
 import com.swordfish.lemuroid.app.shared.coreoptions.CoreOption
 import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
+import com.swordfish.lemuroid.app.shared.game.netplay.CaboLink
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelSideEffects
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.rumble.RumbleManager
@@ -56,6 +57,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     protected lateinit var game: Game
     private lateinit var system: GameSystem
     protected lateinit var systemCoreConfig: SystemCoreConfig
+    private var pendingCaboLink: CaboLink.Request? = null // Cartridge (spec 0016)
 
     @Inject
     lateinit var settingsManager: SettingsManager
@@ -101,6 +103,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         system = GameSystem.findById(game.systemId)
 
         val loadSave = intent.getBooleanExtra(EXTRA_LOAD_SAVE, false)
+        val caboLink = intent.getSerializableExtra(EXTRA_CABO_LINK) as? CaboLink.Request // Cartridge (spec 0016)
 
         val viewModel by viewModels<BaseGameScreenViewModel> {
             viewModelFactory {
@@ -121,6 +124,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                         rumbleManager,
                         gameLoader,
                         loadSave,
+                        caboLink, // Cartridge (spec 0016)
                     )
                 }
             }
@@ -333,6 +337,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 putExtra(PLAY_GAME_RESULT_SESSION_DURATION, System.currentTimeMillis() - startGameTime)
                 putExtra(PLAY_GAME_RESULT_GAME, intent.getSerializableExtra(EXTRA_GAME))
                 putExtra(PLAY_GAME_RESULT_LEANBACK, intent.getBooleanExtra(EXTRA_LEANBACK, false))
+                pendingCaboLink?.let { putExtra(PLAY_GAME_RESULT_CABO_LINK, it) } // Cartridge (spec 0016)
             }
 
         setResult(RESULT_OK, resultIntent)
@@ -393,6 +398,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             if (data?.getBooleanExtra(GameMenuContract.RESULT_QUIT, false) == true) {
                 baseGameScreenViewModel.requestFinish()
             }
+            // Cartridge (spec 0016): ☰ › Cabo link fecha o jogo (salvando como sempre) e o reabre no modo cabo.
+            (data?.getSerializableExtra(GameMenuContract.RESULT_CABO_LINK) as? CaboLink.Request)?.let {
+                pendingCaboLink = it
+                baseGameScreenViewModel.requestFinish()
+            }
             if (data?.hasExtra(GameMenuContract.RESULT_CHANGE_DISK) == true) {
                 val index = data.getIntExtra(GameMenuContract.RESULT_CHANGE_DISK, 0)
                 lifecycleScope.launch { LibretroDroidSession.changeDisk(index) }
@@ -429,12 +439,14 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         private const val EXTRA_LOAD_SAVE = "LOAD_SAVE"
         private const val EXTRA_LEANBACK = "LEANBACK"
         private const val EXTRA_SYSTEM_CORE_CONFIG = "EXTRA_SYSTEM_CORE_CONFIG"
+        private const val EXTRA_CABO_LINK = "EXTRA_CABO_LINK" // Cartridge (spec 0016)
 
         const val REQUEST_PLAY_GAME = 1001
         const val PLAY_GAME_RESULT_SESSION_DURATION = "PLAY_GAME_RESULT_SESSION_DURATION"
         const val PLAY_GAME_RESULT_GAME = "PLAY_GAME_RESULT_GAME"
         const val PLAY_GAME_RESULT_LEANBACK = "PLAY_GAME_RESULT_LEANBACK"
         const val PLAY_GAME_RESULT_ERROR = "PLAY_GAME_RESULT_ERROR"
+        const val PLAY_GAME_RESULT_CABO_LINK = "PLAY_GAME_RESULT_CABO_LINK" // Cartridge (spec 0016)
 
         const val RESULT_ERROR = Activity.RESULT_FIRST_USER + 2
         const val RESULT_UNEXPECTED_ERROR = Activity.RESULT_FIRST_USER + 3
@@ -445,6 +457,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             game: Game,
             loadSave: Boolean,
             useLeanback: Boolean,
+            caboLink: CaboLink.Request? = null, // Cartridge (spec 0016)
         ) {
             val gameActivity =
                 if (useLeanback) {
@@ -458,6 +471,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                     putExtra(EXTRA_LOAD_SAVE, loadSave)
                     putExtra(EXTRA_LEANBACK, useLeanback)
                     putExtra(EXTRA_SYSTEM_CORE_CONFIG, systemCoreConfig)
+                    if (caboLink != null) putExtra(EXTRA_CABO_LINK, caboLink)
                 },
                 REQUEST_PLAY_GAME,
                 ActivityOptions

@@ -24,9 +24,11 @@ import com.swordfish.lemuroid.lib.core.CoreVariablesManager
 import com.swordfish.lemuroid.lib.game.GameLoader
 import com.swordfish.lemuroid.lib.game.GameLoaderError
 import com.swordfish.lemuroid.lib.game.GameLoaderException
+import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.shared.game.netplay.CaboLink
 import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
@@ -67,6 +69,7 @@ class BaseGameScreenViewModel(
     private val rumbleManager: RumbleManager,
     gameLoader: GameLoader,
     requestLoadSave: Boolean,
+    private val caboLinkRequest: CaboLink.Request? = null, // Cartridge (spec 0016)
 ) : ViewModel() {
     private val sideEffects = GameViewModelSideEffects(viewModelScope)
     internal val tilt = GameViewModelTilt(appContext, settingsManager)
@@ -125,18 +128,45 @@ class BaseGameScreenViewModel(
         }
         // Cartridge: jogar com amigos (v2, spec 0015).
         viewModelScope.launch {
-            CartridgeNetplay.events.collect { sideEffects.showToast(netplayMessage(it)) }
+            CartridgeNetplay.events.collect {
+                sideEffects.showToast(netplayMessage(it))
+                if (it is CartridgeNetplay.Event.Joined) showOwnGba(it.player) // Cartridge (spec 0016)
+            }
         }
         viewModelScope.launch {
             LibretroDroidSession.state.first { it == SessionState.Ready }
-            CartridgeNetplay.startFromDebugProperty(appContext, game)
+            startCaboLink(game) ?: CartridgeNetplay.startFromDebugProperty(appContext, game)
         }
     }
 
     // Cartridge: avisos do jogo com amigos.
+    // Cartridge (spec 0016): o jogo reabriu no modo cabo pelo ☰ › Cabo link; cria ou entra na partida.
+    private fun startCaboLink(game: Game): Unit? {
+        val request = caboLinkRequest ?: return null
+        val gameId = CaboLink.gameId(CartridgeNetplay.gameId(game), request.players)
+        when (request) {
+            is CaboLink.Request.Host -> CartridgeNetplay.host(appContext, game, gameId)
+            is CaboLink.Request.Join -> CartridgeNetplay.join(game, request.address, request.port, gameId)
+        }
+        return Unit
+    }
+
+    // Cartridge (spec 0016): o convidado passa a ver e ouvir o GBA que o dono lhe deu. A escolha fica
+    // guardada para as opções do núcleo não voltarem ao GBA 1 quando o menu as atualiza.
+    private var shownGba: Int? = null
+
+    private fun showOwnGba(player: Int) {
+        if (systemCoreConfig.coreID != CoreID.MGBA_SPLITSCREEN) return
+        shownGba = player
+        viewModelScope.launch { updateCoreVariables() }
+    }
+
     private fun netplayMessage(event: CartridgeNetplay.Event): String =
         when (event) {
-            CartridgeNetplay.Event.Created -> appContext.getString(R.string.cartridge_netplay_created)
+            CartridgeNetplay.Event.Created ->
+                appContext.getString(
+                    if (caboLinkRequest != null) R.string.cartridge_cabo_link_created else R.string.cartridge_netplay_created,
+                )
             CartridgeNetplay.Event.Desync -> appContext.getString(R.string.cartridge_netplay_desync)
             is CartridgeNetplay.Event.Joined -> appContext.getString(R.string.cartridge_netplay_joined, event.player)
             is CartridgeNetplay.Event.PlayersChanged ->
@@ -360,8 +390,10 @@ class BaseGameScreenViewModel(
     internal suspend fun updateCoreVariables() {
         try {
             val options = coreVariablesManager.getOptionsForCore(system.id, systemCoreConfig)
+            // Cartridge (spec 0016): no modo cabo, o convidado continua no próprio GBA.
+            val shown = shownGba?.let { CaboLink.shownGbaVariables(it) }.orEmpty()
             val variables =
-                options
+                (options + shown)
                     .map { Variable(it.key, it.value) }
                     .toTypedArray()
             LibretroDroidSession.updateVariables(*variables)

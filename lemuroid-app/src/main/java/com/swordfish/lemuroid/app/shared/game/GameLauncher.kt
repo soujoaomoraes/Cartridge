@@ -30,6 +30,19 @@ class GameLauncher(
     private val saveSyncManager: SaveSyncManager,
     private val settingsManager: SettingsManager,
 ) {
+    init {
+        // Cartridge (spec 0016): reabre o jogo no modo cabo depois que o processo do jogo antigo
+        // soltar a trava (ele ainda está fechando quando o resultado chega).
+        gameLaunchTaskHandler.caboLinkRelaunch = { activity, game, leanback, request ->
+            GlobalScope.launch(Dispatchers.Main) {
+                withTimeoutOrNull(RELAUNCH_WAIT_MS) {
+                    while (GameProcessLock.isHeldByAnotherProcess(activity.applicationContext)) delay(100)
+                }
+                launchGameAsync(activity, game, loadSave = false, leanback = leanback, caboLink = request)
+            }
+        }
+    }
+
     @OptIn(DelicateCoroutinesApi::class)
     fun launchGameAsync(
         activity: Activity,
@@ -37,6 +50,7 @@ class GameLauncher(
         loadSave: Boolean,
         leanback: Boolean,
         onLaunch: () -> Unit = {},
+        caboLink: CaboLink.Request? = null, // Cartridge (spec 0016)
     ): Boolean {
         if (GameProcessLock.isHeldByAnotherProcess(activity.applicationContext)) {
             activity.displayToast(R.string.game_process_another_game_running)
@@ -46,7 +60,10 @@ class GameLauncher(
         GlobalScope.launch {
             val system = GameSystem.findById(game.systemId)
             // Cartridge (spec 0016): na versão de desenvolvimento, o GBA pode abrir no modo cabo (teste).
-            val coreConfig = CaboLink.debugCoreConfig(system) ?: coresSelection.getCoreConfigForSystem(system)
+            val coreConfig =
+                caboLink?.let { CaboLink.coreConfig(it) } // Cartridge (spec 0016): ☰ › Cabo link
+                    ?: CaboLink.debugCoreConfig(system)
+                    ?: coresSelection.getCoreConfigForSystem(system)
             // Cartridge (spec 0014): o jogo Java não devolve resultado, então não há handleGameFinish para
             // reagendar as tarefas de fundo; não as cancela.
             if (system.id != SystemID.J2ME) gameLaunchTaskHandler.handleGameStart(activity.applicationContext)
@@ -56,7 +73,7 @@ class GameLauncher(
                 if (system.id == SystemID.J2ME) {
                     JavaGameActivity.launch(activity, game)
                 } else {
-                    BaseGameActivity.launchGame(activity, coreConfig, game, loadSave, leanback)
+                    BaseGameActivity.launchGame(activity, coreConfig, game, loadSave, leanback, caboLink)
                 }
             }
             delay(1000)
@@ -93,5 +110,6 @@ class GameLauncher(
 
     companion object {
         private const val PULL_TIMEOUT_MS = 8_000L
+        private const val RELAUNCH_WAIT_MS = 5_000L
     }
 }
