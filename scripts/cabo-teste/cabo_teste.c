@@ -2,7 +2,7 @@
  * Cartridge (GPLv3, spec 0016): ferramenta de teste da sincronia do cabo link, roda no celular.
  *
  * Carrega o núcleo mGBA Splitscreen pela interface libretro (como o app), aperta botões a partir
- * de um roteiro e grava, a cada quadro, um resumo (FNV-1a) da RAM de todos os GBAs. Serve para
+ * de um roteiro e grava, a cada quadro, um resumo da RAM de todos os GBAs (o mesmo do netplay do app). Serve para
  * repetir num celular só o que o jogar com amigos faz em dois:
  *   dono:      roda do quadro 0, salva o estado no quadro K (--salvar-em K --estado arq).
  *   convidado: roda P quadros por conta própria (--antes P), carrega o estado (--carregar arq) e
@@ -23,6 +23,9 @@
  *   --layout L         splitscreen_layout (padrão auto: foto com todos os GBAs; o app usa focus)
  *   --log 1            mostra o log do núcleo (padrão: escondido)
  *   --srm ARQ          save do jogo (.srm) posto na memória de save ao abrir, como o app faz
+ *   --gravacao ARQ     botões de cada quadro tirados de uma partida gravada no app (quadros.txt de
+ *                      "setprop debug.cartridge.gravar"; o roteiro é ignorado); use com
+ *                      --carregar entrada-<quadro>.bin para refazer a partida e comparar os resumos
  * Como o motor do app: o dono salva o estado, lê o save e recarrega o próprio estado; o convidado
  * escreve o save do dono e depois carrega o estado.
  * Roteiro: uma linha por botão, "<de> <até> <porta 1-4> <BOTÕES>", BOTÕES separados por vírgula
@@ -52,6 +55,8 @@ static struct linha roteiro[MAX_LINHAS];
 static int nLinhas;
 static long quadroAtual; /* quadro na linha do tempo do dono */
 static bool comBotoes = true;
+static uint16_t (*gravados)[MAX_PORTAS]; /* --gravacao: botões por quadro, a partir de gravadosDe */
+static long gravadosDe, nGravados;
 static const char* jogadores = "2";
 static const char* foco = "1";
 static char audio[16] = "player 1";
@@ -169,6 +174,10 @@ static void pollCb(void) {}
 static int16_t entradaCb(unsigned port, unsigned device, unsigned index, unsigned id) {
 	(void) index;
 	if (!comBotoes || device != RETRO_DEVICE_JOYPAD || id >= 16) return 0;
+	if (gravados) {
+		long i = quadroAtual - gravadosDe;
+		return port < MAX_PORTAS && i >= 0 && i < nGravados ? (gravados[i][port] >> id) & 1 : 0;
+	}
 	for (int i = 0; i < nLinhas; ++i) {
 		const struct linha* l = &roteiro[i];
 		if (l->porta == port + 1 && quadroAtual >= l->de && quadroAtual <= l->ate && (l->botoes >> id) & 1) {
@@ -176,6 +185,37 @@ static int16_t entradaCb(unsigned port, unsigned device, unsigned index, unsigne
 		}
 	}
 	return 0;
+}
+
+/* ---- partida gravada no app (Netplay::record) ---- */
+
+static void lerGravacao(const char* arquivo) {
+	FILE* f = fopen(arquivo, "r");
+	if (!f) {
+		perror(arquivo);
+		exit(2);
+	}
+	long cap = 0;
+	char texto[256];
+	while (fgets(texto, sizeof(texto), f)) {
+		unsigned long q;
+		unsigned b[MAX_PORTAS];
+		if (sscanf(texto, "%lu %x %x %x %x", &q, &b[0], &b[1], &b[2], &b[3]) != 5) continue;
+		if (!gravados) gravadosDe = (long) q;
+		long i = (long) q - gravadosDe;
+		if (i < 0) continue;
+		if (i >= cap) {
+			long novo = cap ? cap * 2 : 4096;
+			while (novo <= i) novo *= 2;
+			gravados = realloc(gravados, (size_t) novo * sizeof(*gravados));
+			memset(gravados + cap, 0, (size_t) (novo - cap) * sizeof(*gravados));
+			cap = novo;
+		}
+		for (int p = 0; p < MAX_PORTAS; ++p) gravados[i][p] = (uint16_t) b[p];
+		if (i + 1 > nGravados) nGravados = i + 1;
+	}
+	fclose(f);
+	fprintf(stderr, "gravação: quadros %ld a %ld\n", gravadosDe, gravadosDe + nGravados - 1);
 }
 
 /* ---- roteiro ---- */
@@ -231,6 +271,25 @@ static void lerRoteiro(const char* arquivo) {
 
 /* ---- resumos, fotos e estado ---- */
 
+/* O resumo da RAM do netplay do app (Netplay::hash): FNV-1a de 8 em 8 bytes, para comparar com
+ * as partidas gravadas. */
+static uint64_t resumoNetplay(const void* data, size_t size) {
+	const uint8_t* p = data;
+	uint64_t h = 1469598103934665603ULL;
+	size_t i = 0;
+	for (; i + 8 <= size; i += 8) {
+		uint64_t w;
+		memcpy(&w, p + i, 8);
+		h ^= w;
+		h *= 1099511628211ULL;
+	}
+	for (; i < size; ++i) {
+		h ^= p[i];
+		h *= 1099511628211ULL;
+	}
+	return h;
+}
+
 static uint64_t fnv(const void* data, size_t size) {
 	const uint8_t* p = data;
 	uint64_t h = 1469598103934665603ULL;
@@ -244,7 +303,7 @@ static uint64_t fnv(const void* data, size_t size) {
 static uint64_t resumoRam(void) {
 	void* ram = core_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
 	size_t size = core_get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
-	return ram && size ? fnv(ram, size) : 0;
+	return ram && size ? resumoNetplay(ram, size) : 0;
 }
 
 static void escreverSave(const uint8_t* dados, size_t n) {
@@ -337,6 +396,7 @@ int main(int argc, char** argv) {
 		} else if (!strcmp(op, "--layout")) layout = v;
 		else if (!strcmp(op, "--log")) mostrarLog = atoi(v) != 0;
 		else if (!strcmp(op, "--srm")) srm = v;
+		else if (!strcmp(op, "--gravacao")) lerGravacao(v);
 		else {
 			fprintf(stderr, "opção desconhecida: %s\n", op);
 			return 2;

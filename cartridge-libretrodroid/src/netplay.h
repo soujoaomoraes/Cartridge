@@ -20,6 +20,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -101,6 +102,15 @@ public:
     void host(int port, const std::string& gameId);
     void join(const std::string& address, int port, const std::string& gameId);
     void stop();
+
+    /**
+     * Para achar dessincronia (depuração; chamar antes de host ou join, vazio desliga): grava em dir
+     * cada quadro jogado junto em quadros.txt ("quadro botões1 botões2 botões3 botões4 resumo", em
+     * hexadecimal; o resumo é o da RAM depois do quadro) e o estado com que todos recomeçam a cada
+     * entrada em entrada-<quadro>.bin (quadro e tamanho em 8 bytes cada, o estado e o save), no
+     * formato da ferramenta scripts/cabo-teste.
+     */
+    void record(const std::string& dir);
 
     bool isActive() const { return active.load(); }
     bool overridesInput() const { return lockstep.load(); }
@@ -189,6 +199,12 @@ private:
     uint32_t frame = 0;
     uint32_t stalls = 0;
     std::atomic<uint32_t> delay { 0 };         // a margem da partida (0 = ainda sem partida)
+
+    // Gravação (record): só na linha do núcleo, depois de host ou join.
+    void openRecording();
+    void recordEntry(uint32_t at, const std::vector<int8_t>& state, const std::vector<int8_t>& sram);
+    std::string recordDir;
+    FILE* recordFile = nullptr;
 
     // Só na linha do núcleo.
     std::map<uint32_t, NetplayPad> localInputs;
