@@ -20,8 +20,25 @@ object StorageFilesMerger {
         removeInvalidBinCuePairs(allFiles, storageProvider)
         mergeM3UPlaylists(allFiles, storageProvider)
         removeInvalidM3UPlaylists(allFiles, storageProvider)
+        addPico8Siblings(allFiles, files)
 
         return allFiles.map { GroupedStorageFiles(it.key, it.value) }
+    }
+
+    // Cartridge: o PICO-8 de vários cartuchos precisa dos irmãos e dos .lua na mesma pasta (Pico8Multicart).
+    // Os irmãos continuam sendo jogos; só entram também como arquivos extras.
+    private fun addPico8Siblings(
+        allFiles: MutableMap<BaseStorageFile, List<BaseStorageFile>>,
+        folderFiles: List<BaseStorageFile>,
+    ) {
+        val byName = folderFiles.associateBy { it.name }
+        val names = folderFiles.map { it.name }
+        allFiles.keys
+            .filter { Pico8Multicart.isCart(it.name) }
+            .forEach { cart ->
+                val siblings = Pico8Multicart.siblingsOf(cart.name, names).mapNotNull { byName[it] }
+                if (siblings.isNotEmpty()) allFiles[cart] = allFiles.getValue(cart) + siblings
+            }
     }
 
     private fun removeInvalidM3UPlaylists(
