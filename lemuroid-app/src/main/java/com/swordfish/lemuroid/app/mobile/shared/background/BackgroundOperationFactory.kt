@@ -30,6 +30,7 @@ class BackgroundOperationFactory(
                 )
             PendingOperationsMonitor.Operation.SAVES_SYNC_PERIODIC,
             PendingOperationsMonitor.Operation.SAVES_SYNC_ONE_SHOT,
+            PendingOperationsMonitor.Operation.SAVES_SYNC_AFTER_GAME, // Cartridge (spec 0015)
             ->
                 saveSyncPresentation(
                     operation.message ?: applicationContext.getString(R.string.save_sync_notification_message),

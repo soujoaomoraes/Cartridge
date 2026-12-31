@@ -18,11 +18,18 @@ class PendingOperationsMonitor(
     enum class Operation(
         val uniqueId: String,
         val isPeriodic: Boolean,
+        // Cartridge (spec 0015): se deixa o app "ocupado" (não abre jogos enquanto roda).
+        val blocksGames: Boolean = true,
     ) {
         LIBRARY_INDEX(LibraryIndexScheduler.LIBRARY_INDEX_WORK_ID, false),
         CORE_UPDATE(LibraryIndexScheduler.CORE_UPDATE_WORK_ID, false),
         SAVES_SYNC_PERIODIC(SaveSyncWork.UNIQUE_PERIODIC_WORK_ID, true),
         SAVES_SYNC_ONE_SHOT(SaveSyncWork.UNIQUE_WORK_ID, false),
+
+        // Cartridge (spec 0015): o envio depois de jogar. Marcado como "periódico" só para aparecer
+        // quando está rodando (sem internet ele fica na fila e não deve mostrar "sincronizando" à toa)
+        // e não deixa o app ocupado: abrir um jogo cancela esse envio e traz o save antes.
+        SAVES_SYNC_AFTER_GAME(SaveSyncWork.UNIQUE_AFTER_GAME_WORK_ID, true, blocksGames = false),
     }
 
     data class ActiveOperation(
@@ -37,10 +44,11 @@ class PendingOperationsMonitor(
         return combine(operationFlows) { active -> active.filterNotNull() }
     }
 
-    fun anyOperationInProgress(): Flow<Boolean> = operationsInProgress(*Operation.entries.toTypedArray())
+    fun anyOperationInProgress(): Flow<Boolean> =
+        operationsInProgress(*Operation.entries.filter { it.blocksGames }.toTypedArray()) // Cartridge
 
     fun anySaveOperationInProgress(): Flow<Boolean> =
-        operationsInProgress(Operation.SAVES_SYNC_ONE_SHOT, Operation.SAVES_SYNC_PERIODIC)
+        operationsInProgress(Operation.SAVES_SYNC_ONE_SHOT, Operation.SAVES_SYNC_PERIODIC, Operation.SAVES_SYNC_AFTER_GAME)
 
     fun anyLibraryOperationInProgress(): Flow<Boolean> =
         operationsInProgress(Operation.LIBRARY_INDEX, Operation.CORE_UPDATE)

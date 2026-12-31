@@ -30,7 +30,9 @@ import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.drive.Drive
 import com.google.api.services.drive.DriveScopes
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
@@ -55,7 +57,8 @@ object CartridgeDrive {
     // escondida, `drive.appdata`), a pessoa liga de novo em vez de o envio falhar calado.
     private const val KEY_SCOPE = "cartridge_drive_scope"
 
-    private val scope = Scope(DriveScopes.DRIVE_FILE)
+    // Criado só quando usado: assim o objeto carrega nos testes de JVM, sem o Play Services.
+    private val scope by lazy { Scope(DriveScopes.DRIVE_FILE) }
 
     fun request(): AuthorizationRequest =
         AuthorizationRequest.builder()
@@ -75,19 +78,32 @@ object CartridgeDrive {
         context: Context,
         email: String?,
     ) {
-        // Ligar a conta conta como primeira sincronização: o que já está no Drive vence.
-        prefs(context).edit()
-            .putBoolean(KEY_CONNECTED, true)
-            .putString(KEY_EMAIL, email)
-            .putString(KEY_SCOPE, DriveScopes.DRIVE_FILE)
-            .remove(lastSyncKey(context))
-            .apply()
+        val prefs = prefs(context)
+        // Conta nova (ou desconhecida) conta como primeira sincronização: o que já está no Drive vence.
+        // A mesma conta de antes (desligou e ligou de novo) segue a regra normal: o mais recente vence,
+        // para não trocar o save novo do celular pelo antigo do Drive.
+        val restart =
+            isNewAccount(prefs.getString(KEY_EMAIL, null), email) ||
+                prefs.getString(KEY_SCOPE, null) != DriveScopes.DRIVE_FILE
+        val editor =
+            prefs.edit()
+                .putBoolean(KEY_CONNECTED, true)
+                .putString(KEY_EMAIL, email)
+                .putString(KEY_SCOPE, DriveScopes.DRIVE_FILE)
+        if (restart) editor.remove(lastSyncKey(context))
+        editor.apply()
     }
 
-    /** Desliga. Ao ligar de novo, a primeira sincronização volta a dar preferência ao Drive. */
+    /** Desliga. Guarda a conta e a última sincronização: ligar de novo a mesma conta não recomeça do zero. */
     fun disconnect(context: Context) {
-        prefs(context).edit().remove(KEY_CONNECTED).remove(KEY_EMAIL).remove(KEY_SCOPE).remove(lastSyncKey(context)).apply()
+        prefs(context).edit().remove(KEY_CONNECTED).apply()
     }
+
+    /** Se a conta que acabou de ligar não é a mesma de antes (sem e-mail, não dá para saber: conta como nova). */
+    fun isNewAccount(
+        previousEmail: String?,
+        newEmail: String?,
+    ): Boolean = previousEmail == null || newEmail == null || !previousEmail.equals(newEmail, ignoreCase = true)
 
     private fun lastSyncKey(context: Context) = context.getString(com.swordfish.lemuroid.lib.R.string.pref_key_last_save_sync)
 
@@ -112,6 +128,22 @@ object CartridgeDrive {
             }.onFailure { Timber.e(it, "Cartridge: Google Drive sem autorização") }
                 .getOrNull() ?: return null
 
+        return build(token)
+    }
+
+    /**
+     * O e-mail da conta, perguntado ao próprio Drive: com só a permissão `drive.file` o Google
+     * costuma não mandar o e-mail junto do login. Serve para reconhecer a mesma conta ao religar.
+     */
+    suspend fun fetchEmail(token: String): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                build(token).about().get().setFields("user(emailAddress)").execute().user?.emailAddress
+            }.onFailure { Timber.e(it, "Cartridge: não leu o e-mail da conta do Drive") }
+                .getOrNull()
+        }
+
+    private fun build(token: String): Drive {
         val initializer =
             HttpRequestInitializer { request ->
                 request.headers.authorization = "Bearer $token"
