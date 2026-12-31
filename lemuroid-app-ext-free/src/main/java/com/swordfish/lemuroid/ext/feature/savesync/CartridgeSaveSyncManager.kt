@@ -61,8 +61,8 @@ import com.google.api.services.drive.model.File as RemoteFile
  * - na primeira sincronização do celular (ou ao ligar outra conta), o Drive vence: quem
  *   reinstala o app e joga antes de conectar não manda um save novo por cima do progresso guardado;
  * - antes de trocar um arquivo do celular pelo do Drive, guarda uma cópia do antigo em
- *   `Android/data/<app>/files/cartridge-drive-copias/`, que a pessoa abre pelo gerenciador de
- *   arquivos ou pelo cabo (nada se perde de vez).
+ *   `Android/data/<app>/files/cartridge-drive-copias/`, que a pessoa abre pelo cabo USB no
+ *   computador ou pelo app Arquivos do Google (nada se perde de vez; some ao desinstalar o app).
  */
 class CartridgeSaveSyncManager(
     private val appContext: Context,
@@ -83,7 +83,7 @@ class CartridgeSaveSyncManager(
     override fun isConfigured(): Boolean = CartridgeDrive.isConnected(appContext)
 
     override fun getLastSyncInfo(): String {
-        val date = if (lastSyncTimestamp > 0) SimpleDateFormat.getDateTimeInstance().format(lastSyncTimestamp) else "-"
+        val date = if (lastSyncTimestamp > 0 && isConfigured()) SimpleDateFormat.getDateTimeInstance().format(lastSyncTimestamp) else "-"
         return appContext.getString(R.string.cartridge_drive_last_sync, date)
     }
 
@@ -103,7 +103,7 @@ class CartridgeSaveSyncManager(
                 runCatching {
                     val drive = CartridgeDrive.create(appContext) ?: return@runCatching
                     var transferred = 0
-                    val firstSync = lastSyncTimestamp == 0L
+                    val firstSync = isFirstSync(lastSyncTimestamp, installedAt())
                     val failures = syncAll(drive, cores, null, firstSync) { emit(++transferred) }
                     currentCoroutineContext().ensureActive()
                     // Com falha, a próxima vez ainda conta como primeira: o Drive continua vencendo.
@@ -127,7 +127,7 @@ class CartridgeSaveSyncManager(
                 var transferred = 0
                 val onlyThisGame = { relativePath: String -> isFileOfGame(relativePath, fileStem) }
                 runCatching {
-                    val firstSync = lastSyncTimestamp == 0L
+                    val firstSync = isFirstSync(lastSyncTimestamp, installedAt())
                     // Conta só o que veio do Drive: é isso que o aviso "save mais novo trazido do Drive" diz.
                     syncAll(drive, if (includeStates) setOf(core) else emptySet(), onlyThisGame, firstSync) { downloaded ->
                         if (downloaded) transferred++
@@ -166,6 +166,10 @@ class CartridgeSaveSyncManager(
         )
         return failures
     }
+
+    /** Quando o app foi instalado neste aparelho (atualizar o app não muda). */
+    private fun installedAt(): Long =
+        runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).firstInstallTime }.getOrDefault(0L)
 
     override fun computeSavesSpace() = getSizeHumanReadable(directoriesManager.getSavesDirectory())
 
@@ -423,6 +427,15 @@ class CartridgeSaveSyncManager(
                 remoteModified > localModified -> Direction.DOWNLOAD
                 else -> Direction.NONE
             }
+
+        /**
+         * Primeira sincronização neste aparelho: nunca sincronizou, ou a data guardada é de antes da
+         * instalação (o backup do Android trouxe as configurações de outro celular).
+         */
+        fun isFirstSync(
+            lastSync: Long,
+            installedAt: Long,
+        ): Boolean = lastSync == 0L || lastSync < installedAt
 
         /** Se o arquivo (caminho dentro de saves/ ou states/) é do jogo de nome [fileStem]. */
         fun isFileOfGame(

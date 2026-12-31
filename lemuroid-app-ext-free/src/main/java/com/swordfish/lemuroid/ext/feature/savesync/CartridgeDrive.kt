@@ -30,7 +30,9 @@ import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.drive.Drive
 import com.google.api.services.drive.DriveScopes
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
@@ -126,6 +128,22 @@ object CartridgeDrive {
             }.onFailure { Timber.e(it, "Cartridge: Google Drive sem autorização") }
                 .getOrNull() ?: return null
 
+        return build(token)
+    }
+
+    /**
+     * O e-mail da conta, perguntado ao próprio Drive: com só a permissão `drive.file` o Google
+     * costuma não mandar o e-mail junto do login. Serve para reconhecer a mesma conta ao religar.
+     */
+    suspend fun fetchEmail(token: String): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                build(token).about().get().setFields("user(emailAddress)").execute().user?.emailAddress
+            }.onFailure { Timber.e(it, "Cartridge: não leu o e-mail da conta do Drive") }
+                .getOrNull()
+        }
+
+    private fun build(token: String): Drive {
         val initializer =
             HttpRequestInitializer { request ->
                 request.headers.authorization = "Bearer $token"

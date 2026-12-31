@@ -2,6 +2,7 @@ package com.swordfish.lemuroid.app.shared.savesync
 
 import com.swordfish.lemuroid.ext.feature.savesync.CartridgeDrive
 import com.swordfish.lemuroid.ext.feature.savesync.CartridgeSaveSyncManager.Companion.backupRoot
+import com.swordfish.lemuroid.ext.feature.savesync.CartridgeSaveSyncManager.Companion.isFirstSync
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,5 +38,21 @@ class CartridgeDriveAccountTest {
     @Test
     fun withoutSharedStorageBackupsStayInsideTheApp() {
         assertEquals(File("/data/app/files/cartridge-drive-copias"), backupRoot(null, File("/data/app/files")))
+    }
+
+    @Test
+    fun neverSyncedIsTheFirstSync() {
+        assertTrue(isFirstSync(lastSync = 0L, installedAt = 1_000L))
+    }
+
+    @Test
+    fun syncedOnThisInstallIsNotTheFirst() {
+        assertFalse(isFirstSync(lastSync = 2_000L, installedAt = 1_000L))
+    }
+
+    @Test
+    fun settingsRestoredFromAnotherPhoneCountAsTheFirstSync() {
+        // O backup do Android traz a data da última sincronização do celular antigo, de antes da instalação.
+        assertTrue(isFirstSync(lastSync = 500L, installedAt = 1_000L))
     }
 }

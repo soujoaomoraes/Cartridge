@@ -26,6 +26,10 @@ import android.widget.Toast
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.swordfish.lemuroid.ext.R
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 /**
@@ -33,6 +37,8 @@ import timber.log.Timber
  * Tela invisível: mostra só o seletor de conta do Google, ou a pergunta para desligar.
  */
 class CartridgeDriveActivity : Activity() {
+    private val scope = MainScope()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null) return
@@ -79,20 +85,30 @@ class CartridgeDriveActivity : Activity() {
     }
 
     private fun connected(result: AuthorizationResult) {
-        if (result.accessToken == null) {
+        val token = result.accessToken
+        if (token == null) {
             finishWith(getString(R.string.cartridge_drive_cancelled))
             return
         }
-        val email = runCatching { result.toGoogleSignInAccount()?.email }.getOrNull()
-        CartridgeDrive.markConnected(this, email)
-        CartridgeDrive.notifyApp(this, CartridgeDrive.ACTION_CONNECTED)
-        val message =
-            if (email != null) {
-                getString(R.string.cartridge_drive_connected, email)
-            } else {
-                getString(R.string.cartridge_drive_connected_no_email)
-            }
-        finishWith(message)
+        scope.launch {
+            val email =
+                runCatching { result.toGoogleSignInAccount()?.email }.getOrNull()
+                    ?: withTimeoutOrNull(EMAIL_TIMEOUT_MS) { CartridgeDrive.fetchEmail(token) }
+            CartridgeDrive.markConnected(this@CartridgeDriveActivity, email)
+            CartridgeDrive.notifyApp(this@CartridgeDriveActivity, CartridgeDrive.ACTION_CONNECTED)
+            val message =
+                if (email != null) {
+                    getString(R.string.cartridge_drive_connected, email)
+                } else {
+                    getString(R.string.cartridge_drive_connected_no_email)
+                }
+            finishWith(message)
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
     }
 
     private fun askToDisconnect() {
@@ -119,5 +135,6 @@ class CartridgeDriveActivity : Activity() {
 
     companion object {
         private const val REQUEST_AUTHORIZE = 7015
+        private const val EMAIL_TIMEOUT_MS = 5_000L
     }
 }

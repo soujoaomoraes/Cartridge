@@ -69,7 +69,7 @@ class MainViewModel(
         val pendingOperationsFlow =
             operationsMonitor
                 .activeOperations()
-                .map { it.isNotEmpty() }
+                .map { operations -> operations.any { it.operation.blocksGames } } // Cartridge (spec 0015)
                 .distinctUntilChanged()
                 .onStart { emit(true) }
 
