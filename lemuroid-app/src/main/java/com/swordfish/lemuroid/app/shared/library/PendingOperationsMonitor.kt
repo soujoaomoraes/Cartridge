@@ -23,6 +23,10 @@ class PendingOperationsMonitor(
         CORE_UPDATE(LibraryIndexScheduler.CORE_UPDATE_WORK_ID, false),
         SAVES_SYNC_PERIODIC(SaveSyncWork.UNIQUE_PERIODIC_WORK_ID, true),
         SAVES_SYNC_ONE_SHOT(SaveSyncWork.UNIQUE_WORK_ID, false),
+
+        // Cartridge (spec 0015): o envio depois de jogar. Marcado como "periódico" só para aparecer
+        // quando está rodando: sem internet ele fica na fila, e não deve mostrar "sincronizando" à toa.
+        SAVES_SYNC_AFTER_GAME(SaveSyncWork.UNIQUE_AFTER_GAME_WORK_ID, true),
     }
 
     data class ActiveOperation(
@@ -40,7 +44,7 @@ class PendingOperationsMonitor(
     fun anyOperationInProgress(): Flow<Boolean> = operationsInProgress(*Operation.entries.toTypedArray())
 
     fun anySaveOperationInProgress(): Flow<Boolean> =
-        operationsInProgress(Operation.SAVES_SYNC_ONE_SHOT, Operation.SAVES_SYNC_PERIODIC)
+        operationsInProgress(Operation.SAVES_SYNC_ONE_SHOT, Operation.SAVES_SYNC_PERIODIC, Operation.SAVES_SYNC_AFTER_GAME)
 
     fun anyLibraryOperationInProgress(): Flow<Boolean> =
         operationsInProgress(Operation.LIBRARY_INDEX, Operation.CORE_UPDATE)

@@ -38,6 +38,7 @@ fun MainBackgroundOperationPanel(
             PendingOperationsMonitor.Operation.CORE_UPDATE -> Icons.Outlined.Downloading
             PendingOperationsMonitor.Operation.SAVES_SYNC_PERIODIC,
             PendingOperationsMonitor.Operation.SAVES_SYNC_ONE_SHOT,
+            PendingOperationsMonitor.Operation.SAVES_SYNC_AFTER_GAME, // Cartridge (spec 0015)
             -> Icons.Outlined.CloudSync
             null -> Icons.Outlined.CloudSync
         }

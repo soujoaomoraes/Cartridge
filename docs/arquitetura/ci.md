@@ -44,3 +44,4 @@ Se o CI travar no checkout (já aconteceu), cancele e rode de novo: `gh run canc
 
 ## Motor dos jogos (desde 2026-12-30)
 O app usa o LibretroDroid com as mudanças do Cartridge (`com.swordfish:libretrodroid:cartridge-N`), que não existe em nenhum repositório público. A ação `.github/actions/libretrodroid` (usada no `checkstyle.yml` e no `publish.yml`, logo depois do Java) restaura o motor do cache (`~/.m2`), com chave pela versão do `deps.kt` e pelo conteúdo de `cartridge-libretrodroid`; se faltar, roda `compilar.sh` (uns 3 minutos). Ver [`jogar-com-amigos.md`](jogar-com-amigos.md).
+- **Barra de progresso no terminal:** `pwsh scripts/ci-progresso.ps1` (ou `-Branch <nome>`, `-Workflow publish.yml`) mostra a porcentagem estimada pela mediana das últimas rodadas que compilaram, a etapa atual e, no fim, verde ou vermelho com um bipe. O GitHub não informa quanto falta, então a barra é estimativa e para em 99% se a rodada passar do normal.

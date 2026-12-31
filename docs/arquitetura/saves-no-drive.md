@@ -19,7 +19,7 @@ Como funciona hoje (spec 0015, parte 2). Configuração do Google Cloud: `docs/r
 O envio fica no WorkManager, que só existe no processo principal (o jogo roda no processo `:game`). Por isso o jogo avisa por broadcast (`com.soujoaomoraes.cartridge.DRIVE_SYNC`); o WorkManager guarda o pedido e roda mesmo se o app for fechado logo depois, e espera a internet voltar.
 
 ## Conflito
-Cada arquivo é comparado pela data de mudança (e pelo MD5 se as datas diferem): fica o mais recente, nos dois sentidos. Antes de trocar um arquivo do celular por um do Drive, o antigo vai para `files/cartridge-drive-copias/<pasta>/<arquivo>` (só a última cópia de cada arquivo). O download vai para um `.baixando` e só troca no fim: rede caindo no meio não estraga o save.
+Cada arquivo é comparado pela data de mudança (e pelo MD5 se as datas diferem): fica o mais recente, nos dois sentidos. Antes de trocar um arquivo do celular por um do Drive, o antigo vai para `Android/data/<app>/files/cartridge-drive-copias/<pasta>/<arquivo>` (só a última cópia de cada arquivo; a pessoa abre pelo gerenciador de arquivos ou pelo cabo; até a v1.2.0 ficava em `files/`, dentro do app). A primeira sincronização (Drive vence) vale para celular novo, app reinstalado ou outra conta; desconectar e ligar de novo a mesma conta segue a regra normal (`CartridgeDrive.isNewAccount`). O envio depois de jogar aparece no painel de tarefas só enquanto roda (`PendingOperationsMonitor.SAVES_SYNC_AFTER_GAME`), e o aviso "save mais novo trazido do Drive" conta só o que veio do Drive. O download vai para um `.baixando` e só troca no fim: rede caindo no meio não estraga o save.
 
 ## Código
 | O quê | Onde |

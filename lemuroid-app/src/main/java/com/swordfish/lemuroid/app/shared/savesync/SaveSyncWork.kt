@@ -113,6 +113,9 @@ class SaveSyncWork(
     companion object {
         val UNIQUE_WORK_ID: String = SaveSyncWork::class.java.simpleName
         val UNIQUE_PERIODIC_WORK_ID: String = SaveSyncWork::class.java.simpleName + "Periodic"
+
+        // Cartridge (spec 0015): o envio logo depois de jogar.
+        val UNIQUE_AFTER_GAME_WORK_ID: String = SaveSyncWork::class.java.simpleName + "AfterGame"
         private const val IS_AUTO = "IS_AUTO"
 
         fun enqueueManualWork(applicationContext: Context) {
@@ -153,7 +156,7 @@ class SaveSyncWork(
         // qualquer rede. Fica no WorkManager: roda mesmo se o app for fechado em seguida.
         fun enqueueAfterGameWork(applicationContext: Context) {
             WorkManager.getInstance(applicationContext).enqueueUniqueWork(
-                UNIQUE_WORK_ID + "AfterGame",
+                UNIQUE_AFTER_GAME_WORK_ID,
                 ExistingWorkPolicy.REPLACE,
                 OneTimeWorkRequestBuilder<SaveSyncWork>()
                     .setInputData(workDataOf(IS_AUTO to true))
@@ -163,7 +166,7 @@ class SaveSyncWork(
         }
 
         fun cancelAfterGameWork(applicationContext: Context) {
-            WorkManager.getInstance(applicationContext).cancelUniqueWork(UNIQUE_WORK_ID + "AfterGame")
+            WorkManager.getInstance(applicationContext).cancelUniqueWork(UNIQUE_AFTER_GAME_WORK_ID)
         }
 
         fun cancelManualWork(applicationContext: Context) {

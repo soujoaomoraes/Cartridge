@@ -58,10 +58,11 @@ import com.google.api.services.drive.model.File as RemoteFile
  * (pela data de mudança). Diferenças do Cartridge:
  * - conexão pelo [CartridgeDrive] (sem o `GoogleSignIn` descontinuado);
  * - [syncGame], para trazer só os arquivos de um jogo antes de abri-lo;
- * - na primeira sincronização do celular (ou depois de reconectar a conta), o Drive vence: quem
+ * - na primeira sincronização do celular (ou ao ligar outra conta), o Drive vence: quem
  *   reinstala o app e joga antes de conectar não manda um save novo por cima do progresso guardado;
  * - antes de trocar um arquivo do celular pelo do Drive, guarda uma cópia do antigo em
- *   `files/cartridge-drive-copias/` (nada se perde de vez).
+ *   `Android/data/<app>/files/cartridge-drive-copias/`, que a pessoa abre pelo gerenciador de
+ *   arquivos ou pelo cabo (nada se perde de vez).
  */
 class CartridgeSaveSyncManager(
     private val appContext: Context,
@@ -127,7 +128,10 @@ class CartridgeSaveSyncManager(
                 val onlyThisGame = { relativePath: String -> isFileOfGame(relativePath, fileStem) }
                 runCatching {
                     val firstSync = lastSyncTimestamp == 0L
-                    syncAll(drive, if (includeStates) setOf(core) else emptySet(), onlyThisGame, firstSync) { transferred++ }
+                    // Conta só o que veio do Drive: é isso que o aviso "save mais novo trazido do Drive" diz.
+                    syncAll(drive, if (includeStates) setOf(core) else emptySet(), onlyThisGame, firstSync) { downloaded ->
+                        if (downloaded) transferred++
+                    }
                 }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     Timber.e(it, "Cartridge: erro ao trazer o save de $fileStem do Google Drive")
@@ -141,7 +145,7 @@ class CartridgeSaveSyncManager(
         cores: Set<CoreID>,
         fileFilter: ((String) -> Boolean)?,
         firstSync: Boolean,
-        onTransfer: suspend () -> Unit,
+        onTransfer: suspend (downloaded: Boolean) -> Unit,
     ): Int {
         val folders = Folders(drive)
         var failures =
@@ -180,7 +184,7 @@ class CartridgeSaveSyncManager(
         prefixes: Set<String>?,
         fileFilter: ((String) -> Boolean)?,
         firstSync: Boolean,
-        onTransfer: suspend () -> Unit,
+        onTransfer: suspend (downloaded: Boolean) -> Unit,
     ): Int {
         currentCoroutineContext().ensureActive()
         val remoteFiles = buildRemoteFileMap(getRemoteFiles(drive, area))
@@ -207,28 +211,28 @@ class CartridgeSaveSyncManager(
         remoteFile: RemoteFile?,
         localFile: File?,
         firstSync: Boolean,
-        onTransfer: suspend () -> Unit,
+        onTransfer: suspend (downloaded: Boolean) -> Unit,
     ): Boolean =
         runCatching {
             when {
                 remoteFile != null && localFile == null -> {
                     download(drive, remoteFile, File(localFolder, relativePath).apply { parentFile?.mkdirs() })
-                    onTransfer()
+                    onTransfer(true)
                 }
                 remoteFile == null && localFile != null -> {
                     uploadNew(drive, folders.path(folderChain(area, relativePath)), area, localFile, relativePath)
-                    onTransfer()
+                    onTransfer(false)
                 }
                 remoteFile != null && localFile != null && areDifferent(remoteFile, localFile) ->
                     when (direction(remoteFile.modifiedTime.value, localFile.lastModified(), firstSync)) {
                         Direction.UPLOAD -> {
                             uploadUpdate(drive, remoteFile, localFile)
-                            onTransfer()
+                            onTransfer(false)
                         }
                         Direction.DOWNLOAD -> {
                             keepCopy(localFolder, localFile, relativePath)
                             download(drive, remoteFile, localFile)
-                            onTransfer()
+                            onTransfer(true)
                         }
                         Direction.NONE -> Unit
                     }
@@ -254,7 +258,8 @@ class CartridgeSaveSyncManager(
         relativePath: String,
     ) {
         runCatching {
-            val copy = File(File(appContext.filesDir, BACKUP_FOLDER), "${localFolder.name}/$relativePath")
+            val root = backupRoot(appContext.getExternalFilesDir(null), appContext.filesDir)
+            val copy = File(root, "${localFolder.name}/$relativePath")
             copy.parentFile?.mkdirs()
             localFile.copyTo(copy, overwrite = true)
             copy.setLastModified(localFile.lastModified())
@@ -441,6 +446,15 @@ class CartridgeSaveSyncManager(
             area: String,
             relativePath: String,
         ): List<String> = listOf(area) + relativePath.split('/').dropLast(1).filter { it.isNotEmpty() }
+
+        /**
+         * Pasta das cópias de segurança: na pasta do app em `Android/data` (a pessoa abre pelo
+         * gerenciador de arquivos ou pelo cabo) ou, se o aparelho não tiver, dentro do app.
+         */
+        fun backupRoot(
+            externalFilesDir: File?,
+            filesDir: File,
+        ): File = File(externalFilesDir ?: filesDir, BACKUP_FOLDER)
 
         /** Aspas e barras invertidas escapadas para uma busca do Drive. */
         fun escape(name: String): String = name.replace("\\", "\\\\").replace("'", "\\'")
