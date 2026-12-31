@@ -1,6 +1,6 @@
 # Spec 0017: cabo link com o save de cada um e jogos diferentes
 
-**Status:** aprovada pelo João em 2026-12-31; a fazer. **Criada:** 2026-12-31. **Atualizada:** 2026-12-31.
+**Status:** aprovada pelo João em 2026-12-31; passo 1 em andamento. **Criada:** 2026-12-31. **Atualizada:** 2026-12-31.
 
 ## O que é
 No cabo link de hoje (spec 0016), cada celular roda todos os GBAs com **uma ROM só**, e os GBAs dos convidados começam **sem save**. Serve para Mario Kart e Mario Bros., mas não para Pokémon: cada jogador precisa entrar com o próprio save, o Pokémon recebido precisa voltar para o celular dele, e dois amigos podem ter jogos diferentes (Fire Red × Leaf Green). O João quer **uma solução só para todos os jogos**: continua o jeito atual (cada celular roda todos os GBAs, pela rede passam só os botões), que já funciona sem atraso, com duas peças a mais: **o estado de cada um** (cada um continua exatamente de onde estava, como no VBA) e o jogo de cada um. Pesquisa em `docs/referencias/pokemon-cabo.md`.
@@ -68,6 +68,15 @@ No cabo link de hoje (spec 0016), cada celular roda todos os GBAs com **uma ROM 
 - [ ] 4. **App, jogos diferentes:** impressão digital e nome do cartucho, procura na biblioteca, pergunta "quais jogos?" antes de reabrir, avisos. Testes de unidade antes do código.
 - [ ] 5. **Teste real:** troca de Pokémon Fire Red × Leaf Green entre o M15 e o Moto, cada um entrando de onde estava (precisa de dois saves que já chegaram ao Centro Pokémon) e saindo com o Pokémon trocado; Mario Kart com o save de cada um.
 - [ ] 6. Documentação (`docs/arquitetura/cabo-link.md`, README, página) e Release com APK (pede OK do João).
+
+## Plano do passo 1 (núcleo)
+- **Formato:** cada GBA do modo cabo guarda o estado com a mesma função do mGBA normal (`mCoreSaveStateNamed` com save e relógio); o estado da partida é um cabeçalho mais o estado de cada GBA. O mGBA normal grava o estado com o save dentro, mas **carrega sem o save** (só `SAVESTATE_RTC`): o save do jogo normal vem do `.srm`.
+- **Pedidos do app por opções do núcleo** (o LibretroDroid entrega ao núcleo qualquer opção que o app mandar, lidas a cada quadro), valor `N:arquivo`, atendidas uma vez por valor:
+  - `splitscreen_cartridge_estado`: carrega o estado no GBA N (com o save que vem dentro), põe o relógio no relógio fixo do modo cabo (`RTC_FAKE_EPOCH`) ajustado para agora (o estado traz o tipo de relógio de onde veio; o do mGBA normal é a hora real, que dessincronizaria) e reinicia o driver do cabo desse GBA (o tempo interno pulou; o cabo recalcula a diferença para os outros GBAs).
+  - `splitscreen_cartridge_save`: reserva sem estado; põe o save no GBA N e reinicia só ele.
+  - `splitscreen_cartridge_gravar`: grava o estado do GBA N com o relógio real (para o mGBA normal) e o save com o tamanho real em `arquivo.srm`.
+  - Sinal de pronto: o arquivo de entrada vira `.ok` ou `.erro`; a saída é escrita em `.tmp` e renomeada (o `.srm` antes do estado).
+- **Testes na ferramenta** (`--opcao-em "K chave=valor"`, `--carregar-cru`), com um estado do mGBA normal do Emerald: (1) o GBA 2 mostra a cena do estado e o GBA 1 segue no dele; (2) dono carrega o estado no GBA 2, salva a partida, convidado carrega: resumos iguais; (3) o estado e o `.srm` gravados abrem no mGBA normal; (4) reserva com o save.
 
 ## Histórico
 - 2026-12-31: pesquisa (`docs/referencias/pokemon-cabo.md`). O João perguntou se dava para emular só o cabo e mandar os botões: o cabo leva dados do jogo, não botões, e passar o cabo pela rede trava jogos de ação (a resposta do cabo vem em microssegundos; a rede leva ~7 ms). O João quer uma solução só para todos os jogos: fica o jeito atual com o save de cada um e a ROM de cada um achada no próprio celular pela impressão digital (ideia do João: o aviso pede o jogo do amigo; virou procura automática, porque só o arquivo idêntico funciona). Spec aprovada.
