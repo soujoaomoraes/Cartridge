@@ -282,14 +282,14 @@
     <string name="cartridge_java_controls_text">Na tela\n• Direcional: as setas do celular\n• 5: confirma (OK)\n• Soft◀ e Soft▶: os dois botões de baixo da tela do celular\n• C: volta e apaga\n• 123: mostra o teclado do celular (1 a 9, *, 0 e #)\n• 2468: para jogos que andam com 2, 4, 6 e 8, o direcional passa a mandar esses números (aceso = ligado; vale também no controle)\n• ☰ (segure): este menu\n\nNo controle\n• Direcional: setas\n• A = 5, B = C\n• X = Soft◀, Y e Start = Soft▶\n• L1 = *, R1 = #, L2 = 0\n• Select: este menu</string>
 
     <!-- Cartridge: jogar com amigos (spec 0015) -->
-    <string name="cartridge_netplay_title">Jogar com amigos</string>
+    <string name="cartridge_netplay_title">Jogar com amigos (beta)</string>
     <string name="cartridge_netplay_create">Criar partida</string>
     <string name="cartridge_netplay_create_summary">Os amigos entram pelo menu deste mesmo jogo, no celular deles.</string>
     <string name="cartridge_netplay_searching">Procurando partidas deste jogo na mesma rede…</string>
     <string name="cartridge_netplay_join_name">Entrar na partida de %1$s</string>
     <string name="cartridge_netplay_address_label">Ou digite o endereço</string>
     <string name="cartridge_netplay_address_join">Entrar</string>
-    <string name="cartridge_netplay_tip">Todos precisam estar na mesma rede Wi-Fi (ou no roteador de um dos celulares) e com o mesmo jogo aberto. Até 4 jogadores. Quem cria a partida é o jogador 1.</string>
+    <string name="cartridge_netplay_tip">Todos precisam estar na mesma rede Wi-Fi (ou no roteador de um dos celulares) e com o mesmo jogo aberto. Até 4 jogadores. Quem cria a partida é o jogador 1. Funciona melhor no Wi-Fi de 5 GHz. É beta: se algo der errado, conte para a gente no GitHub.</string>
     <string name="cartridge_netplay_hosting">Partida aberta: %1$d de %2$d jogando. Seu endereço: %3$s</string>
     <string name="cartridge_netplay_playing">Você é o jogador %1$d. %2$d jogando.</string>
     <string name="cartridge_netplay_connecting">Entrando na partida…</string>
@@ -308,13 +308,13 @@
     <string name="cartridge_netplay_error_state">Não deu para carregar o jogo da partida.</string>
     <string name="cartridge_netplay_saves_protected">Na partida de um amigo, nada é salvo no seu celular.</string>
     <string name="cartridge_netplay_blocked">Durante o jogo com amigos não dá para carregar nem reiniciar.</string>
-    <string name="cartridge_cabo_link_title">Cabo link</string>
+    <string name="cartridge_cabo_link_title">Cabo link (beta)</string>
     <string name="cartridge_cabo_link_create">Criar partida com %1$d GBAs</string>
     <string name="cartridge_cabo_link_join">Entrar na partida de %1$s · %2$d GBAs</string>
     <string name="cartridge_cabo_link_searching">Procurando partidas de cabo deste jogo na mesma rede…</string>
     <string name="cartridge_cabo_link_address_join">%1$d GBAs</string>
     <string name="cartridge_cabo_link_warning">O jogo fecha e reabre no modo cabo, a partir do último save feito dentro do jogo. O que você jogou depois dele se perde.</string>
-    <string name="cartridge_cabo_link_tip">Todos com o mesmo jogo de GBA e na mesma rede Wi-Fi. Cada celular roda todos os GBAs ligados e mostra o seu. Quem cria a partida é o GBA 1. Para digitar o endereço, escolha quantos GBAs tem a partida.</string>
+    <string name="cartridge_cabo_link_tip">Todos com o mesmo jogo de GBA e na mesma rede Wi-Fi. Cada celular roda todos os GBAs ligados e mostra o seu. Quem cria a partida é o GBA 1. Para digitar o endereço, escolha quantos GBAs tem a partida. Funciona melhor no Wi-Fi de 5 GHz. Por enquanto, todos jogam o mesmo arquivo de jogo; cada um com o próprio save e jogos diferentes (Pokémon Fire Red × Leaf Green) vêm numa próxima versão.</string>
     <string name="cartridge_cabo_link_created">Partida de cabo criada. No outro celular: mesmo jogo, ☰ › Cabo link.</string>
     <string name="cartridge_cabo_link_full">Esta partida de cabo já tem os %1$d GBAs ocupados. Você saiu dela.</string>
     <string name="cartridge_drive_synced_before_game">Save mais novo trazido do Google Drive.</string>

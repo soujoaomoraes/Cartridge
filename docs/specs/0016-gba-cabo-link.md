@@ -1,6 +1,6 @@
 # Spec 0016: cabo link do GBA pela rede (v1.3.0)
 
-**Status:** em implementação (OK do João em 2026-12-31); passos 1 a 3 feitos. **Criada:** 2026-12-31. **Atualizada:** 2026-12-31.
+**Status:** pronta (v1.3.0, beta). OK do João em 2026-12-31. **Criada:** 2026-12-31. **Atualizada:** 2026-12-31.
 
 ## O que é
 Dois a quatro celulares na mesma rede jogando GBA "ligados por cabo": Mario Kart Super Circuit, Mario Bros. Classic do Super Mario Advance, Four Swords, batalhas e trocas de Pokémon. O João quer manter o mGBA. A pesquisa (`docs/referencias/gba-cabo-link.md`) e o teste no RetroArch de 2026-12-31 mostraram o caminho: o núcleo **mGBA Splitscreen** roda 2 a 4 GBAs ligados dentro de um núcleo só (testado: Mario Bros. Classic a 60 quadros/s no M15), e o nosso "jogar com amigos" (`docs/arquitetura/jogar-com-amigos.md`) já faz o lockstep dos botões pela rede. Juntando os dois, **cada celular roda todos os GBAs** e pela rede passam só os botões.
@@ -27,8 +27,8 @@ Dois a quatro celulares na mesma rede jogando GBA "ligados por cabo": Mario Kart
 - [x] 1. Núcleo no `nucleos.yml` com o patch; Release `nucleos-2026-12-31`; `CoreID.MGBA_SPLITSCREEN` (fora da escolha de núcleos do GBA), `CaboLink` e `CaboLinkTest`. Teste no emulador (2026-12-31, Kirby & the Amazing Mirror): abre direto com 2 GBAs ligados ("link attached: 2 players"), mostra só o GBA escolhido; o estado salvo guarda os dois (GBA 1 voltou no menu de arquivos e o GBA 2 no título). Atalho de teste na versão de desenvolvimento: `adb shell setprop debug.cartridge.cabo 2` (ou `2:2` para ver o GBA 2); limpe depois.
 - [x] 2. Teste de determinismo no lockstep, conferência de RAM sem dessincronia por 5 minutos. Feito em 2026-12-31 em dois celulares, M15 (dono) e Moto G35 (convidado), com `scripts/teste-cabo-sincronia.sh`: 1150 toques aleatórios nos dois, do quadro 7191 ao 26434, nenhuma dessincronia. **Limites do teste:** a conferência resume só a RAM do GBA 1; cada GBA estava em "Um Jogador" (o cabo não trocou dados) e o jogo não tem relógio. Ficam para os passos 3 e 4: conferência com a RAM de todos os GBAs, teste com o cabo em uso (Mario Kart, Mario Bros. Classic) e com um jogo de relógio (Pokémon Ruby/Sapphire/Emerald).
 - [x] 3. Menu ☰ › **Cabo link** nos jogos de GBA (cria/entra na partida já no modo Splitscreen, com o número de jogadores da partida). Feito em 2026-12-31 (núcleo `nucleos-2026-12-31c`, conferência com a RAM de todos os GBAs) e testado no M15 × Moto G35 sem atalho de teste (ver Histórico).
-- [ ] 4. Teste entre o M15 e o Moto G35: Mario Bros. Classic e Mario Kart Super Circuit, medindo quadros/s e esperas.
-- [ ] 5. Documentação (`docs/arquitetura/cabo-link.md`, README, página) e v1.3.0 (Release com APK pede OK do João).
+- [x] 4. Teste entre o M15 e o Moto G35: Mario Bros. Classic e Mario Kart Super Circuit, medindo quadros/s e esperas.
+- [x] 5. Documentação (`docs/arquitetura/cabo-link.md`, README, página) e v1.3.0 (Release com APK pede OK do João).
 
 ## Plano do passo 3
 
@@ -77,3 +77,4 @@ Dois a quatro celulares na mesma rede jogando GBA "ligados por cabo": Mario Kart
 - 2026-12-31: **teste ao vivo M15 × Moto com o núcleo `nucleos-2026-12-31e`** (APK de desenvolvimento): M15 criou a partida (atalho `debug.cartridge.np`/`cabo`), Moto entrou no quadro 2539 já com o cabo ligado (tela P1/P2), Mario Bros. Battle jogado pelo cabo até o Game Over; 3 minutos e 732 toques aleatórios nos dois (`scripts/teste-cabo-sincronia.sh rodar`), até o quadro 15199: **sem dessincronia**. Rede 7,9 ms de ida e volta, margem de 2 quadros; o João acompanhou e achou "praticamente sem atraso".
 - 2026-12-31: **Mario Kart Super Circuit pelo cabo (M15 × Moto, núcleo `31e`):** Multi-Pak Link ligou (P1 no M15, P2 no Moto com "WAIT"), escolha de personagem e largada juntas, 2 minutos de corrida: cronômetros 1'57"91 × 1'57"90 (só a diferença entre as fotos), sem dessincronia. Cuidado no teste: toques aleatórios com o B tiram o P2 da tela do cabo e ele vai correr sozinho (pareceu defeito; não é); nos testes do Mario Kart, sem o B.
 - 2026-12-31: **Pokémon Emerald (relógio do cartucho), M15 × Moto:** abertura e começo do jogo nos dois GBAs, 3 minutos de toques (quadros 13866 a 26280), sem dessincronia. A troca pelo cabo não foi testada (precisa de um save com o Centro Pokémon). ROMs de teste do MEGA do João em `roms-teste/` (fora do git).
+- 2026-12-31: passo 5. "Cabo link (beta)" e "Jogar com amigos (beta)" no menu, com aviso de Wi-Fi 5 GHz e de que o save de cada um e jogos diferentes vêm depois (spec 0017); `docs/arquitetura/cabo-link.md`, README, página; v1.3.0 com OK do João.

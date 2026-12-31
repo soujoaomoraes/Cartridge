@@ -51,5 +51,6 @@ O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatór
 | v1.1 | 5 | 2026-12-30 | primeira estável; jogar com amigos (beta) na mesma rede, até 4 jogadores |
 | v1.2.0 | 6 | 2026-12-30 | saves no Google Drive (pasta "Cartridge" no Meu Drive) |
 | v1.2.1 | 7 | 2026-12-31 | acertos do Drive: e-mail na tela, reconectar a mesma conta, backup do Android, cópias visíveis (OK do João) |
+| v1.3.0 | 8 | 2026-12-31 | cabo link do GBA (beta), "Jogar com amigos (beta)" com aviso de Wi-Fi 5 GHz (OK do João) |
 
 A partir da v1.2.0 as versões têm três números (decisão do João, 2026-12-30): o terceiro é para correções (1.2.1), o do meio para novidades (1.3.0) e o primeiro para mudanças grandes (2.0.0). **Próxima novidade planejada: v1.3.0 = multiplayer do GBA por cabo link** (cada um com o seu jogo; trocar Pokémon, corridas, Bomberman), pesquisa feita em `docs/referencias/gba-cabo-link.md`: o único núcleo com cabo link no libretro é o gpSP (o VBA-M só tem fora do libretro; o mGBA não tem).

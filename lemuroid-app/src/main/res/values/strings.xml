@@ -364,14 +364,14 @@
     <string name="cartridge_java_controls_text">On screen\n• D-pad: the phone\'s arrow keys\n• 5: confirm (OK)\n• Soft◀ and Soft▶: the two keys under the phone\'s screen\n• C: back and delete\n• 123: shows the phone keypad (1 to 9, *, 0 and #)\n• 2468: for games that move with 2, 4, 6 and 8, the D-pad sends those numbers (lit = on; also on a controller)\n• ☰ (hold): this menu\n\nOn a controller\n• D-pad: arrows\n• A = 5, B = C\n• X = Soft◀, Y and Start = Soft▶\n• L1 = *, R1 = #, L2 = 0\n• Select: this menu</string>
 
     <!-- Cartridge: play with friends (spec 0015) -->
-    <string name="cartridge_netplay_title">Play with friends</string>
+    <string name="cartridge_netplay_title">Play with friends (beta)</string>
     <string name="cartridge_netplay_create">Create a match</string>
     <string name="cartridge_netplay_create_summary">Friends join from the menu of this same game on their phones.</string>
     <string name="cartridge_netplay_searching">Looking for matches of this game on the same network…</string>
     <string name="cartridge_netplay_join_name">Join %1$s\'s match</string>
     <string name="cartridge_netplay_address_label">Or type the address</string>
     <string name="cartridge_netplay_address_join">Join</string>
-    <string name="cartridge_netplay_tip">Everyone must be on the same Wi-Fi network (or on one phone\'s hotspot) with the same game open. Up to 4 players. The one who creates the match is player 1.</string>
+    <string name="cartridge_netplay_tip">Everyone must be on the same Wi-Fi network (or on one phone\'s hotspot) with the same game open. Up to 4 players. The one who creates the match is player 1. Works best on 5 GHz Wi-Fi. This is a beta: if something goes wrong, tell us on GitHub.</string>
     <string name="cartridge_netplay_hosting">Match open: %1$d of %2$d playing. Your address: %3$s</string>
     <string name="cartridge_netplay_playing">You are player %1$d. %2$d playing.</string>
     <string name="cartridge_netplay_connecting">Joining the match…</string>
@@ -390,13 +390,13 @@
     <string name="cartridge_netplay_error_state">Could not load the match\'s game.</string>
     <string name="cartridge_netplay_saves_protected">In a friend\'s match, nothing is saved on your phone.</string>
     <string name="cartridge_netplay_blocked">You can\'t load or restart while playing with friends.</string>
-    <string name="cartridge_cabo_link_title">Link cable</string>
+    <string name="cartridge_cabo_link_title">Link cable (beta)</string>
     <string name="cartridge_cabo_link_create">Create a match with %1$d GBAs</string>
     <string name="cartridge_cabo_link_join">Join %1$s\'s match · %2$d GBAs</string>
     <string name="cartridge_cabo_link_searching">Looking for link cable matches of this game on the same network…</string>
     <string name="cartridge_cabo_link_address_join">%1$d GBAs</string>
     <string name="cartridge_cabo_link_warning">The game closes and reopens in link cable mode, from the last in-game save. Anything played after it is lost.</string>
-    <string name="cartridge_cabo_link_tip">Everyone needs the same GBA game and the same Wi-Fi network. Each phone runs all the linked GBAs and shows its own. Whoever creates the match is GBA 1. To type the address, pick how many GBAs the match has.</string>
+    <string name="cartridge_cabo_link_tip">Everyone needs the same GBA game and the same Wi-Fi network. Each phone runs all the linked GBAs and shows its own. Whoever creates the match is GBA 1. To type the address, pick how many GBAs the match has. Works best on 5 GHz Wi-Fi. For now everyone plays the same game file; each player\'s own save and different games (Pokémon FireRed × LeafGreen) come in a later version.</string>
     <string name="cartridge_cabo_link_created">Link cable match created. On the other phone: same game, ☰ › Link cable.</string>
     <string name="cartridge_cabo_link_full">This link cable match already has all %1$d GBAs taken. You left it.</string>
     <string name="cartridge_drive_synced_before_game">Newer save brought from Google Drive.</string>

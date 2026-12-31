@@ -5,6 +5,7 @@
 - [`nucleos.md`](nucleos.md): núcleos, BIOS, Saturn, Wii e GameCube;
 - [`jogos-java.md`](jogos-java.md): Jogos Java (motor do J2ME Loader, fora do LibretroDroid);
 - [`jogar-com-amigos.md`](jogar-com-amigos.md): jogar com amigos na mesma rede (até 4, mudança no motor LibretroDroid);
+- [`cabo-link.md`](cabo-link.md): cabo link do GBA pela rede (mGBA Splitscreen + jogar com amigos);
 - [`ci.md`](ci.md): CI;
 - [`release.md`](release.md): APK;
 - [`pagina.md`](pagina.md): site.
