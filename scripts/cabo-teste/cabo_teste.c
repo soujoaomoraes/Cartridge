@@ -23,6 +23,7 @@
  *   --layout L         splitscreen_layout (padrão auto: foto com todos os GBAs; o app usa focus)
  *   --log 1            mostra o log do núcleo (padrão: escondido)
  *   --srm ARQ          save do jogo (.srm) posto na memória de save ao abrir, como o app faz
+ *   --carregar-vezes N quantas vezes o estado é carregado em seguida (padrão 1; teste da correção)
  *   --ram-em N         grava <saida>-ram-<N>.bin com a memória da conferência depois do quadro N
  *   --gravacao ARQ     botões de cada quadro tirados de uma partida gravada no app (quadros.txt de
  *                      "setprop debug.cartridge.gravar"; o roteiro é ignorado); use com
@@ -58,6 +59,7 @@ static long quadroAtual; /* quadro na linha do tempo do dono */
 static bool comBotoes = true;
 static uint16_t (*gravados)[MAX_PORTAS]; /* --gravacao: botões por quadro, a partir de gravadosDe */
 static long gravadosDe, nGravados;
+static int carregarVezes = 1;
 static const char* jogadores = "2";
 static const char* foco = "1";
 static char audio[16] = "player 1";
@@ -186,6 +188,14 @@ static int16_t entradaCb(unsigned port, unsigned device, unsigned index, unsigne
 		}
 	}
 	return 0;
+}
+
+/* Carrega o estado carregarVezes vezes seguidas (--carregar-vezes). */
+static bool carregarEstado(const void* dados, size_t n) {
+	for (int i = 0; i < carregarVezes; ++i) {
+		if (!core_unserialize(dados, n)) return false;
+	}
+	return true;
 }
 
 /* ---- partida gravada no app (Netplay::record) ---- */
@@ -400,6 +410,7 @@ int main(int argc, char** argv) {
 		else if (!strcmp(op, "--srm")) srm = v;
 		else if (!strcmp(op, "--gravacao")) lerGravacao(v);
 		else if (!strcmp(op, "--ram-em")) ramEm = atol(v);
+		else if (!strcmp(op, "--carregar-vezes")) carregarVezes = atoi(v);
 		else {
 			fprintf(stderr, "opção desconhecida: %s\n", op);
 			return 2;
@@ -465,7 +476,7 @@ int main(int argc, char** argv) {
 		memcpy(&n, dados + 8, 8);
 		if (16 + n > size) return 3;
 		escreverSave(dados + 16 + n, size - 16 - n);
-		if (!core_unserialize(dados + 16, n)) {
+		if (!carregarEstado(dados + 16, n)) {
 			fprintf(stderr, "o núcleo não carregou o estado\n");
 			return 3;
 		}
@@ -518,7 +529,7 @@ int main(int argc, char** argv) {
 				return 3;
 			}
 			fclose(f);
-			if (!core_unserialize(buf, size)) { /* o dono também recarrega, como no app */
+			if (!carregarEstado(buf, size)) { /* o dono também recarrega, como no app */
 				fprintf(stderr, "o dono não recarregou o estado\n");
 				return 3;
 			}
