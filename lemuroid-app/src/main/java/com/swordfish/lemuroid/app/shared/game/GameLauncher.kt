@@ -4,6 +4,7 @@ import android.app.Activity
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.app.mobile.feature.java.JavaGameActivity
+import com.swordfish.lemuroid.app.shared.game.netplay.CaboLink
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.common.displayToast
 import com.swordfish.lemuroid.lib.core.CoresSelection
@@ -44,7 +45,8 @@ class GameLauncher(
 
         GlobalScope.launch {
             val system = GameSystem.findById(game.systemId)
-            val coreConfig = coresSelection.getCoreConfigForSystem(system)
+            // Cartridge (spec 0016): na versão de desenvolvimento, o GBA pode abrir no modo cabo (teste).
+            val coreConfig = CaboLink.debugCoreConfig(system) ?: coresSelection.getCoreConfigForSystem(system)
             // Cartridge (spec 0014): o jogo Java não devolve resultado, então não há handleGameFinish para
             // reagendar as tarefas de fundo; não as cancela.
             if (system.id != SystemID.J2ME) gameLaunchTaskHandler.handleGameStart(activity.applicationContext)

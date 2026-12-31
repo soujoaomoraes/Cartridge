@@ -1,0 +1,135 @@
+Cartridge: o mGBA Splitscreen abre direto, sem a tela "HOW MANY PLAYERS?" (spec 0016).
+O numero de GBAs vem da opcao splitscreen_players e os GBAs sao montados no retro_load_game,
+para o save state ter tamanho desde o comeco (o jogar com amigos do Cartridge precisa dele).
+O tamanho do save state e guardado por partida, com folga para o save do jogo entrar depois.
+O save (.srm) tem o tamanho que o mGBA de sempre informa, para o mesmo arquivo servir nos dois.
+A RAM de trabalho do GBA 1 e exposta para a conferencia de dessincronia.
+Aplicado pelo nucleos.yml (MPL-2.0, como o mGBA).
+
+diff --git a/src/platform/libretro-splitscreen/instances.c b/src/platform/libretro-splitscreen/instances.c
+index f8534caf0..bf5be9af5 100644
+--- a/src/platform/libretro-splitscreen/instances.c
++++ b/src/platform/libretro-splitscreen/instances.c
+@@ -856,7 +856,9 @@ size_t sp_serialize_size(struct sp_manager* sp) {
+ 	for (int i = 0; i < sp->nPlayers; ++i) {
+ 		struct VFile* vfm = VFileMemChunk(NULL, 0);
+ 		mCoreSaveStateNamed(sp->players[i].core, vfm, SAVESTATE_SAVEDATA | SAVESTATE_RTC);
+-		total += vfm->size(vfm) + 4096; /* per-player padding for growth */
++		/* Cartridge: o save do jogo so entra no estado depois que o jogo o le pela
++		 * primeira vez (tipo autodetectado); a folga cobre o maior save (Flash 1M). */
++		total += vfm->size(vfm) + 4096 + GBA_SIZE_FLASH1M; /* per-player padding for growth */
+ 		vfm->close(vfm);
+ 	}
+ 	/* Coordinator bookkeeping is small (a table + event queues); its content
+@@ -947,10 +949,26 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size) {
+ 
+ /* ---- Memory interface ---- */
+ 
++/* Cartridge: tamanho do save como o mGBA de sempre informa (o tamanho real do tipo
++ * de save; 128 KB so enquanto o tipo nao e conhecido), para o mesmo arquivo .srm
++ * servir nos dois nucleos. */
++static size_t _spSaveSize(struct sp_player* p) {
++	struct GBA* gba = p->core->board;
++	if (gba->memory.savedata.type == GBA_SAVEDATA_AUTODETECT) {
++		return GBA_SIZE_FLASH1M;
++	}
++	return GBASavedataSize(&gba->memory.savedata);
++}
++
+ void* sp_memory_data(struct sp_manager* sp, unsigned id) {
+ 	if (id == RETRO_MEMORY_SAVE_RAM) {
+ 		return sp->players[0].saveData;
+ 	}
++	/* Cartridge: RAM de trabalho do GBA 1, para a conferencia de dessincronia do
++	 * jogar com amigos (sem ela, o Cartridge resumiria o estado inteiro). */
++	if (id == RETRO_MEMORY_SYSTEM_RAM) {
++		return ((struct GBA*) sp->players[0].core->board)->memory.wram;
++	}
+ 	/* TGB Dual convention: RETRO_MEMORY_GAMEBOY_1_SRAM + (n-1) — these ids are
+ 	 * frontend-defined subsystem memory types declared in the manifest; the
+ 	 * core maps them to players 1..3. */
+@@ -962,10 +980,13 @@ void* sp_memory_data(struct sp_manager* sp, unsigned id) {
+ 
+ size_t sp_memory_size(struct sp_manager* sp, unsigned id) {
+ 	if (id == RETRO_MEMORY_SAVE_RAM) {
+-		return sp->players[0].saveSize;
++		return _spSaveSize(&sp->players[0]); /* Cartridge */
++	}
++	if (id == RETRO_MEMORY_SYSTEM_RAM) {
++		return GBA_SIZE_EWRAM; /* Cartridge */
+ 	}
+ 	if (id >= 0x100 && id < 0x100 + SP_MAX_PLAYERS - 1) {
+-		return sp->players[id - 0x100 + 1].saveSize;
++		return _spSaveSize(&sp->players[id - 0x100 + 1]); /* Cartridge */
+ 	}
+ 	return 0;
+ }
+diff --git a/src/platform/libretro-splitscreen/libretro.c b/src/platform/libretro-splitscreen/libretro.c
+index 18eb2ec87..12a45bec9 100644
+--- a/src/platform/libretro-splitscreen/libretro.c
++++ b/src/platform/libretro-splitscreen/libretro.c
+@@ -48,6 +48,7 @@ static bool havePath;
+ static bool pendingLoad;    /* deferred until first retro_run (options ready) */
+ static int pendingPlayers;
+ static bool menuActive;     /* in-core boot menu (single-ROM quick path) */
++static size_t serializeSizeCached; /* Cartridge: tamanho do save state desta partida */
+ static unsigned lastWidth = 240;
+ static unsigned lastHeight = 160;
+ 
+@@ -746,14 +747,21 @@ bool retro_load_game(const struct retro_game_info* game) {
+ 		havePath = false;
+ 	}
+ 	_readOptions();
+-	/* Quick path: N copies of this one ROM. The count is chosen on the boot
+-	 * menu (defaulting to the persisted option) instead of requiring a trip
+-	 * to Core Options on every load. */
+-	pendingPlayers = 2;
+-	pendingLoad = true;
+-	menuActive = true;
+-	spMenuStart(playersOpt);
+-	return true;
++	/* Cartridge: sem a tela "HOW MANY PLAYERS?". O numero de GBAs vem da opcao
++	 * splitscreen_players (o Cartridge a passa antes de carregar) e os GBAs sao
++	 * montados aqui, para o save state ter tamanho desde o comeco: o jogar com
++	 * amigos do Cartridge manda o estado inicial assim que o jogo abre. */
++	pendingPlayers = playersOpt;
++	pendingLoad = false;
++	menuActive = false;
++	serializeSizeCached = 0;
++	_readOptions(); /* de novo: a vista escolhida so vale depois de saber quantos GBAs */
++	bool loaded = _doLoad(pendingPlayers, romCopy, romCopySize, havePath ? romPath : NULL);
++	/* Cada GBA tem a propria copia da ROM: esta nao serve mais. */
++	free(romCopy);
++	romCopy = NULL;
++	romCopySize = 0;
++	return loaded;
+ }
+ 
+ bool retro_load_game_special(unsigned game_type, const struct retro_game_info* info, size_t num_info) {
+@@ -811,6 +819,7 @@ void retro_unload_game(void) {
+ 	memset(&vid, 0, sizeof(vid));
+ 	pendingLoad = false;
+ 	menuActive = false;
++	serializeSizeCached = 0; /* Cartridge */
+ 	spMenuStart(playersOpt); /* re-arm; default = the persisted option */
+ }
+ 
+@@ -829,12 +838,13 @@ size_t retro_serialize_size(void) {
+ 		return 0;
+ 	}
+ 	/* Fixed at first call per session via the padded measure in instances.c:
+-	 * the value must never INCREASE during a session, so measure generously. */
+-	static size_t cached = 0;
+-	if (!cached) {
+-		cached = sp_serialize_size(&sp);
++	 * the value must never INCREASE during a session, so measure generously.
++	 * Cartridge: guardado por partida (zerado ao carregar e ao descarregar),
++	 * porque o numero de GBAs pode mudar de uma partida para outra. */
++	if (!serializeSizeCached) {
++		serializeSizeCached = sp_serialize_size(&sp);
+ 	}
+-	return cached;
++	return serializeSizeCached;
+ }
+ 
+ bool retro_serialize(void* data, size_t size) {

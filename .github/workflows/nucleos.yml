@@ -19,6 +19,7 @@ env:
   FAKE08_COMMIT: 814991a2571ad3970e386cef48f3b148aa1c27b9
   TIC80_COMMIT: 3f80fb39cdb07e1d4d71ec631edae0b6dc94dd21
   FLYCAST_COMMIT: fca27f0acddac84e997ecf4bfb2e6e12a8df8ecc
+  MGBA_SPLITSCREEN_COMMIT: a8cb708e04be7d0ba8eabfd6b44349a43bc59607
   NDK_VERSION: 30.0.16248370
 
 jobs:
@@ -209,5 +210,47 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: flycast-fonte
+          path: out
+          retention-days: 90
+
+  # Cabo link do GBA (spec 0016): mGBA Splitscreen (MPL-2.0), 2 a 4 GBAs ligados num núcleo só.
+  # Só entra no modo cabo; o GBA de sempre continua no mGBA do Lemuroid.
+  mgba-splitscreen:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cartridge
+          sparse-checkout: cartridge-cores/patches
+      - name: Baixar o mGBA Splitscreen (MPL-2.0) e aplicar o patch do Cartridge
+        run: |
+          git clone https://github.com/Spuds0588/mgba-splitscreen.git src
+          git -C src checkout "$MGBA_SPLITSCREEN_COMMIT"
+          git -C src apply -v "$GITHUB_WORKSPACE/cartridge/cartridge-cores/patches/mgba-splitscreen-sem-menu.patch"
+      - name: NDK fixo
+        run: |
+          NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          [ -d "$NDK" ] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          echo "NDK=$NDK" >> "$GITHUB_ENV"
+      - name: Compilar
+        run: |
+          cmake -S src -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=${{ matrix.abi }} -DANDROID_PLATFORM=android-24 \
+            -DLIBMGBA_ONLY=ON -DBUILD_LIBRETRO_SPLITSCREEN=ON
+          cmake --build build --target mgba_splitscreen_libretro -j4
+          mkdir -p "out/${{ matrix.abi }}"
+          so="out/${{ matrix.abi }}/libmgba_splitscreen_libretro_android.so"
+          cp "$(find build -name 'mgba_splitscreen_libretro.so' | head -1)" "$so"
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" "$so"
+          cp src/LICENSE out/mgba-splitscreen-LICENSE.txt
+          cp cartridge/cartridge-cores/patches/mgba-splitscreen-sem-menu.patch out/
+          (cd out && sha256sum */*.so | tee SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mgba-splitscreen-${{ matrix.abi }}
           path: out
           retention-days: 90

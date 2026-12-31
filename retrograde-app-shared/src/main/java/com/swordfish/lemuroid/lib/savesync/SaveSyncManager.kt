@@ -41,9 +41,10 @@ abstract class SaveSyncManager {
 
         val chunks =
             mutableListOf<String>().apply {
-                add(systems.joinToString(", ") { context.getString(it.shortTitleResId) })
+                // Cartridge (spec 0016): o núcleo do cabo link do GBA não é de nenhum console; mostra o nome dele.
+                if (systems.isNotEmpty()) add(systems.joinToString(", ") { context.getString(it.shortTitleResId) })
 
-                if (systemHasMultipleCores) {
+                if (systemHasMultipleCores || systems.isEmpty()) {
                     add(coreID.coreDisplayName)
                 }
 
