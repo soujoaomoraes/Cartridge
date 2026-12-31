@@ -23,6 +23,7 @@
  *   --layout L         splitscreen_layout (padrão auto: foto com todos os GBAs; o app usa focus)
  *   --log 1            mostra o log do núcleo (padrão: escondido)
  *   --srm ARQ          save do jogo (.srm) posto na memória de save ao abrir, como o app faz
+ *   --ram-em N         grava <saida>-ram-<N>.bin com a memória da conferência depois do quadro N
  *   --gravacao ARQ     botões de cada quadro tirados de uma partida gravada no app (quadros.txt de
  *                      "setprop debug.cartridge.gravar"; o roteiro é ignorado); use com
  *                      --carregar entrada-<quadro>.bin para refazer a partida e comparar os resumos
@@ -377,6 +378,7 @@ int main(int argc, char** argv) {
 		return 2;
 	}
 	const char *nucleo = argv[1], *rom = argv[2], *saida = argv[4];
+	long ramEm = -1;
 	long quadros = 600, salvarEm = -1, antes = 0, fotosCada = 0, estadoCada = 0;
 	const char *carregar = NULL, *arqEstado = NULL, *fotos = NULL, *srm = NULL;
 	for (int i = 5; i + 1 < argc; i += 2) {
@@ -397,6 +399,7 @@ int main(int argc, char** argv) {
 		else if (!strcmp(op, "--log")) mostrarLog = atoi(v) != 0;
 		else if (!strcmp(op, "--srm")) srm = v;
 		else if (!strcmp(op, "--gravacao")) lerGravacao(v);
+		else if (!strcmp(op, "--ram-em")) ramEm = atol(v);
 		else {
 			fprintf(stderr, "opção desconhecida: %s\n", op);
 			return 2;
@@ -490,6 +493,15 @@ int main(int argc, char** argv) {
 		}
 		fputc('\n', resumos);
 		if (naLista(fotos, q) || (fotosCada > 0 && q % fotosCada == 0)) foto(saida, q);
+		if (q == ramEm) {
+			char arq[512];
+			snprintf(arq, sizeof(arq), "%s-ram-%ld.bin", saida, q);
+			FILE* f = fopen(arq, "wb");
+			const void* ram = core_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+			size_t n = core_get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
+			if (f && ram) fwrite(ram, 1, n, f);
+			if (f) fclose(f);
+		}
 		++quadroAtual;
 		if (q == salvarEm && arqEstado) {
 			/* Dono: o estado depois do quadro K; o convidado segue do quadro K + 1. */
