@@ -30,6 +30,36 @@ Dois a quatro celulares na mesma rede jogando GBA "ligados por cabo": Mario Kart
 - [ ] 4. Teste entre o M15 e o Moto G35: Mario Bros. Classic e Mario Kart Super Circuit, medindo quadros/s e esperas.
 - [ ] 5. Documentação (`docs/arquitetura/cabo-link.md`, README, página) e v1.3.0 (Release com APK pede OK do João).
 
+## Plano do passo 3
+
+### Como fica para o jogador
+1. No jogo de GBA, ☰ › **Cabo link** (ao lado de "Jogar com amigos", só nos jogos de GBA).
+2. A tela mostra:
+   - **Criar partida com 2 GBAs / 3 GBAs / 4 GBAs**.
+   - **Partidas de cabo achadas na rede** ("Entrar na partida de Galaxy M15 · 2 GBAs").
+   - Campo de endereço, como no "Jogar com amigos" (com o nº de GBAs escolhido).
+   - Aviso: "O jogo recomeça do último save do próprio jogo" (o estado do mGBA normal não passa para o modo cabo).
+3. Ao escolher, o jogo fecha e reabre sozinho no modo cabo: o dono mostra o GBA 1 e o convidado, o GBA que o dono der a ele.
+
+### Como funciona por dentro
+- **Nº de GBAs no nome da partida:** `gameId` = `gba/<título>#cabo<N>`. A busca na rede já filtra pelo `gameId`; a tela do cabo procura os três (`#cabo2`, `#cabo3`, `#cabo4`), e o convidado sabe N antes de abrir o núcleo. O motor já recusa quem chega com outro `gameId` (`DIFFERENT_GAME`), então a partida normal e a do cabo nunca se misturam.
+- **Reabrir no modo cabo:** novo resultado do menu `RESULT_CABO_LINK` (papel, N, endereço, porta). O `BaseGameActivity` fecha o jogo (salva como sempre) e pede ao `GameLauncher` para reabrir com `CaboLink.coreConfig(N, 1)` e uma ação pendente (criar ou entrar), levada nos extras do intent.
+- **Ação pendente:** o `BaseGameScreenViewModel`, depois que o jogo carregou, chama `CartridgeNetplay.host`/`join` com o `gameId` do cabo (mesmo ponto do atalho de teste atual).
+- **Tela do convidado:** ao entrar (`Event.Joined(player)`), o app troca `splitscreen_focus_player` e `splitscreen_audio` para o GBA dele com `LibretroDroidSession.updateVariables` (o núcleo lê essas opções a cada quadro e elas não fazem parte do estado do jogo).
+- **Saves:** iguais ao "jogar com amigos": o convidado não grava nada; o dono grava o `.srm` do GBA 1 (o mesmo do mGBA normal) e o estado automático fica na pasta `mgba_splitscreen`.
+- **Sair:** "Sair da partida" fecha o jogo e reabre no mGBA normal? Proposta: não; sair da partida deixa o jogo no modo cabo até fechar (mais simples e sem surpresa).
+
+### Conferência de todos os GBAs (achado da revisão do passo 2)
+- No patch, `RETRO_MEMORY_SYSTEM_RAM` passa a devolver um bloco de 256 KB com as RAMs de trabalho de todos os GBAs combinadas por XOR, atualizado ao fim de cada `retro_run` (~256 KB por GBA por quadro, barato). Assim a conferência do motor vê uma dessincronia em qualquer GBA. Nova Release `nucleos-*`.
+
+### Testes antes do código
+- `CaboLinkTest`: `gameId` do cabo com N; leitura de N a partir do `gameId` achado na rede (2 a 4, e recusa de valores fora disso); ação pendente ida e volta pelo `Bundle`.
+- Teste do menu: "Cabo link" aparece só no GBA.
+- Teste manual: M15 cria com 2 GBAs, Moto acha na lista e entra; cada um vê o seu GBA; Mario Bros. Classic no "Multi Jogadores" (passo 4 com Mario Kart).
+
+### Arquivos
+- `CaboLink.kt` (gameId, N, ação pendente), `CartridgeNetplay.kt` (aceitar `gameId` de fora), `NetplayDiscovery.kt` (busca por vários `gameId`), nova `GameMenuCaboLinkScreen.kt`, `GameMenuHomeScreen.kt`/`GameMenuNavigationRoutes.kt`/`GameMenuActivity.kt` (rota nova), `GameMenuContract.kt` (`RESULT_CABO_LINK`), `BaseGameActivity.kt` e `BaseGameScreenViewModel.kt` (reabrir e ação pendente), `GameLauncher.kt` (coreConfig de fora), textos em `strings.xml` (en e pt-BR). Mudanças nos arquivos do Lemuroid com comentário `Cartridge`.
+
 ## Histórico
 - 2026-12-30: pesquisa (gpSP × mGBA); o João prefere manter o mGBA.
 - 2026-12-31: RetroArch: cabo do Splitscreen funciona num celular só; o netplay do RetroArch não serve com esse núcleo (estado só existe depois da tela de jogadores). Rascunho desta spec.
