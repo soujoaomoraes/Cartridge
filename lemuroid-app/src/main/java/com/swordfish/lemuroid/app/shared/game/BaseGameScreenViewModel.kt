@@ -129,6 +129,7 @@ class BaseGameScreenViewModel(
         // Cartridge: jogar com amigos (v2, spec 0015).
         viewModelScope.launch {
             CartridgeNetplay.events.collect {
+                if (it is CartridgeNetplay.Event.Joined && !fitsCableMatch(it.player)) return@collect
                 sideEffects.showToast(netplayMessage(it))
                 if (it is CartridgeNetplay.Event.Joined) showOwnGba(it.player) // Cartridge (spec 0016)
             }
@@ -139,7 +140,6 @@ class BaseGameScreenViewModel(
         }
     }
 
-    // Cartridge: avisos do jogo com amigos.
     // Cartridge (spec 0016): o jogo reabriu no modo cabo pelo ☰ › Cabo link; cria ou entra na partida.
     private fun startCaboLink(game: Game): Unit? {
         val request = caboLinkRequest ?: return null
@@ -155,12 +155,24 @@ class BaseGameScreenViewModel(
     // guardada para as opções do núcleo não voltarem ao GBA 1 quando o menu as atualiza.
     private var shownGba: Int? = null
 
+    // Cartridge (spec 0016): o motor aceita até 4 celulares; quem passa do número de GBAs da partida
+    // de cabo sai sozinho e é avisado.
+    private fun fitsCableMatch(player: Int): Boolean {
+        val request = caboLinkRequest ?: return true
+        if (CaboLink.fits(request.players, player)) return true
+        CartridgeNetplay.leave()
+        sideEffects.showToast(appContext.getString(R.string.cartridge_cabo_link_full, request.players))
+        return false
+    }
+
     private fun showOwnGba(player: Int) {
         if (systemCoreConfig.coreID != CoreID.MGBA_SPLITSCREEN) return
+        if (caboLinkRequest?.let { CaboLink.fits(it.players, player) } == false) return
         shownGba = player
         viewModelScope.launch { updateCoreVariables() }
     }
 
+    // Cartridge: avisos do jogo com amigos.
     private fun netplayMessage(event: CartridgeNetplay.Event): String =
         when (event) {
             CartridgeNetplay.Event.Created ->
@@ -345,13 +357,14 @@ class BaseGameScreenViewModel(
         }
     }
 
-    fun requestFinish() {
+    // Cartridge (spec 0016): diz se o fim começou (o ☰ › Cabo link só reabre o jogo nesse caso).
+    fun requestFinish(): Boolean {
         val currentState = state.value
         if (currentState.session != SessionState.Ready) {
             sideEffects.requestSuccessfulFinish()
-            return
+            return true
         }
-        if (currentState.busy) return
+        if (currentState.busy) return false
         mutableState.update { it.copy(busy = true, exiting = true) }
         CartridgeNetplay.leave() // Cartridge: avisa os amigos já
         val protectsSaves = CartridgeNetplay.protectsSaves
@@ -363,6 +376,7 @@ class BaseGameScreenViewModel(
             }
             sideEffects.requestSuccessfulFinish()
         }
+        return true
     }
 
     fun requestBackgroundSave() {
@@ -393,7 +407,7 @@ class BaseGameScreenViewModel(
             // Cartridge (spec 0016): no modo cabo, o convidado continua no próprio GBA.
             val shown = shownGba?.let { CaboLink.shownGbaVariables(it) }.orEmpty()
             val variables =
-                (options + shown)
+                (options.associateBy { it.key } + shown.associateBy { it.key }).values
                     .map { Variable(it.key, it.value) }
                     .toTypedArray()
             LibretroDroidSession.updateVariables(*variables)

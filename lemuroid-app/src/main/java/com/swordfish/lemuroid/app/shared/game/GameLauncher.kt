@@ -34,11 +34,14 @@ class GameLauncher(
         // Cartridge (spec 0016): reabre o jogo no modo cabo depois que o processo do jogo antigo
         // soltar a trava (ele ainda está fechando quando o resultado chega).
         gameLaunchTaskHandler.caboLinkRelaunch = { activity, game, leanback, request ->
-            GlobalScope.launch(Dispatchers.Main) {
+            withContext(Dispatchers.IO) {
                 withTimeoutOrNull(RELAUNCH_WAIT_MS) {
                     while (GameProcessLock.isHeldByAnotherProcess(activity.applicationContext)) delay(100)
                 }
-                launchGameAsync(activity, game, loadSave = false, leanback = leanback, caboLink = request)
+            }
+            withContext(Dispatchers.Main) {
+                !activity.isFinishing &&
+                    launchGameAsync(activity, game, loadSave = false, leanback = leanback, caboLink = request)
             }
         }
     }

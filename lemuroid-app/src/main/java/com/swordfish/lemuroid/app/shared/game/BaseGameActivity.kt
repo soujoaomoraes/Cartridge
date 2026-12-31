@@ -401,7 +401,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             // Cartridge (spec 0016): ☰ › Cabo link fecha o jogo (salvando como sempre) e o reabre no modo cabo.
             (data?.getSerializableExtra(GameMenuContract.RESULT_CABO_LINK) as? CaboLink.Request)?.let {
                 pendingCaboLink = it
-                baseGameScreenViewModel.requestFinish()
+                if (!baseGameScreenViewModel.requestFinish()) pendingCaboLink = null
             }
             if (data?.hasExtra(GameMenuContract.RESULT_CHANGE_DISK) == true) {
                 val index = data.getIntExtra(GameMenuContract.RESULT_CHANGE_DISK, 0)

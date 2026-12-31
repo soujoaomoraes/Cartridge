@@ -71,7 +71,7 @@ fun GameMenuCaboLinkScreen(
     val status by CartridgeNetplay.status.collectAsState()
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         if (coreConfig.coreID == CoreID.MGBA_SPLITSCREEN && status.active) {
-            ActiveCableMatch(status, onChoice)
+            ActiveCableMatch(status, CaboLink.playersOf(coreConfig) ?: CartridgeNetplay.MAX_PLAYERS, onChoice)
         } else {
             NewCableMatch(game, onChoice)
         }
@@ -81,6 +81,7 @@ fun GameMenuCaboLinkScreen(
 @Composable
 private fun ActiveCableMatch(
     status: CartridgeNetplay.Status,
+    players: Int,
     onChoice: (CaboLink.Request?) -> Unit,
 ) {
     val text =
@@ -89,7 +90,7 @@ private fun ActiveCableMatch(
                 stringResource(
                     R.string.cartridge_netplay_hosting,
                     status.players,
-                    CartridgeNetplay.MAX_PLAYERS,
+                    players,
                     remember { NetplayDiscovery.localAddress() } ?: "?",
                 )
             status.phase == CartridgeNetplay.Phase.RUNNING ->
@@ -157,7 +158,7 @@ private fun NewCableMatch(
         for (players in CaboLink.MIN_PLAYERS..CaboLink.MAX_PLAYERS) {
             OutlinedButton(
                 modifier = Modifier.weight(1f),
-                enabled = address.count { it == '.' } == 3,
+                enabled = CaboLink.isAddress(address),
                 onClick = { onChoice(CaboLink.Request.Join(players, address.trim(), CartridgeNetplay.PORT)) },
             ) {
                 Text(stringResource(R.string.cartridge_cabo_link_address_join, players))

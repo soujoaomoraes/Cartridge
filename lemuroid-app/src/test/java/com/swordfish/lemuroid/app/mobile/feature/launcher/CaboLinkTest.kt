@@ -125,4 +125,30 @@ class CaboLinkTest {
         assertFalse(CaboLink.isAvailable(SystemID.GB.dbname))
         assertFalse(CaboLink.isAvailable(SystemID.SNES.dbname))
     }
+
+    @Test
+    fun aGuestBeyondTheGbasOfTheMatchDoesNotFit() {
+        assertTrue(CaboLink.fits(players = 2, player = 2))
+        assertFalse(CaboLink.fits(players = 2, player = 3))
+        assertFalse(CaboLink.fits(players = 3, player = 4))
+        assertTrue(CaboLink.fits(players = 4, player = 4))
+        assertFalse(CaboLink.fits(players = 2, player = 0))
+    }
+
+    @Test
+    fun theOpenMatchKnowsHowManyGbasItHas() {
+        assertEquals(3, CaboLink.playersOf(CaboLink.coreConfig(CaboLink.Request.Host(3))))
+        val normal = GameSystem.findById(SystemID.GBA.dbname).systemCoreConfigs.first()
+        assertNull(CaboLink.playersOf(normal))
+    }
+
+    @Test
+    fun onlyRealAddressesCanBeTyped() {
+        assertTrue(CaboLink.isAddress("192.168.1.4"))
+        assertTrue(CaboLink.isAddress(" 10.0.0.255 "))
+        assertFalse(CaboLink.isAddress("..."))
+        assertFalse(CaboLink.isAddress("192.168.1"))
+        assertFalse(CaboLink.isAddress("192.168.1.256"))
+        assertFalse(CaboLink.isAddress("a.b.c.d"))
+    }
 }

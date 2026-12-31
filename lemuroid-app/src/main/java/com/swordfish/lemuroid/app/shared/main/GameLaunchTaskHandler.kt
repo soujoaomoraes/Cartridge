@@ -11,9 +11,7 @@ import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
 import com.swordfish.lemuroid.app.shared.storage.cache.CacheCleanerWork
 import com.swordfish.lemuroid.ext.feature.review.ReviewManager
 import com.swordfish.lemuroid.lib.library.db.entity.Game
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 class GameLaunchTaskHandler(
     private val reviewManager: ReviewManager,
@@ -24,18 +22,22 @@ class GameLaunchTaskHandler(
      * já depende deste objeto, então o caminho contrário criaria um ciclo).
      */
     @Volatile
-    var caboLinkRelaunch: ((activity: Activity, game: Game, leanback: Boolean, request: CaboLink.Request) -> Unit)? = null
+    var caboLinkRelaunch: (suspend (activity: Activity, game: Game, leanback: Boolean, request: CaboLink.Request) -> Boolean)? =
+        null
 
     fun handleGameStart(context: Context) {
         cancelBackgroundWork(context)
     }
 
+    // Cartridge (spec 0016): devolve true quando o jogo foi reaberto no modo cabo (quem chamou não deve
+    // se fechar, para receber o resultado do jogo reaberto).
     suspend fun handleGameFinish(
         enableRatingFlow: Boolean,
         activity: Activity,
         resultCode: Int,
         data: Intent?,
-    ) {
+    ): Boolean {
+        if (resultCode == Activity.RESULT_OK && relaunchInCableMode(activity, data)) return true
         rescheduleBackgroundWork(activity.applicationContext)
         when (resultCode) {
             Activity.RESULT_OK -> handleSuccessfulGameFinish(activity, enableRatingFlow, data)
@@ -52,6 +54,19 @@ class GameLaunchTaskHandler(
                     data?.getStringExtra(BaseGameActivity.PLAY_GAME_RESULT_ERROR),
                 )
         }
+        return false
+    }
+
+    // Cartridge (spec 0016): reabre no modo cabo, sem pedir avaliação no meio.
+    private suspend fun relaunchInCableMode(
+        activity: Activity,
+        data: Intent?,
+    ): Boolean {
+        val caboLink = data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_CABO_LINK) as? CaboLink.Request
+        val game = data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_GAME) as? Game
+        if (caboLink == null || game == null) return false
+        val leanback = data.getBooleanExtra(BaseGameActivity.PLAY_GAME_RESULT_LEANBACK, false)
+        return caboLinkRelaunch?.invoke(activity, game, leanback, caboLink) == true
     }
 
     private fun cancelBackgroundWork(context: Context) {
@@ -81,14 +96,6 @@ class GameLaunchTaskHandler(
         enableRatingFlow: Boolean,
         data: Intent?,
     ) {
-        // Cartridge (spec 0016): reabre no modo cabo, sem pedir avaliação no meio.
-        val caboLink = data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_CABO_LINK) as? CaboLink.Request
-        val game = data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_GAME) as? Game
-        if (caboLink != null && game != null) {
-            val leanback = data.getBooleanExtra(BaseGameActivity.PLAY_GAME_RESULT_LEANBACK, false)
-            withContext(Dispatchers.Main) { caboLinkRelaunch?.invoke(activity, game, leanback, caboLink) }
-            return
-        }
         val duration =
             data?.extras?.getLong(BaseGameActivity.PLAY_GAME_RESULT_SESSION_DURATION)
                 ?: 0L

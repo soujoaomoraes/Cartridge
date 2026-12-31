@@ -63,6 +63,27 @@ object CaboLink {
         return players.takeIf { it in MIN_PLAYERS..MAX_PLAYERS }
     }
 
+    /**
+     * O jogador [player] (contado de 1) cabe numa partida de [players] GBAs? O motor aceita até 4
+     * celulares em qualquer partida; quem passa do número de GBAs sai sozinho.
+     */
+    fun fits(
+        players: Int,
+        player: Int,
+    ): Boolean = player in 1..players
+
+    /** Número de GBAs do núcleo aberto no modo cabo, ou nulo se não for o modo cabo. */
+    fun playersOf(coreConfig: SystemCoreConfig): Int? {
+        if (coreConfig.coreID != CoreID.MGBA_SPLITSCREEN) return null
+        return coreConfig.defaultSettings.firstOrNull { it.key == "splitscreen_players" }?.value?.toIntOrNull()
+    }
+
+    /** Endereço IPv4 completo (quatro números de 0 a 255), para não fechar o jogo à toa. */
+    fun isAddress(text: String): Boolean {
+        val parts = text.trim().split('.')
+        return parts.size == 4 && parts.all { part -> part.length in 1..3 && part.all { it.isDigit() } && part.toInt() <= 255 }
+    }
+
     /** Opções que trocam a tela e o som para o GBA [player] (contado de 1) com o jogo rodando. */
     fun shownGbaVariables(player: Int): List<CoreVariable> =
         listOf(
