@@ -19,6 +19,7 @@ App Android de emulação, fork público de `Swordfish90/Lemuroid` (GPLv3), com 
 - **Fácil de atualizar com o upstream:** não renomeie pacotes nem arquivos do Lemuroid. Código novo em arquivos novos; mudanças pequenas nos originais, marcadas com um comentário `Cartridge`.
 - `cartridge-j2me` é Apache-2.0 e nunca depende do código GPL do app. Nada de código EPL no repo nem no APK (o 3D da Nokia fica no repo `cartridge-m3g`; `SemCodigoEplTest`).
 - Nunca subir `.so` dos núcleos, jogos (ROMs), BIOS nem segredos para o git.
+- **Beta:** recurso novo ou ainda pouco testado (poucos aparelhos, poucos usuários) sai marcado como **beta** no app e nas notas da Release; melhoramos conforme os relatos (decisão do João, 2026-12-31).
 - Push, PR e merge do Cartridge liberados pelo João ("não fica me pedindo confirmação"); Releases só de núcleos (`nucleos-*`) também. **Release com APK pede OK do João a cada vez.**
 
 ## Onde paramos (2026-12-30)

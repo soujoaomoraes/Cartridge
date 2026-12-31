@@ -53,6 +53,9 @@ No cabo link de hoje (spec 0016), cada celular roda todos os GBAs com **uma ROM 
 - Tamanho certo do save dos GBAs 2 a 4 (o mesmo cuidado do `_spSaveSize` do GBA 1) e o tipo de save (Flash 128 KB nos Pokémon da 3ª geração) detectado de novo ao trocar.
 - Nova Release `nucleos-*`.
 
+### Beta
+- Sai como **beta**, junto com "Cabo link (beta)" e "Jogar com amigos (beta)": testado só no M15 e no Moto G35. Melhora conforme os relatos de quem usar.
+
 ### Riscos
 - **Relógio do cartucho:** hoje todos os GBAs partem do mesmo instante fixo (`RTC_FAKE_EPOCH`), para não dessincronizar. Ruby/Sapphire/Emerald guardam a hora no save; com outro relógio, eventos por hora podem ficar estranhos. Fire Red/Leaf Green não têm relógio. Medir no teste; se atrapalhar, o dono manda a hora dele na entrada.
 - **Save estragado** se alguém sair no meio da troca: cópia de segurança e aviso no menu.
@@ -69,3 +72,4 @@ No cabo link de hoje (spec 0016), cada celular roda todos os GBAs com **uma ROM 
 ## Histórico
 - 2026-12-31: pesquisa (`docs/referencias/pokemon-cabo.md`). O João perguntou se dava para emular só o cabo e mandar os botões: o cabo leva dados do jogo, não botões, e passar o cabo pela rede trava jogos de ação (a resposta do cabo vem em microssegundos; a rede leva ~7 ms). O João quer uma solução só para todos os jogos: fica o jeito atual com o save de cada um e a ROM de cada um achada no próprio celular pela impressão digital (ideia do João: o aviso pede o jogo do amigo; virou procura automática, porque só o arquivo idêntico funciona). Spec aprovada.
 - 2026-12-31: ideia do João: entrar com o **estado atual** de cada um, não com o último save; cada um continua de onde estava (como no VBA), com uma tela "Conectando…" curta. Nada volta pela rede na saída (cada celular roda todos os GBAs; cada um guarda o próprio). Spec ajustada.
+- 2026-12-31: decisão do João: estes recursos saem como **beta**; o mesmo vale para qualquer recurso ainda pouco testado. Melhoramos conforme os relatos.
