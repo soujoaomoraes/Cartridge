@@ -52,6 +52,13 @@ Com o arquivo no cache, a linha pode usar `-` no lugar da URL até a Release exi
 - **Teste no emulador (2026-12-28):** 240p Test Suite (GPL, Artemio Urbina) em `ROMs/dc/`. Com a GPU do PC o emulador mostra tela preta (`cannot delete VAO 0`, defeito do tradutor de GPU do emulador); com `-gpu swiftshader_indirect` funciona: imagem inteira (com o patch), direcional, A e B certos, tempo real e salvamento automático ao sair. (O ☰ abre o menu quando é **segurado**; um toque rápido do `adb input` não abre.)
 - **Teste no celular do João (Galaxy M15, 2026-12-28):** velocidade cheia no 240p Test Suite (relógio do Lag Test: 20,6 s de jogo em ~20 s reais), imagem na altura inteira deitado, direcional, A, B e menu certos. Jogo comercial pesado ainda não testado.
 
+## Cabo link do GBA (spec 0016, 2026-12-31)
+- **Núcleo:** mGBA Splitscreen (MPL-2.0, `Spuds0588/mgba-splitscreen` @ `a8cb708`), job `mgba-splitscreen` do `nucleos.yml` (CMake, `-DLIBMGBA_ONLY=ON -DBUILD_LIBRETRO_SPLITSCREEN=ON`, `arm64-v8a` e `x86_64`, ~1,6 MB cada). Release `nucleos-2026-12-31` com os `.so`, a licença e o patch. Licença no APK: `cartridge-cores/src/main/assets/licenses/mgba-splitscreen-MPL-2.0.txt`; crédito no Sobre.
+- **Patch** (`cartridge-cores/patches/mgba-splitscreen-sem-menu.patch`): sem a tela "HOW MANY PLAYERS?"; o número de GBAs vem de `splitscreen_players` e os GBAs são montados no `retro_load_game` (o save state tem tamanho desde a abertura, como o jogar com amigos precisa); tamanho do estado guardado por partida.
+- **No app:** `CoreID.MGBA_SPLITSCREEN` não é núcleo de nenhum console (o GBA continua no mGBA). `CaboLink.coreConfig(jogadores, gbaMostrado)` monta a configuração com as opções `splitscreen_*` (vista `focus`, som e tela do GBA mostrado, sem contornos). Por enquanto só abre pelo atalho de teste da versão de desenvolvimento (`adb shell setprop debug.cartridge.cabo 2`, ou `2:2`); o menu ☰ › Cabo link é o passo 3 da spec.
+- **Teste no emulador (2026-12-31):** Kirby & the Amazing Mirror abre direto com 2 GBAs ligados, mostra só o GBA escolhido e o estado salvo guarda os dois.
+- **Release de núcleos:** criar sempre com `--latest=false`. Em 2026-12-31 a `nucleos-2026-12-31` saiu sem isso, ficou como "Latest" no lugar da v1.2.1 e foi corrigida na hora (`gh release edit v1.2.1 --latest`).
+
 ## Testes
 `Tic80Test` e `Pico8Test` (extensões, sistema, núcleo, launcher, artes). No emulador (2026-12-26): os dois consoles aparecem, os cartuchos abrem, direcional e botões funcionam, o `time()` do PICO-8 anda em tempo real e "salvar estado" funciona.
 

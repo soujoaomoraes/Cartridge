@@ -163,6 +163,14 @@ enum class CoreID(
         "libflycast_libretro_android.so",
     ),
 
+    // Cartridge (spec 0016): cabo link do GBA. Roda 2 a 4 GBAs ligados num núcleo só; não é núcleo
+    // de nenhum console (o GBA continua no mGBA), só abre pelo modo cabo (CaboLink).
+    MGBA_SPLITSCREEN(
+        "mgba_splitscreen",
+        "mGBA Splitscreen",
+        "libmgba_splitscreen_libretro_android.so",
+    ),
+
     // Cartridge (spec 0014): os Jogos Java não usam núcleo libretro; abrem na tela do J2ME Loader
     // (JavaGameActivity). O "arquivo do núcleo" aponta para uma biblioteca do motor que já vai no APK,
     // para a rotina de núcleos achá-la e nunca tentar baixar nada.
