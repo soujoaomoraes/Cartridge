@@ -178,7 +178,8 @@ static uint16_t botoesDe(char* lista) {
 		{ "L", RETRO_DEVICE_ID_JOYPAD_L }, { "R", RETRO_DEVICE_ID_JOYPAD_R },
 	};
 	uint16_t botoes = 0;
-	for (char* nome = strtok(lista, ","); nome; nome = strtok(NULL, ",")) {
+	char* resto = NULL;
+	for (char* nome = strtok_r(lista, ",", &resto); nome; nome = strtok_r(NULL, ",", &resto)) {
 		bool achou = false;
 		for (size_t i = 0; i < sizeof(nomes) / sizeof(*nomes); ++i) {
 			if (!strcmp(nome, nomes[i].nome)) {
@@ -267,7 +268,8 @@ static bool naLista(const char* lista, long quadro) {
 	if (!lista) return false;
 	char copia[1024];
 	snprintf(copia, sizeof(copia), "%s", lista);
-	for (char* t = strtok(copia, ","); t; t = strtok(NULL, ",")) {
+	char* resto = NULL;
+	for (char* t = strtok_r(copia, ",", &resto); t; t = strtok_r(NULL, ",", &resto)) {
 		if (atol(t) == quadro) return true;
 	}
 	return false;
