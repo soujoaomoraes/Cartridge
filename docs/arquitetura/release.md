@@ -12,8 +12,9 @@ Como sai um APK instalável. Os núcleos têm Release própria (`nucleos-*`), de
 1. No `lemuroid-app/build.gradle.kts`, suba o `versionCode` (+1 a cada Release) e ajuste o `versionName`.
 2. Escreva as notas em `docs/releases/v<versão>.md`, em pt-BR e com os créditos. Sem esse arquivo, o workflow falha antes de compilar.
 3. Teste o APK de release assinado no emulador (veja "Compilar localmente").
-4. Faça o merge no `master`, crie a tag e envie: `git tag v0.2 && git push origin v0.2`.
-5. O workflow `publish.yml` então:
+4. Sem memória no PC para o passo 3: Actions › Publish › "Run workflow" no `master` com a versão (`gh workflow run publish.yml -f versao=v1.3.0`) só compila e deixa o APK no artefato `apk`, sem publicar; teste esse APK no celular.
+5. Faça o merge no `master`, crie a tag e envie: `git tag v0.2 && git push origin v0.2`.
+6. O workflow `publish.yml` então:
    - compila o `freeBundleRelease` só para `arm64-v8a` (`-PcartridgeAbis=arm64-v8a`): **todos os núcleos vão dentro do APK** (spec 0011, passo 10; ver `nucleos.md`). A v0.1 usava o `freeDynamicRelease`, que baixava os núcleos ao abrir cada console;
    - assina o APK com a chave do Cartridge;
    - publica a Release como **versão estável** (desde a v1.1; até a v1.0 eram pré-lançamento), com `Cartridge-v<versão>.apk`, `SHA256SUMS` e as notas.
@@ -51,5 +52,6 @@ O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatór
 | v1.1 | 5 | 2026-12-30 | primeira estável; jogar com amigos (beta) na mesma rede, até 4 jogadores |
 | v1.2.0 | 6 | 2026-12-30 | saves no Google Drive (pasta "Cartridge" no Meu Drive) |
 | v1.2.1 | 7 | 2026-12-31 | acertos do Drive: e-mail na tela, reconectar a mesma conta, backup do Android, cópias visíveis (OK do João) |
+| v1.3.0 | 8 | 2026-12-31 | cabo link do GBA (beta), "Jogar com amigos (beta)" com aviso de Wi-Fi 5 GHz (OK do João) |
 
 A partir da v1.2.0 as versões têm três números (decisão do João, 2026-12-30): o terceiro é para correções (1.2.1), o do meio para novidades (1.3.0) e o primeiro para mudanças grandes (2.0.0). **Próxima novidade planejada: v1.3.0 = multiplayer do GBA por cabo link** (cada um com o seu jogo; trocar Pokémon, corridas, Bomberman), pesquisa feita em `docs/referencias/gba-cabo-link.md`: o único núcleo com cabo link no libretro é o gpSP (o VBA-M só tem fora do libretro; o mGBA não tem).
