@@ -50,5 +50,6 @@ O release usa R8 (`isMinifyEnabled`), por isso o teste no emulador é obrigatór
 | v1.0 | 4 | 2026-12-29 | Wii, Dreamcast, Jogos Java, Configurações em grupos, PS1 com recompilador (112 MB) |
 | v1.1 | 5 | 2026-12-30 | primeira estável; jogar com amigos (beta) na mesma rede, até 4 jogadores |
 | v1.2.0 | 6 | 2026-12-30 | saves no Google Drive (pasta "Cartridge" no Meu Drive) |
+| v1.2.1 | 7 | 2026-12-31 | acertos do Drive: e-mail na tela, reconectar a mesma conta, backup do Android, cópias visíveis (OK do João) |
 
 A partir da v1.2.0 as versões têm três números (decisão do João, 2026-12-30): o terceiro é para correções (1.2.1), o do meio para novidades (1.3.0) e o primeiro para mudanças grandes (2.0.0). **Próxima novidade planejada: v1.3.0 = multiplayer do GBA por cabo link** (cada um com o seu jogo; trocar Pokémon, corridas, Bomberman), pesquisa feita em `docs/referencias/gba-cabo-link.md`: o único núcleo com cabo link no libretro é o gpSP (o VBA-M só tem fora do libretro; o mGBA não tem).
