@@ -32,3 +32,15 @@ Pesquisa de 2026-12-30, feita só lendo código e documentação (nada testado a
 **Riscos:** o env 109 tem dias de vida e é experimental (fixar o commit do gpSP); a velocidade no Wi-Fi não está provada; sem save states com o cabo ligado; o gpSP é menos fiel que o mGBA em alguns jogos.
 
 Fontes: `libretro/gpsp` (`libretro/libretro.c`, `libretro_core_options.h`, `serial.c`, `serial_proto.c`, commits `b14830e37`, `5db42ed4c`, `5d433fb2a`), `libretro/RetroArch` (`libretro-common/include/libretro.h`, `libretro-common/link/link_net.c`, `network/netplay/netplay_link.c`, `network/netplay/README`).
+
+## Segunda pesquisa (2026-12-31): mantendo o mGBA
+O João não quer trocar o mGBA. O que se achou:
+- **My Boy!** (código fechado): tem cabo link no mesmo aparelho, pelo Bluetooth e pelo Wi-Fi, só 2 jogadores, mesma versão nos dois. Não há nada público sobre *como* faz (nem descompilação nem entrevista); nenhum relato confiável de Mario Kart SC pela rede. John GBA e Pizza Boy não têm link.
+- **Nosso mGBA** vem pronto do buildbot do libretro (`lemuroid-cores/lemuroid_core_mgba`), e o `libretro.c` oficial não liga nenhum driver de SIO e usa uma variável global para o núcleo (não dá para carregar duas cópias no mesmo processo).
+- **mGBA oficial:** tem o `GBASIOLockstep` (multiplayer, normal de 8 e 32 bits), mas só entre instâncias no mesmo computador. Link pela rede: issue #2379 aberta.
+- **Passar o cabo do mGBA pela rede** (fork RetroXR, env 109, ou um driver nosso exato) fica **descartado**: o lockstep por ciclos com 2,5 ms de ida no Wi-Fi deixaria as trocas quase paradas. Um driver "folgado" (usa o último valor do outro) é rápido mas imprevisível.
+- **Preferido: "cada celular roda todos os GBAs"** com o [mGBA Splitscreen](https://github.com/Spuds0588/mgba-splitscreen) (MPL-2.0, compatível): 2 a 4 `mCore` num núcleo libretro só, ligados pelo lockstep do próprio mGBA, em rodízio numa linha só; cada um escolhe que tela vê. Pela rede passam só os botões, com o nosso netplay (lockstep de entradas, margem de 2 quadros). Cabo exato, em tese todos os jogos que o mGBA liga no PC. Riscos: CPU com 4 jogadores, código novo e feito com muita IA, determinismo no netplay não provado, ROMs diferentes por jogador (Ruby × Sapphire) a conferir. Esforço: 6 a 8 dias. Plano B: núcleo multi-instância nosso sobre o mGBA oficial (8 a 12 dias).
+- Compilação para Android: CMake com o NDK, `-DLIBMGBA_ONLY=ON -DBUILD_LIBRETRO_SPLITSCREEN=ON`, commit fixo (`a8cb708e0`). Não existe no buildbot do libretro para Android.
+
+## Teste no RetroArch (2026-12-31, em andamento)
+RetroArch nightly (`RetroArch_aarch64.apk`) instalado no M15 e no Moto G35; núcleo `mgba_splitscreen_libretro_android.so` compilado pelo workflow temporário do branch `teste/mgba-splitscreen` e colocado em `Download/`; Super Mario Advance (Mario Bros., 2 a 4 jogadores) e Tekken Advance nos dois. Teste 1: os dois GBAs no M15 (FPS e cabo). Teste 2: netplay M15 × Moto.
