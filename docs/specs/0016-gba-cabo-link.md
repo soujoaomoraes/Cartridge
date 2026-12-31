@@ -1,0 +1,35 @@
+# Spec 0016: cabo link do GBA pela rede (v1.3.0)
+
+**Status:** a fazer (rascunho, espera o OK do João). **Criada:** 2026-12-31. **Atualizada:** 2026-12-31.
+
+## O que é
+Dois a quatro celulares na mesma rede jogando GBA "ligados por cabo": Mario Kart Super Circuit, Mario Bros. Classic do Super Mario Advance, Four Swords, batalhas e trocas de Pokémon. O João quer manter o mGBA. A pesquisa (`docs/referencias/gba-cabo-link.md`) e o teste no RetroArch de 2026-12-31 mostraram o caminho: o núcleo **mGBA Splitscreen** roda 2 a 4 GBAs ligados dentro de um núcleo só (testado: Mario Bros. Classic a 60 quadros/s no M15), e o nosso "jogar com amigos" (`docs/arquitetura/jogar-com-amigos.md`) já faz o lockstep dos botões pela rede. Juntando os dois, **cada celular roda todos os GBAs** e pela rede passam só os botões.
+
+## Casos de uso
+- Como jogador, quero abrir um jogo de GBA, tocar em ☰ › **Cabo link** e criar uma partida, para um amigo na mesma rede entrar e jogarmos ligados.
+- Como amigo, quero ver a partida aparecer na lista e entrar com um toque, vendo a tela do **meu** GBA.
+- Como jogador sozinho, quero testar o cabo num celular só com um controle (ou trocando de jogador) para ver se o jogo aceita.
+
+## Fora do escopo
+- Jogos diferentes em cada GBA (Pokémon Ruby de um lado e Sapphire do outro): na v1.3.0 todos rodam o mesmo arquivo. Fica para depois, se o núcleo permitir.
+- Bluetooth, internet fora da rede local, adaptador sem fio (RFU), e-Reader.
+- Trocar o mGBA normal: ele continua sendo o núcleo de GBA de sempre; o Splitscreen só entra no modo cabo.
+- Save states durante a partida (o lockstep usa estados internamente, mas o jogador não salva/carrega).
+
+## Como vai funcionar
+- **Núcleo:** `mgba-splitscreen` (MPL-2.0, compatível com GPLv3) compilado no `nucleos.yml` (CMake + NDK, `-DLIBMGBA_ONLY=ON -DBUILD_LIBRETRO_SPLITSCREEN=ON`, commit fixo `a8cb708e0`), arm64-v8a e x86_64, numa Release `nucleos-*` e dentro do APK. Novo `CoreID` só para o modo cabo; o GBA continua abrindo no mGBA de sempre.
+- **Patch no núcleo** (no `nucleos.yml`, como os outros): (1) número de jogadores pela opção `splitscreen_players`, sem a tela "HOW MANY PLAYERS?"; (2) GBAs montados já no `retro_load_game`, para o estado salvo ter tamanho desde o começo (o netplay precisa dele no `WELCOME`); (3) opção "tela mostrada" (qual GBA aparece), fora do estado do jogo, para cada celular ver o seu.
+- **Rede:** o netplay que já existe (lockstep, margem automática, busca `_cartridge._tcp`, até 4). A porta do jogador N vira os botões do GBA N. O dono manda o estado inicial com os 2 a 4 GBAs; cada celular escolhe a própria tela.
+- **Saves:** como no "jogar com amigos": o convidado joga o save do dono e nada é salvo no celular dele durante a partida. O save de cada GBA fica com o dono (todos os GBAs usam o mesmo arquivo de jogo).
+- **Riscos:** (a) determinismo do núcleo no lockstep não provado: é o primeiro teste (conferência de RAM a cada 120 quadros já existe); (b) CPU com 4 GBAs num celular fraco (2 GBAs usaram ~44% de um núcleo do M15); (c) código do Splitscreen novo e pouco testado: commit fixo e testes no emulador antes; (d) custo zero: tudo no CI grátis e na rede local, sem servidor.
+
+## Passos
+- [ ] 1. Núcleo no `nucleos.yml` com os 3 patches; Release `nucleos-*`; `CoreID` e teste de unidade. Teste: 2 GBAs num celular só, no Cartridge, com a tela escolhida pela opção.
+- [ ] 2. Teste de determinismo: dois emuladores (ou emulador + jogador simulado) no lockstep, conferência de RAM sem dessincronia por 5 minutos.
+- [ ] 3. Menu ☰ › **Cabo link** nos jogos de GBA (cria/entra na partida já no modo Splitscreen, com o número de jogadores da partida).
+- [ ] 4. Teste entre o M15 e o Moto G35: Mario Bros. Classic e Mario Kart Super Circuit, medindo quadros/s e esperas.
+- [ ] 5. Documentação (`docs/arquitetura/cabo-link.md`, README, página) e v1.3.0 (Release com APK pede OK do João).
+
+## Histórico
+- 2026-12-30: pesquisa (gpSP × mGBA); o João prefere manter o mGBA.
+- 2026-12-31: RetroArch: cabo do Splitscreen funciona num celular só; o netplay do RetroArch não serve com esse núcleo (estado só existe depois da tela de jogadores). Rascunho desta spec.
