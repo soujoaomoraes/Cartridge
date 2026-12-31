@@ -20,24 +20,53 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+    # Cartridge: busca só os 2 últimos commits (sem o submódulo) para saber o que mudou.
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        submodules: recursive
+        fetch-depth: 2
+
+    # Cartridge: mudança só de página ou documentos não compila (o check "build" fica verde
+    # do mesmo jeito, para o master protegido aceitar). HEAD^1 é o master de antes, tanto no
+    # PR (commit de merge) quanto no push do merge. Ver docs/arquitetura/ci.md.
+    - name: O que mudou
+      id: mudou
+      run: |
+        if arquivos=$(git diff --name-only HEAD^1 HEAD); then
+          echo "$arquivos"
+          if [ -n "$arquivos" ] && ! echo "$arquivos" | grep -qvE '^(docs/|site/|fastlane/)|^[^/]+\.md$'; then
+            echo "Só página/documentos: não precisa compilar."
+            echo "compilar=nao" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+        fi
+        echo "compilar=sim" >> "$GITHUB_OUTPUT"
+
+    - name: Submódulos
+      if: steps.mudou.outputs.compilar == 'sim'
+      run: git submodule update --init --recursive --depth 1
 
     - name: set up JDK 17
+      if: steps.mudou.outputs.compilar == 'sim'
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         java-version: '17'
         distribution: 'temurin'
-        cache: gradle
+
+    # Cartridge: cache do Gradle salvo a cada build do master (os PRs só leem), assim o PR
+    # reaproveita tudo o que não mudou. Antes (cache do setup-java) ele só era salvo quando
+    # os arquivos do Gradle mudavam e ficava velho: 206 de 226 tarefas refeitas.
+    - name: Gradle (cache)
+      if: steps.mudou.outputs.compilar == 'sim'
+      uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
     - name: Motor dos jogos do Cartridge (cartridge-libretrodroid)
+      if: steps.mudou.outputs.compilar == 'sim'
       uses: ./.github/actions/libretrodroid
 
-    - name: Grant execute permission for gradlew
-      run: chmod +x gradlew
     - name: ktlint, testes e APK (freeDynamicDebug)
+      if: steps.mudou.outputs.compilar == 'sim'
       run: >-
+        chmod +x gradlew &&
         ./gradlew
         :cartridge-cores:ktlintCheck
         :lemuroid-app:testFreeDynamicDebugUnitTest

@@ -44,3 +44,9 @@ Se o CI travar no checkout (já aconteceu), cancele e rode de novo: `gh run canc
 
 ## Motor dos jogos (desde 2026-12-30)
 O app usa o LibretroDroid com as mudanças do Cartridge (`com.swordfish:libretrodroid:cartridge-N`), que não existe em nenhum repositório público. A ação `.github/actions/libretrodroid` (usada no `checkstyle.yml` e no `publish.yml`, logo depois do Java) restaura o motor do cache (`~/.m2`), com chave pela versão do `deps.kt` e pelo conteúdo de `cartridge-libretrodroid`; se faltar, roda `compilar.sh` (uns 3 minutos). Ver [`jogar-com-amigos.md`](jogar-com-amigos.md).
+
+## CI rápido (desde 2026-12-30)
+Pedido do João: mudança que não precisa compilar entra logo, e as outras não refazem tudo.
+- **Só página ou documentos:** se o PR (ou o push do merge) só mexe em `docs/`, `site/`, `fastlane/` ou num `.md` da raiz, o passo "O que mudou" (`git diff HEAD^1 HEAD`, checkout com `fetch-depth: 2`) desliga o resto e o check `build` fica verde em poucos segundos. Qualquer outro arquivo, inclusive um `.md` dentro de um módulo, compila. O submódulo `lemuroid-cores` só é baixado quando vai compilar.
+- **Cache do Gradle:** `gradle/actions/setup-gradle` no lugar do `cache: gradle` do setup-java. O antigo só salvava quando os arquivos do Gradle mudavam e envelhecia: no PR #92 o Gradle refez 206 de 226 tarefas (7m52s). O novo salva a cada build do `master` e os PRs só leem, então um PR refaz só o que mudou desde o último `master`.
+- Medidas: antes, PR de documentos ~1 min (com sorte no cache) e de código 5 a 9 min; depois, ver o histórico da spec ou do PR do CI rápido.
