@@ -10,7 +10,7 @@ voltam como foram salvos depois de carregar (antes ficava o valor que o aparelho
 Aplicado pelo nucleos.yml (MPL-2.0, como o mGBA).
 
 diff --git a/src/platform/libretro-splitscreen/instances.c b/src/platform/libretro-splitscreen/instances.c
-index f8534caf0..6bf56c9af 100644
+index f8534caf0..36087d9db 100644
 --- a/src/platform/libretro-splitscreen/instances.c
 +++ b/src/platform/libretro-splitscreen/instances.c
 @@ -21,6 +21,8 @@
@@ -88,7 +88,7 @@ index f8534caf0..6bf56c9af 100644
 +			struct GBA* gba = (struct GBA*) sp->players[i].core->board;
 +			for (size_t r = 0; r < sizeof(linkRegs) / sizeof(*linkRegs); ++r) {
 +				uint16_t value;
-+				LOAD_16(value, linkRegs[r], saved->io);
++				LOAD_16LE(value, linkRegs[r], saved->io);
 +				gba->memory.io[linkRegs[r] >> 1] = value;
 +			}
 +		}
