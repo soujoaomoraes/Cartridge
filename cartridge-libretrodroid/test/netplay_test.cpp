@@ -145,6 +145,35 @@ bool waitFor(const std::function<bool()>& condition, int ms) {
     return condition();
 }
 
+// A gravação de um aparelho (Netplay::record): quadro → "botões1 botões2 botões3 botões4 resumo".
+std::map<uint32_t, std::string> readRecording(const std::string& dir) {
+    std::map<uint32_t, std::string> lines;
+    FILE* file = fopen((dir + "/quadros.txt").c_str(), "r");
+    if (!file) return lines;
+    char line[256];
+    while (fgets(line, sizeof(line), file)) {
+        char* rest = nullptr;
+        unsigned long frame = strtoul(line, &rest, 10);
+        if (rest && *rest == ' ') lines[static_cast<uint32_t>(frame)] = rest + 1;
+    }
+    fclose(file);
+    return lines;
+}
+
+// O quadro de um arquivo de entrada gravado (entrada-<quadro>.bin: quadro, tamanho, estado, save).
+bool readEntry(const std::string& path, int64_t& frame, std::vector<int8_t>& state) {
+    FILE* file = fopen(path.c_str(), "rb");
+    if (!file) return false;
+    uint64_t size = 0;
+    bool ok = fread(&frame, 8, 1, file) == 1 && fread(&size, 8, 1, file) == 1 && size < (1u << 20);
+    if (ok) {
+        state.resize(size);
+        ok = fread(state.data(), 1, size, file) == size;
+    }
+    fclose(file);
+    return ok;
+}
+
 }
 
 int main() {
@@ -159,6 +188,12 @@ int main() {
     check(Netplay::delayFor(1000) == Netplay::MAX_DELAY, "rede muito lenta: a margem máxima");
 
     Device host(1, 7), first(2, 1), second(3, 2), late(4, 3), wrong(5, 4), extra(6, 5);
+
+    // Para achar dessincronia de verdade: o dono e o primeiro convidado gravam a partida.
+    char base[] = "/tmp/netplay_gravacao_XXXXXX";
+    const std::string recordDir = mkdtemp(base) ? base : "/tmp";
+    host.netplay.record(recordDir + "/dono");
+    first.netplay.record(recordDir + "/convidado");
 
     host.netplay.host(port, game);
     host.start();
@@ -205,6 +240,38 @@ int main() {
     check(compare(first, late, same) > 300 && same, "os convidados ficaram iguais entre si");
     check(host.netplay.info().desyncFrame == 0 && first.netplay.info().desyncFrame == 0 &&
           late.netplay.info().desyncFrame == 0, "a conferência da RAM não acusou diferença");
+
+    // As gravações: cada quadro jogado junto, com os mesmos botões e o mesmo resumo nos dois aparelhos.
+    uint32_t beforeCorrupt = first.netplay.info().frame;
+    auto hostLines = readRecording(recordDir + "/dono");
+    auto guestLines = readRecording(recordDir + "/convidado");
+    int recordedTogether = 0;
+    bool recordedSame = true;
+    for (auto& [frame, line] : guestLines) {
+        if (frame >= beforeCorrupt) break;
+        auto found = hostLines.find(frame);
+        if (found == hostLines.end()) continue;
+        recordedTogether++;
+        if (found->second != line) recordedSame = false;
+    }
+    printf("     %d quadros gravados em comum\n", recordedTogether);
+    check(recordedTogether > 300 && recordedSame, "as gravações do dono e do convidado são iguais quadro a quadro");
+    auto hostLog = host.snapshot();
+    bool hashMatches = !hostLines.empty();
+    for (auto& [frame, line] : hostLines) {
+        auto found = hostLog.find(frame + 1);  // o log do teste anota o quadro seguinte
+        if (found == hostLog.end()) continue;
+        char expected[32];
+        snprintf(expected, sizeof(expected), "%016llx\n", static_cast<unsigned long long>(found->second));
+        if (line.size() < 17 || line.compare(line.size() - 17, 17, expected) != 0) hashMatches = false;
+    }
+    check(hashMatches, "a gravação traz o resumo da RAM depois de cada quadro");
+    int64_t entryFrame = -1;
+    std::vector<int8_t> entryState;
+    bool entryOk = !guestLines.empty() &&
+        readEntry(recordDir + "/convidado/entrada-" + std::to_string(guestLines.begin()->first) + ".bin", entryFrame, entryState);
+    check(entryOk && entryFrame == guestLines.begin()->first && entryState.size() == sizeof(uint64_t),
+          "o convidado grava o estado com que entrou, no quadro em que começa a jogar");
 
     // Um convidado de estado diferente tem de ser acusado pela conferência.
     first.corrupt = true;

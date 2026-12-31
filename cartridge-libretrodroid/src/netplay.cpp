@@ -21,11 +21,13 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/time.h>
 #include <unistd.h>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <cstdio>
 
 #ifdef __ANDROID__
 #include <android/log.h>
@@ -199,6 +201,7 @@ void Netplay::host(int port, const std::string& id) {
         isHost = true;
         localPlayer = 0;
     }
+    openRecording();
     gameId = id;
     phase = WAITING;
     active = true;
@@ -229,6 +232,7 @@ void Netplay::join(const std::string& address, int port, const std::string& id) 
         isHost = false;
         localPlayer = 0;
     }
+    openRecording();
     gameId = id;
     phase = CONNECTING;
     active = true;
@@ -255,6 +259,8 @@ void Netplay::stop() {
     }
 
     std::lock_guard<std::mutex> coreLock(coreMutex);
+    if (recordFile) fclose(recordFile);
+    recordFile = nullptr;
     std::lock_guard<std::mutex> lock(mutex);
     if (listenFd >= 0) ::close(listenFd);
     listenFd = -1;
@@ -279,6 +285,37 @@ void Netplay::stop() {
     delay = 0;
     lockstep = false;
     phase = OFF;
+}
+
+void Netplay::record(const std::string& dir) {
+    std::lock_guard<std::mutex> coreLock(coreMutex);
+    recordDir = dir;
+}
+
+void Netplay::openRecording() {
+    if (recordDir.empty()) return;
+    mkdir(recordDir.c_str(), 0700);
+    recordFile = fopen((recordDir + "/quadros.txt").c_str(), "w");
+    if (!recordFile) {
+        NP_LOG("gravação: não abri %s (%s)", recordDir.c_str(), strerror(errno));
+        return;
+    }
+    setvbuf(recordFile, nullptr, _IOLBF, 0);  // linha a linha: o que já foi jogado sobrevive se o app fechar
+    NP_LOG("gravação: em %s", recordDir.c_str());
+}
+
+void Netplay::recordEntry(uint32_t at, const std::vector<int8_t>& state, const std::vector<int8_t>& sram) {
+    if (!recordFile) return;
+    std::string path = recordDir + "/entrada-" + std::to_string(at) + ".bin";
+    FILE* file = fopen(path.c_str(), "wb");
+    if (!file) return;
+    int64_t frameAt = at;
+    uint64_t size = state.size();
+    fwrite(&frameAt, 8, 1, file);
+    fwrite(&size, 8, 1, file);
+    fwrite(state.data(), 1, state.size(), file);
+    fwrite(sram.data(), 1, sram.size(), file);
+    fclose(file);
 }
 
 void Netplay::fail(int code) {
@@ -540,6 +577,7 @@ void Netplay::admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& 
     auto state = core.serialize();
     auto sram = core.readSram();
     core.unserialize(state);
+    recordEntry(frame, state, sram);
     for (auto& peer : joining) {
         NP_LOG("host: jogador %d entrou no quadro %u", peer->slot + 1, frame);
     }
@@ -693,6 +731,7 @@ bool Netplay::guestBeforeFrame(const Core& core) {
             fail(STATE_FAILED);
             return true;
         }
+        recordEntry(ready->frame, ready->state, ready->sram);
         {
             std::lock_guard<std::mutex> lock(mutex);
             frame = ready->frame;
@@ -769,9 +808,16 @@ void Netplay::afterFrame(const Core& core) {
         std::lock_guard<std::mutex> lock(mutex);
         done = ++frame;
     }
-    if (!lockstep || done % HASH_INTERVAL != 0) return;
+    if (!lockstep) return;
+    bool check = done % HASH_INTERVAL == 0;
+    if (!check && !recordFile) return;
 
     uint64_t value = core.ramHash();
+    if (recordFile) {
+        fprintf(recordFile, "%u %04x %04x %04x %04x %016llx\n", done - 1, pads[0].buttons, pads[1].buttons,
+                pads[2].buttons, pads[3].buttons, static_cast<unsigned long long>(value));
+    }
+    if (!check) return;
     if (isHost) {
         Writer out;
         out.put<uint32_t>(done);

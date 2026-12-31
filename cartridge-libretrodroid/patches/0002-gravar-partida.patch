@@ -1,0 +1,35 @@
+diff --git a/libretrodroid/src/main/cpp/libretrodroid.cpp b/libretrodroid/src/main/cpp/libretrodroid.cpp
+--- a/libretrodroid/src/main/cpp/libretrodroid.cpp
++++ b/libretrodroid/src/main/cpp/libretrodroid.cpp
+@@ -24,6 +24,7 @@
+ #include <vector>
+ #include <algorithm>  // Cartridge
+ #include <cstring>  // Cartridge
++#include <sys/system_properties.h>  // Cartridge
+ #include <unordered_set>
+ 
+ #include "libretrodroid.h"
+@@ -640,13 +641,23 @@
+     };
+ }
+ 
++// Cartridge: para achar dessincronia, "adb shell setprop debug.cartridge.gravar <pasta>" grava a
++// partida nessa pasta (netplay.h, Netplay::record). Vazio não grava.
++static std::string netplayRecordDir() {
++    char value[PROP_VALUE_MAX] = {};
++    __system_property_get("debug.cartridge.gravar", value);
++    return value;
++}
++
+ void LibretroDroid::netplayHost(int port, const std::string& gameId) {
+     prepareNetplayHooks();
++    netplay.record(netplayRecordDir());
+     netplay.host(port, gameId);
+ }
+ 
+ void LibretroDroid::netplayJoin(const std::string& address, int port, const std::string& gameId) {
+     prepareNetplayHooks();
++    netplay.record(netplayRecordDir());
+     netplay.join(address, port, gameId);
+ }
+ 

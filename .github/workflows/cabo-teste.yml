@@ -1,0 +1,47 @@
+# Cartridge (GPLv3, spec 0016): compila a ferramenta de teste da sincronia do cabo link
+# (scripts/cabo-teste) para rodar no celular pelo adb. Não entra no app. Sem ROM no CI:
+# o jogo fica só no celular.
+name: Ferramenta do cabo link (Cartridge)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths:
+      - ".github/workflows/cabo-teste.yml"
+      - "scripts/cabo-teste/**"
+
+permissions:
+  contents: read
+
+env:
+  MGBA_SPLITSCREEN_COMMIT: a8cb708e04be7d0ba8eabfd6b44349a43bc59607
+  NDK_VERSION: 30.0.16248370
+
+jobs:
+  cabo-teste:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/cabo-teste
+      - name: libretro.h (MIT) do mesmo commit do núcleo
+        run: |
+          mkdir -p inc
+          curl -fsSL -o inc/libretro.h \
+            "https://raw.githubusercontent.com/Spuds0588/mgba-splitscreen/$MGBA_SPLITSCREEN_COMMIT/src/platform/libretro/libretro.h"
+      - name: NDK fixo
+        run: |
+          NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          [ -d "$NDK" ] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          echo "NDK=$NDK" >> "$GITHUB_ENV"
+      - name: Compilar (arm64-v8a)
+        run: |
+          mkdir -p out
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" \
+            -O2 -Wall -Wextra -Werror -Iinc -o out/cabo_teste scripts/cabo-teste/cabo_teste.c -ldl
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cabo-teste-arm64
+          path: out
+          retention-days: 30

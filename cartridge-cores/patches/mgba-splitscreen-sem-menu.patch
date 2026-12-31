@@ -3,16 +3,27 @@ O numero de GBAs vem da opcao splitscreen_players e os GBAs sao montados no retr
 para o save state ter tamanho desde o comeco (o jogar com amigos do Cartridge precisa dele).
 O tamanho do save state e guardado por partida, com folga para o save do jogo entrar depois.
 O save (.srm) tem o tamanho que o mGBA de sempre informa, para o mesmo arquivo servir nos dois.
-A RAM de trabalho de todos os GBAs e exposta (uma depois da outra) para a conferencia de dessincronia.
+A memoria que muda em cada GBA (EWRAM, IWRAM, E/S e CPU) e exposta, um GBA depois do outro, para a conferencia de dessincronia.
 Sincronia na rede: relogio do GBA que anda com os quadros (RTC_FAKE_EPOCH) e contador de
-travamento zerado ao carregar o estado.
+travamento zerado ao carregar o estado. Cabo: o que o mGBA nao guarda (SIOMLT_SEND, RCNT e SIOCNT
+internos) vai em enderecos livres da E/S do estado e volta ao carregar; os GBAs sao carregados duas
+vezes (a troca de modo da primeira mexe nos outros GBAs). Sem isso o convidado dessincronizava.
 Aplicado pelo nucleos.yml (MPL-2.0, como o mGBA).
 
 diff --git a/src/platform/libretro-splitscreen/instances.c b/src/platform/libretro-splitscreen/instances.c
-index f8534caf0..b2634baf3 100644
+index f8534caf0..61b970dd9 100644
 --- a/src/platform/libretro-splitscreen/instances.c
 +++ b/src/platform/libretro-splitscreen/instances.c
-@@ -29,6 +29,7 @@ static void _spResetAudioPost(void); /* defined with the audio helpers */
+@@ -21,6 +21,8 @@
+ #include <mgba/gba/interface.h>
+ #include <mgba/internal/gba/gba.h>
+ #include <mgba/internal/gba/memory.h>
++#include <mgba/internal/gba/io.h> /* Cartridge */
++#include <mgba/internal/gba/serialize.h> /* Cartridge */
+ #include <mgba-util/audio-buffer.h>
+ #include <mgba-util/memory.h>
+ 
+@@ -29,6 +31,7 @@ static void _spResetAudioPost(void); /* defined with the audio helpers */
  
  #include <stdio.h>
  #include <string.h>
@@ -20,7 +31,7 @@ index f8534caf0..b2634baf3 100644
  
  #include <stddef.h> /* offsetof */
  
-@@ -229,6 +230,15 @@ bool sp_load(struct sp_manager* sp, int nPlayers, const void* rom, size_t romSiz
+@@ -229,6 +232,15 @@ bool sp_load(struct sp_manager* sp, int nPlayers, const void* rom, size_t romSiz
  		}
  	}
  	if (ok) {
@@ -36,7 +47,7 @@ index f8534caf0..b2634baf3 100644
  		_spFinishLoad(sp, vid);
  	} else {
  		sp_deinit(sp);
-@@ -856,7 +866,9 @@ size_t sp_serialize_size(struct sp_manager* sp) {
+@@ -856,7 +868,9 @@ size_t sp_serialize_size(struct sp_manager* sp) {
  	for (int i = 0; i < sp->nPlayers; ++i) {
  		struct VFile* vfm = VFileMemChunk(NULL, 0);
  		mCoreSaveStateNamed(sp->players[i].core, vfm, SAVESTATE_SAVEDATA | SAVESTATE_RTC);
@@ -47,17 +58,109 @@ index f8534caf0..b2634baf3 100644
  		vfm->close(vfm);
  	}
  	/* Coordinator bookkeeping is small (a table + event queues); its content
-@@ -936,6 +948,9 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size) {
+@@ -864,6 +878,52 @@ size_t sp_serialize_size(struct sp_manager* sp) {
+ 	return total;
+ }
+ 
++/* Cartridge: estado do cabo que o mGBA nao guarda no save state, ou recompoe com
++ * o que o GBA tinha antes de carregar. O SIOMLT_SEND (dado que o GBA manda pelo
++ * cabo) nao entra no estado; os bits SC/SD/SI/SO do RCNT e o SIOCNT interno saem
++ * do que estava rodando. Quem entra numa partida ficava com valores diferentes
++ * dos do dono e o jogar com amigos dessincronizava ao usar o cabo. Vao em
++ * enderecos de E/S que o mGBA nao usa (fora das tabelas de registradores do
++ * io.c, entao nada os le ao carregar), com uma marca para estados antigos. */
++#define SP_LINK_MLT_SEND 0x12A /* o proprio endereco do SIOMLT_SEND */
++#define SP_LINK_SIO_RCNT 0x12C
++#define SP_LINK_SIO_SIOCNT 0x12E
++#define SP_LINK_IO_SIOCNT 0x136
++#define SP_LINK_IO_RCNT 0x138
++#define SP_LINK_MARK 0x13A
++#define SP_LINK_MARK_VALUE 0xCA80
++
++static void _spLinkPut(uint8_t* slice, uint32_t address, uint16_t value) {
++	uint8_t* at = slice + offsetof(struct GBASerializedState, io) + address;
++	at[0] = value & 0xFF;
++	at[1] = value >> 8;
++}
++
++static uint16_t _spLinkGet(const uint8_t* slice, uint32_t address) {
++	const uint8_t* at = slice + offsetof(struct GBASerializedState, io) + address;
++	return (uint16_t) (at[0] | (at[1] << 8));
++}
++
++static void _spLinkSave(struct GBA* gba, uint8_t* slice) {
++	_spLinkPut(slice, SP_LINK_MLT_SEND, gba->memory.io[GBA_REG(SIOMLT_SEND)]);
++	_spLinkPut(slice, SP_LINK_SIO_RCNT, gba->sio.rcnt);
++	_spLinkPut(slice, SP_LINK_SIO_SIOCNT, gba->sio.siocnt);
++	_spLinkPut(slice, SP_LINK_IO_SIOCNT, gba->memory.io[GBA_REG(SIOCNT)]);
++	_spLinkPut(slice, SP_LINK_IO_RCNT, gba->memory.io[GBA_REG(RCNT)]);
++	_spLinkPut(slice, SP_LINK_MARK, SP_LINK_MARK_VALUE);
++}
++
++static void _spLinkLoad(struct GBA* gba, const uint8_t* slice) {
++	if (_spLinkGet(slice, SP_LINK_MARK) != SP_LINK_MARK_VALUE) {
++		return;
++	}
++	gba->memory.io[GBA_REG(SIOMLT_SEND)] = _spLinkGet(slice, SP_LINK_MLT_SEND);
++	gba->sio.rcnt = _spLinkGet(slice, SP_LINK_SIO_RCNT);
++	gba->sio.siocnt = _spLinkGet(slice, SP_LINK_SIO_SIOCNT);
++	gba->memory.io[GBA_REG(SIOCNT)] = _spLinkGet(slice, SP_LINK_IO_SIOCNT);
++	gba->memory.io[GBA_REG(RCNT)] = _spLinkGet(slice, SP_LINK_IO_RCNT);
++}
++
+ bool sp_serialize(struct sp_manager* sp, void* data, size_t size) {
+ 	/* Layout: u32 magic | u32 version | u32 nPlayers | u32 sliceLen[nPlayers]
+ 	 * | per-player slices (mGBA core state + extdata). Slice lengths live in
+@@ -890,6 +950,9 @@ bool sp_serialize(struct sp_manager* sp, void* data, size_t size) {
+ 		if (ok) {
+ 			vfm->seek(vfm, 0, SEEK_SET);
+ 			vfm->read(vfm, (char*) data + offset, n);
++			if ((size_t) n >= sizeof(struct GBASerializedState)) { /* Cartridge */
++				_spLinkSave((struct GBA*) sp->players[i].core->board, (uint8_t*) data + offset);
++			}
+ 			uint32_t len = (uint32_t) n;
+ 			memcpy((char*) data + 3 * sizeof(uint32_t) + (size_t) i * sizeof(len), &len, sizeof(len));
+ 			offset += n;
+@@ -918,8 +981,16 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size) {
+ 		       header[0], header[1], header[2], sp->nPlayers);
+ 		return false;
+ 	}
++	/* Cartridge: carrega todos os GBAs duas vezes. Na primeira, o GBA que estava em
++	 * outro modo do cabo troca de modo e o driver avisa os outros GBAs (evento na
++	 * fila e bits de pronto), inclusive os ja carregados; na segunda, nenhum troca
++	 * de modo e as filas voltam como foram salvas, igual em todos os celulares. */
+ 	size_t offset = headerSize;
+-	for (int i = 0; i < sp->nPlayers; ++i) {
++	for (int pass = 0; pass < 2 * sp->nPlayers; ++pass) {
++		int i = pass % sp->nPlayers;
++		if (i == 0) {
++			offset = headerSize;
++		}
+ 		uint32_t len;
+ 		memcpy(&len, (const char*) data + 3 * sizeof(uint32_t) + (size_t) i * sizeof(len),
+ 		       sizeof(len));
+@@ -936,6 +1007,20 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size) {
  		}
  		offset += len;
  	}
 +	/* Cartridge: o contador de travamento nao vai no estado; zerado aqui, todos
 +	 * os celulares que carregam o mesmo estado ficam com o mesmo valor. */
 +	sp->stallRun = 0;
++	/* Cartridge: o que o mGBA nao guarda do cabo volta como foi salvo (_spLinkSave). */
++	offset = headerSize;
++	for (int i = 0; i < sp->nPlayers; ++i) {
++		uint32_t len;
++		memcpy(&len, (const char*) data + 3 * sizeof(uint32_t) + (size_t) i * sizeof(len),
++		       sizeof(len));
++		if (len >= sizeof(struct GBASerializedState)) {
++			_spLinkLoad((struct GBA*) sp->players[i].core->board, (const uint8_t*) data + offset);
++		}
++		offset += len;
++	}
  	/* NOTE: no coordinator reset here. The lockstep driver serializes its full
  	 * state through each core's savestate (player queues, cycle offsets, sleep
  	 * flags, and — via player 0 — the coordinator bookkeeping), so the link
-@@ -947,10 +962,36 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size) {
+@@ -947,10 +1032,55 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size) {
  
  /* ---- Memory interface ---- */
  
@@ -72,29 +175,48 @@ index f8534caf0..b2634baf3 100644
 +	return GBASavedataSize(&gba->memory.savedata);
 +}
 +
++/* Cartridge: tamanho, por GBA, do que vai na conferencia (ver sp_memory_data). */
++#define SP_CHECK_SLICE (GBA_SIZE_EWRAM + GBA_SIZE_IWRAM + GBA_SIZE_IO + 16 * sizeof(int32_t) + sizeof(uint32_t))
++
  void* sp_memory_data(struct sp_manager* sp, unsigned id) {
  	if (id == RETRO_MEMORY_SAVE_RAM) {
  		return sp->players[0].saveData;
  	}
-+	/* Cartridge: RAM de trabalho de todos os GBAs, uma depois da outra, para a
-+	 * conferencia de dessincronia do jogar com amigos (sem ela, o Cartridge
-+	 * resumiria o estado inteiro). Copiada so quando pedida (a cada 120 quadros). */
++	/* Cartridge: o que muda no jogo de cada GBA, um depois do outro, para a
++	 * conferencia de dessincronia do jogar com amigos (o estado inteiro tem bytes
++	 * que mudam sozinhos): RAM de trabalho (EWRAM), RAM rapida (IWRAM, onde muitos
++	 * jogos guardam quase tudo), registradores de E/S (inclusive os do cabo) e os
++	 * registradores da CPU. Copiado so quando pedido. */
 +	if (id == RETRO_MEMORY_SYSTEM_RAM) {
-+		static uint8_t allRam[SP_MAX_PLAYERS * GBA_SIZE_EWRAM];
++		static uint8_t allRam[SP_MAX_PLAYERS * SP_CHECK_SLICE];
 +		int i;
 +		if (sp->nPlayers < 1 || sp->nPlayers > SP_MAX_PLAYERS) {
 +			return NULL;
 +		}
 +		for (i = 0; i < sp->nPlayers; ++i) {
-+			memcpy(allRam + (size_t) i * GBA_SIZE_EWRAM,
-+				((struct GBA*) sp->players[i].core->board)->memory.wram, GBA_SIZE_EWRAM);
++			struct GBA* gba = (struct GBA*) sp->players[i].core->board;
++			uint8_t* out = allRam + (size_t) i * SP_CHECK_SLICE;
++			memcpy(out, gba->memory.wram, GBA_SIZE_EWRAM);
++			out += GBA_SIZE_EWRAM;
++			memcpy(out, gba->memory.iwram, GBA_SIZE_IWRAM);
++			out += GBA_SIZE_IWRAM;
++			memcpy(out, gba->memory.io, GBA_SIZE_IO);
++			/* o RCNT e o SIOCNT que o jogo le ficam em gba->sio, fora da E/S */
++			out[SP_LINK_SIO_RCNT] = gba->sio.rcnt & 0xFF;
++			out[SP_LINK_SIO_RCNT + 1] = gba->sio.rcnt >> 8;
++			out[SP_LINK_SIO_SIOCNT] = gba->sio.siocnt & 0xFF;
++			out[SP_LINK_SIO_SIOCNT + 1] = gba->sio.siocnt >> 8;
++			out += GBA_SIZE_IO;
++			memcpy(out, gba->cpu->gprs, sizeof(gba->cpu->gprs));
++			out += sizeof(gba->cpu->gprs);
++			memcpy(out, &gba->cpu->cpsr.packed, sizeof(uint32_t));
 +		}
 +		return allRam;
 +	}
  	/* TGB Dual convention: RETRO_MEMORY_GAMEBOY_1_SRAM + (n-1) — these ids are
  	 * frontend-defined subsystem memory types declared in the manifest; the
  	 * core maps them to players 1..3. */
-@@ -962,10 +1003,17 @@ void* sp_memory_data(struct sp_manager* sp, unsigned id) {
+@@ -962,10 +1092,17 @@ void* sp_memory_data(struct sp_manager* sp, unsigned id) {
  
  size_t sp_memory_size(struct sp_manager* sp, unsigned id) {
  	if (id == RETRO_MEMORY_SAVE_RAM) {
@@ -106,7 +228,7 @@ index f8534caf0..b2634baf3 100644
 +		if (sp->nPlayers < 1 || sp->nPlayers > SP_MAX_PLAYERS) {
 +			return 0;
 +		}
-+		return (size_t) sp->nPlayers * GBA_SIZE_EWRAM;
++		return (size_t) sp->nPlayers * SP_CHECK_SLICE;
  	}
  	if (id >= 0x100 && id < 0x100 + SP_MAX_PLAYERS - 1) {
 -		return sp->players[id - 0x100 + 1].saveSize;
