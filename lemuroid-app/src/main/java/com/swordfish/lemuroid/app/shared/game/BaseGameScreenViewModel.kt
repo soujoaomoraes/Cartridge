@@ -144,6 +144,13 @@ class BaseGameScreenViewModel(
     private val mutableState = MutableStateFlow(GameState(connecting = caboLinkRequest != null))
     val state = mutableState.asStateFlow()
 
+    // Cartridge (spec 0019): antes do init, que já começa a seguir a partida (lidos ali na hora).
+    private val netplayGame = game // para o Reconectar
+
+    // De onde partiu o Reconectar (LOST ou LEFT); se falhar, volta para lá.
+    @Volatile
+    private var reconnectOrigin = NetplayScreen.NONE
+
     init {
         viewModelScope.launch {
             try {
@@ -177,12 +184,6 @@ class BaseGameScreenViewModel(
         // Cartridge (spec 0019): a tela do convidado (Entrando na partida, A conexão caiu, Desconectado).
         if (caboLinkRequest == null) viewModelScope.launch { followNetplayScreen() }
     }
-
-    private val netplayGame = game // Cartridge (spec 0019): para o Reconectar
-
-    // Cartridge (spec 0019): de onde partiu o Reconectar (LOST ou LEFT); se falhar, volta para lá.
-    @Volatile
-    private var reconnectOrigin = NetplayScreen.NONE
 
     private suspend fun followNetplayScreen() {
         var previous = CartridgeNetplay.status.value
