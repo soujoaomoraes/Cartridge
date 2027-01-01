@@ -25,6 +25,10 @@
  *   --srm ARQ          save do jogo (.srm) posto na memória de save ao abrir, como o app faz
  *   --carregar-vezes N quantas vezes o estado é carregado em seguida (padrão 1; teste da correção)
  *   --ram-em N         grava <saida>-ram-<N>.bin com a memória da conferência depois do quadro N
+ *   --opcao-em "K chave=valor"  a partir do quadro K o núcleo lê chave=valor (até 8; spec 0017:
+ *                      splitscreen_cartridge_estado/save/gravar com "N:arquivo")
+ *   --carregar-cru ARQ estado cru (retro_unserialize) carregado ao abrir; serve para o mGBA normal
+ *                      carregar um estado gravado pelo modo cabo (splitscreen_cartridge_gravar)
  *   --gravacao ARQ     botões de cada quadro tirados de uma partida gravada no app (quadros.txt de
  *                      "setprop debug.cartridge.gravar"; o roteiro é ignorado); use com
  *                      --carregar entrada-<quadro>.bin para refazer a partida e comparar os resumos
@@ -67,6 +71,27 @@ static const char* layout = "auto";
 static bool mostrarLog = false;
 static const char* pastaSave = "/data/local/tmp/cabo-teste";
 
+/* --opcao-em: opções do núcleo que passam a valer num quadro */
+#define MAX_OPCOES 8
+static struct { long quadro; char chave[64]; const char* valor; } opcoes[MAX_OPCOES];
+static int nOpcoes;
+
+static void lerOpcao(const char* v) {
+	char* fim;
+	long k = strtol(v, &fim, 10);
+	const char* igual = strchr(fim, '=');
+	while (*fim == ' ') ++fim;
+	if (nOpcoes >= MAX_OPCOES || fim == v || !igual || (size_t) (igual - fim) >= sizeof(opcoes[0].chave)) {
+		fprintf(stderr, "--opcao-em inválida: %s\n", v);
+		exit(2);
+	}
+	opcoes[nOpcoes].quadro = k;
+	memcpy(opcoes[nOpcoes].chave, fim, (size_t) (igual - fim));
+	opcoes[nOpcoes].chave[igual - fim] = 0;
+	opcoes[nOpcoes].valor = igual + 1;
+	++nOpcoes;
+}
+
 static const void* video;
 static unsigned videoW, videoH;
 static size_t videoPitch;
@@ -108,6 +133,11 @@ static void logCore(enum retro_log_level level, const char* fmt, ...) {
 }
 
 static const char* variavel(const char* chave) {
+	const char* achada = NULL;
+	for (int i = 0; i < nOpcoes; ++i) {
+		if (!strcmp(chave, opcoes[i].chave) && quadroAtual >= opcoes[i].quadro) achada = opcoes[i].valor;
+	}
+	if (achada) return achada;
 	if (!strcmp(chave, "splitscreen_players")) return jogadores;
 	if (!strcmp(chave, "splitscreen_layout")) return layout;
 	if (!strcmp(chave, "splitscreen_focus_player")) return foco;
@@ -390,7 +420,7 @@ int main(int argc, char** argv) {
 	const char *nucleo = argv[1], *rom = argv[2], *saida = argv[4];
 	long ramEm = -1;
 	long quadros = 600, salvarEm = -1, antes = 0, fotosCada = 0, estadoCada = 0;
-	const char *carregar = NULL, *arqEstado = NULL, *fotos = NULL, *srm = NULL;
+	const char *carregar = NULL, *arqEstado = NULL, *fotos = NULL, *srm = NULL, *carregarCru = NULL;
 	for (int i = 5; i + 1 < argc; i += 2) {
 		const char *op = argv[i], *v = argv[i + 1];
 		if (!strcmp(op, "--quadros")) quadros = atol(v);
@@ -411,6 +441,8 @@ int main(int argc, char** argv) {
 		else if (!strcmp(op, "--gravacao")) lerGravacao(v);
 		else if (!strcmp(op, "--ram-em")) ramEm = atol(v);
 		else if (!strcmp(op, "--carregar-vezes")) carregarVezes = atoi(v);
+		else if (!strcmp(op, "--opcao-em")) lerOpcao(v);
+		else if (!strcmp(op, "--carregar-cru")) carregarCru = v;
 		else {
 			fprintf(stderr, "opção desconhecida: %s\n", op);
 			return 2;
@@ -462,6 +494,16 @@ int main(int argc, char** argv) {
 	}
 
 	quadroAtual = 0;
+	if (carregarCru) {
+		size_t size;
+		uint8_t* dados = lerArquivo(carregarCru, &size);
+		if (!core_unserialize(dados, size)) {
+			fprintf(stderr, "o núcleo não carregou o estado cru (%zu bytes)\n", size);
+			return 3;
+		}
+		free(dados);
+		fprintf(stderr, "estado cru carregado (%zu bytes)\n", size);
+	}
 	if (carregar) {
 		/* Convidado: roda por conta própria, sem botões, e então carrega o estado do dono. */
 		comBotoes = false;
