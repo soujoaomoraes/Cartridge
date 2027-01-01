@@ -99,7 +99,8 @@ class LauncherViewModel(
             combine(db.gameDao().selectAllFlow(), palettes) { games, palette ->
                 Triple(
                     games,
-                    buildBlocks(games) { appContext.getString(it.titleResId) },
+                    // Cartridge: jogo de PICO-8 de vários cartuchos aparece uma vez só.
+                    buildBlocks(Pico8Carts.visible(games)) { appContext.getString(it.titleResId) },
                     LauncherPalette.parse(palette),
                 )
             }.flowOn(Dispatchers.IO)
