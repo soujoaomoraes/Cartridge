@@ -2,6 +2,7 @@
 package com.swordfish.lemuroid.app.mobile.feature.launcher
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.runtime.Composable
@@ -72,7 +73,7 @@ class GameFolderArt private constructor(
                     games.associate { game ->
                         val folder = fromFolders[game.id]
                         val needsZip = isZip(game.fileUri) && (folder?.cover == null || folder.screen == null)
-                        val own = ownCover(game.fileName, game.fileUri)?.let { Art(cover = it) }
+                        val own = ownCover(game.fileName, game.fileUri)?.takeIf { hasLabel(it) }?.let { Art(cover = it) }
                         game.id to (folder ?: Art()).orElse(if (needsZip) readZip(game) else null).orElse(own)
                     }
                 mutableArt.value = withZips.filterValues { !it.isEmpty }
@@ -155,6 +156,19 @@ class GameFolderArt private constructor(
             )
         }.onFailure { Timber.w(it, "Não consegui ler a arte de dentro de ${game.fileName}") }.getOrNull()
 
+    // Cartucho de PICO-8 sem etiqueta (convertido da versão web): não serve de capa.
+    private fun hasLabel(cartUri: String): Boolean =
+        runCatching {
+            val bitmap =
+                appContext.contentResolver.openInputStream(Uri.parse(cartUri))?.use { BitmapFactory.decodeStream(it) }
+                    ?: return false
+            if (bitmap.width < LABEL_X + LABEL_SIZE || bitmap.height < LABEL_Y + LABEL_SIZE) return false
+            val pixels = IntArray(LABEL_SIZE * LABEL_SIZE)
+            bitmap.getPixels(pixels, 0, LABEL_SIZE, LABEL_X, LABEL_Y, LABEL_SIZE, LABEL_SIZE)
+            bitmap.recycle()
+            !isBlankLabel(pixels)
+        }.getOrDefault(false)
+
     private fun sizeAndDate(uri: Uri): Pair<Long, Long>? {
         if (uri.scheme == "file") return uri.path?.let { File(it) }?.let { it.length() to it.lastModified() }
         val document = DocumentFile.fromSingleUri(appContext, uri) ?: return null
@@ -225,6 +239,14 @@ class GameFolderArt private constructor(
                 documentId.contains('/') -> documentId.substringBeforeLast('/')
                 else -> null
             }
+
+        // A etiqueta no cartucho de PICO-8 (160x205): 128x128 a partir de (16, 24).
+        private const val LABEL_X = 16
+        private const val LABEL_Y = 24
+        private const val LABEL_SIZE = 128
+
+        /** Etiqueta de uma cor só (os 2 bits baixos de cada cor guardam o jogo e não contam). */
+        fun isBlankLabel(pixels: IntArray): Boolean = pixels.asSequence().map { it and 0xFCFCFC }.distinct().take(2).count() < 2
 
         /** O próprio arquivo do jogo como capa: o cartucho de PICO-8 (`.p8.png`) é a imagem da etiqueta. */
         fun ownCover(
