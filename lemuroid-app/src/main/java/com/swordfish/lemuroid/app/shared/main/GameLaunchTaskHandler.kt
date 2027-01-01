@@ -25,7 +25,8 @@ class GameLaunchTaskHandler(
      * já depende deste objeto, então o caminho contrário criaria um ciclo).
      */
     @Volatile
-    var caboLinkRelaunch: (suspend (activity: Activity, game: Game, leanback: Boolean, request: CaboLink.Request) -> Boolean)? =
+    // Cartridge (spec 0019): request nulo = reabrir o jogo normal, do próprio save ("Reiniciar jogo").
+    var caboLinkRelaunch: (suspend (activity: Activity, game: Game, leanback: Boolean, request: CaboLink.Request?) -> Boolean)? =
         null
 
     fun handleGameStart(context: Context) {
@@ -67,7 +68,8 @@ class GameLaunchTaskHandler(
     ): Boolean {
         val caboLink = data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_CABO_LINK) as? CaboLink.Request
         val game = data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_GAME) as? Game
-        if (caboLink == null || game == null) return false
+        val restart = data?.getBooleanExtra(BaseGameActivity.PLAY_GAME_RESULT_RESTART, false) == true // Cartridge (spec 0019)
+        if ((caboLink == null && !restart) || game == null) return false
         val leanback = data.getBooleanExtra(BaseGameActivity.PLAY_GAME_RESULT_LEANBACK, false)
         val relaunched = runCatching { caboLinkRelaunch?.invoke(activity, game, leanback, caboLink) == true }
         // Cartridge (spec 0017): a capa "Conectando…" sai quando o jogo reaberto já está por cima.

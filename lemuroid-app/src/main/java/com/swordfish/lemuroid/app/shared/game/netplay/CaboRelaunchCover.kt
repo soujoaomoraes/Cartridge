@@ -26,11 +26,13 @@ object CaboRelaunchCover {
         activity: Activity,
         data: Intent?,
     ) {
-        if (data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_CABO_LINK) == null) return
+        val restart = data?.getBooleanExtra(BaseGameActivity.PLAY_GAME_RESULT_RESTART, false) == true // Cartridge (spec 0019)
+        if (data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_CABO_LINK) == null && !restart) return
         val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
         if (content.findViewWithTag<View>(TAG) != null) return
         val full = ViewGroup.LayoutParams.MATCH_PARENT
-        content.addView(build(activity), ViewGroup.LayoutParams(full, full))
+        val text = if (restart) R.string.cartridge_netplay_restarting else R.string.cartridge_cabo_link_connecting
+        content.addView(build(activity, text), ViewGroup.LayoutParams(full, full))
     }
 
     /** Tira a capa depois de [delayMillis] (o jogo reaberto leva um instante para aparecer). */
@@ -42,7 +44,10 @@ object CaboRelaunchCover {
         content.postDelayed({ content.findViewWithTag<View>(TAG)?.let { content.removeView(it) } }, delayMillis)
     }
 
-    private fun build(activity: Activity): View {
+    private fun build(
+        activity: Activity,
+        text: Int,
+    ): View {
         val column =
             LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -50,7 +55,7 @@ object CaboRelaunchCover {
                 addView(ProgressBar(activity))
                 addView(
                     TextView(activity).apply {
-                        setText(R.string.cartridge_cabo_link_connecting)
+                        setText(text)
                         setTextColor(Color.WHITE)
                         val pad = (16 * resources.displayMetrics.density).toInt()
                         setPadding(0, pad, 0, 0)
