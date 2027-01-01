@@ -8,6 +8,7 @@ Cada pessoa joga no próprio celular, vendo o jogo na própria tela, com o mesmo
 - No jogo: ☰ › **Jogar com amigos**. Só aparece nos consoles com mais de um controle no mesmo aparelho e leves: NES, Super Nintendo, Mega Drive, Master System, N64, PS1, Atari 2600 e 7800, PC Engine, Arcade (FBNeo, MAME 2003 Plus), PICO-8 e TIC-80 (lista em `CartridgeNetplay.SUPPORTED_SYSTEMS`).
 - Sem partida: **Criar partida**; as partidas do mesmo jogo achadas na rede ("Entrar na partida de <nome do celular>"); um campo para **digitar o endereço** do dono (quando o roteador bloqueia a busca).
 - Numa partida: "Partida aberta: N de 4 jogando. Seu endereço: ..." (dono) ou "Você é o jogador N" (convidado), e **Sair da partida**.
+- **Telas da partida (spec 0019, beta):** "Entrando na partida" enquanto o convidado espera o jogo do dono (com Cancelar); "A conexão caiu" pausa o jogo, com **Reconectar** (último endereço) e Fechar; quem sai pelo ☰ vê "Desconectado", com Reconectar e **Reiniciar jogo** (fecha sem salvar e reabre com o próprio save). Testado M15 × Moto no Mortal Kombat (Mega Drive) em 2027-01-01. Código: `NetplayScreen`, `BaseGameScreenViewModel.followNetplayScreen`.
 - Avisos curtos na tela: partida criada, alguém entrou ou saiu, entrou como jogador N, conexão caiu, dessincronia, recusas (outro jogo, partida cheia, outra versão do Cartridge).
 - **Saves:** o convidado joga o jogo do dono; depois que o jogo do dono chega e até fechar o jogo, nada é salvo no celular dele (save do jogo, salvamento automático, slots). Quem tentou entrar e foi recusado continua salvando normalmente. Durante a partida, carregar e reiniciar ficam bloqueados, e "Trocar disco" e "Configurações" somem do menu (mudariam o jogo num celular só). O Sega CD ficou de fora: a memória interna dele é um arquivo só para todos os jogos. Arcade: o recorde (hiscore) do convidado pode ficar com o do dono.
 
@@ -62,3 +63,4 @@ O motor é o LibretroDroid (GPLv3) no commit fixo de `compilar.sh`, mais o códi
 - Se a tela de um convidado apagar ou ele abrir o menu, a partida espera (até 60 s).
 - Atraso: a margem (2 quadros numa rede de casa) vale para todos e se soma ao atraso normal da tela e do jogo. Menos que isso só com rollback (ver spec 0015, "Atraso").
 - Pela internet fica para outra spec.
+- Telas da partida: ao sair pelo ☰ o jogo ainda roda até ~3 s antes do "Desconectado"; com controle físico ou TV os botões dessas telas ainda não pedem foco (Voltar fecha o jogo).

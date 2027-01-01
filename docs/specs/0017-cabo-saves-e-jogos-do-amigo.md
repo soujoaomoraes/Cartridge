@@ -1,6 +1,6 @@
 # Spec 0017: cabo link com o save de cada um e jogos diferentes
 
-**Status:** em andamento: passos 1 a 5 feitos; próximo, o passo 6 (docs e v1.4.0). **Criada:** 2026-12-31. **Atualizada:** 2027-01-01.
+**Status:** passos 1 a 5 feitos; passo 6: documentação feita, falta a Release v1.4.0 (pede OK do João). **Criada:** 2026-12-31. **Atualizada:** 2027-01-01.
 
 ## O que é
 No cabo link de hoje (spec 0016), cada celular roda todos os GBAs com **uma ROM só**, e os GBAs dos convidados começam **sem save**. Serve para Mario Kart e Mario Bros., mas não para Pokémon: cada jogador precisa entrar com o próprio save, o Pokémon recebido precisa voltar para o celular dele, e dois amigos podem ter jogos diferentes (Fire Red × Leaf Green). O João quer **uma solução só para todos os jogos**: continua o jeito atual (cada celular roda todos os GBAs, pela rede passam só os botões), que já funciona sem atraso, com duas peças a mais: **o estado de cada um** (cada um continua exatamente de onde estava, como no VBA) e o jogo de cada um. Pesquisa em `docs/referencias/pokemon-cabo.md`.

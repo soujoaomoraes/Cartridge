@@ -1,6 +1,6 @@
 # Spec 0018: Capa e imagem do jogo pela pasta (sem "Editar jogo")
 
-**Status:** em andamento (redesenhada em 2027-01-01; entra na v1.4.0, como beta). **Criada:** 2027-01-01. **Atualizada:** 2027-01-01.
+**Status:** feita (PRs #125 a #129; entra na v1.4.0, como beta). **Criada:** 2027-01-01. **Atualizada:** 2027-01-01.
 
 ## O que é
 Jogo que o banco do libretro não reconhece (tradução, hack, jogo caseiro, PICO-8, Java) fica sem capa. O primeiro desenho foi um botão "Editar jogo" (nome, capa e imagem pela galeria) e uma pasta `_arte/jogos`. O João mudou de ideia (2027-01-01): como outros frontends, a arte fica **junto do jogo**. Cada jogo na própria pasta, com `capa.png` e `tela.png` do lado (ou dentro do zip). Assim a arte "anda" com o jogo: quem copia a pasta ou o zip leva tudo, e o app não precisa de tela de edição.
@@ -32,12 +32,12 @@ Jogo que o banco do libretro não reconhece (tradução, hack, jogo caseiro, PIC
 
 ## Passos
 - [x] Botão "Editar" nos três temas e tela do Lemuroid traduzida (PR #114) e imagem do jogo separada (PR #117): **serão desfeitos** pelo redesenho.
-- [ ] Plano e testes: nomes aceitos, pasta com um jogo só, ordem das imagens, `neogeo.zip` como BIOS no MAME.
-- [ ] Ler `capa`/`tela` da pasta do jogo e de dentro do zip.
-- [ ] Tirar o botão "Editar jogo" e a imagem pela galeria.
-- [ ] `neogeo.zip` da pasta `bios` copiado para a pasta interna do MAME 2003-Plus.
-- [ ] Testar no emulador e no celular (Fogo Vermelho/Folha Verdinha com `capa.png`; um zip com capa).
-- [ ] Documentar (`docs/arquitetura/launcher.md`, `nucleos.md`, README e ajuda do app).
+- [x] Plano e testes: nomes aceitos, pasta com um jogo só, ordem das imagens, `neogeo.zip` como BIOS no MAME.
+- [x] Ler `capa`/`tela` da pasta do jogo e de dentro do zip.
+- [x] Tirar o botão "Editar jogo" e a imagem pela galeria.
+- [x] `neogeo.zip` da pasta `bios` copiado para a pasta interna do MAME 2003-Plus.
+- [x] Testar no emulador e no celular (Fogo Vermelho/Folha Verdinha com `capa.png`; um zip com capa).
+- [x] Documentar (`docs/arquitetura/launcher.md`, `nucleos.md`, README e ajuda do app).
 
 ## Histórico
 - 2027-01-01: pedido do João durante o teste do cabo link (as traduções de Fire Red e Leaf Green não têm capa); nome "Editar jogo" e pasta para alteração em massa combinados com ele.
@@ -46,3 +46,6 @@ Jogo que o banco do libretro não reconhece (tradução, hack, jogo caseiro, PIC
 - 2027-01-01: pasta `_arte/jogos` feita no PR #123 (o app grava nela o que se escolhe na tela; testes e revisão ok), mas não testada pelo João.
 - 2027-01-01: **redesenho pelo João:** a arte fica junto do jogo, com `capa` e `tela` na pasta de cada jogo ou dentro do zip, também em inglês (`cover`, `screen`); sem botão Editar; o PR #123 é fechado sem merge. Pediu também o `neogeo.zip` como BIOS no MAME 2003-Plus, como já é no FBNeo. Pesquisa: o MAME 2003-Plus só procura BIOS e jogo-pai na pasta do jogo (`src/fileio.c`, `osd_get_path` usa só o `libretro_content_path`; documentação do núcleo: "place the BIOS in the same directory as the game romset").
 - 2027-01-01: feito no PR #125 (`GameFolderArt`, `GameArtFiles`, `CartridgeBios.placeBesideGame`). Revisão independente: imagem dentro do zip fazia jogo pequeno sumir da lista (agora descontada no `DocumentFileParser`); o zip era descompactado inteiro (agora só o índice, via `ZipFile` no `/proc/self/fd`); releitura a cada volta ao launcher (agora só quando a lista de jogos muda); `neogeo.zip` só copiado para a pasta interna do app; id sem caminho (Downloads) não conta como pasta.
+- 2027-01-01: teste no M15: Pokémon Unbound numa pasta própria com `capa.jpg` e `tela.png` (ok); `neogeo.zip` movido para `bios` e Metal Slug no MAME 2003-Plus abriu. O teste achou um erro do PR #124 (o jogo fechava ao abrir: `reconnectOrigin` lido no `init` antes de existir), consertado no PR #127.
+- 2027-01-01: PICO-8: o próprio `.p8.png` vira a capa (PR #126); etiqueta de uma cor só (cartucho convertido) mostra o nome (PR #128, escolha do João); jogo de vários cartuchos numa pasta aparece uma vez só (PR #129, pedido do João: Poom aparecia 30 vezes). As etiquetas dos 6 jogos convertidos do João (Ascent, Birds with Guns, High Stakes, Moss Moss, Praxis Fighter X, PWR) foram refeitas no PC com uma foto da tela de cada jogo, sem mexer nos dados do jogo (originais em `Downloads/PICO-8/backup-sem-etiqueta`).
+- 2027-01-01: João preferiu manter "Sega Genesis" como nome do console (é o nome do Lemuroid).

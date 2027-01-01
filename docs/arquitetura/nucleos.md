@@ -92,6 +92,8 @@ Com o arquivo no cache, a linha pode usar `-` no lugar da URL até a Release exi
 - Exceção: numa pasta `mame2003plus` ele continua como antes, porque o MAME 2003-Plus procura a BIOS ao lado dos jogos.
 - Testado no emulador com um `neogeo.zip` falso (copiado para a pasta de sistema, sem bloco "Arcade"). Teste: `NeoGeoBiosTest`.
 
+- **MAME 2003-Plus (spec 0018, 2027-01-01):** esse núcleo só procura a BIOS e o jogo-pai na pasta do jogo (`src/fileio.c`, `libretro_content_path`). Como ele abre uma cópia do jogo numa pasta interna (`GameCacheUtils`), o `GameLoader` copia o `neogeo.zip` da pasta de sistema para o lado dessa cópia antes de abrir (`CartridgeBios.besideGame`/`placeBesideGame`; só quando falta, mudou de tamanho ou está mais velho). Nada é gravado na pasta de jogos da pessoa. Metal Slug testado no M15 com o `neogeo.zip` só na pasta `bios`. Um clone "split" continua precisando do jogo-pai na mesma pasta.
+
 ## Wii e GameCube (spec 0012, 2026-12-28)
 - **Mesmo núcleo:** o Wii usa o `libdolphin_libretro_android.so` que já vai no APK (LemuroidCores 1.18, arm64). Ele se identifica como "Dolphin 2606-339" e, pelas opções que tem, é do código do `libretro/dolphin` entre julho e agosto de 2026. Nada novo no APK. Wii e GameCube só existem em `arm64-v8a`.
 - **Sistema Wii** (`SystemID.WII`, pasta `wii`): `.wbfs` vale em qualquer pasta; `.rvz`, `.iso`, `.gcz`, `.ciso`, `.wia`, `.dol`, `.elf` e `.m3u` só numa pasta com "wii" no caminho. Um `.iso` de Wii também é reconhecido em qualquer pasta pelo cabeçalho (marca `5D 1C 9E A3` no byte `0x18`, no `SerialScanner`), como o GameCube (`C2 33 9F 3D` no `0x1C`). O GameCube ganhou `.dol` e `.elf` (homebrew).
