@@ -236,6 +236,10 @@ int main() {
     check(Netplay::delayFor(11) == 2, "rede de casa (11 ms): 2 quadros");
     check(Netplay::delayFor(30) == 4, "rede lenta (30 ms): 4 quadros");
     check(Netplay::delayFor(1000) == Netplay::MAX_DELAY, "rede muito lenta: a margem máxima");
+    // Quem saiu do cabo no GBA 2 continua nele: o controle do celular (porta 0) move o GBA 2.
+    check(Netplay::localInputPort(1, 1) == 0 && Netplay::localInputPort(0, 1) == 1 && Netplay::localInputPort(2, 1) == 2,
+          "fora da partida, o controle do celular vai para o GBA que ele mostra");
+    check(Netplay::localInputPort(0, 0) == 0 && Netplay::localInputPort(3, 0) == 3, "no GBA 1, nada muda");
 
     Device host(1, 7), first(2, 1), second(3, 2), late(4, 3), wrong(5, 4), extra(6, 5), refused(7, 6), romless(8, 7);
 

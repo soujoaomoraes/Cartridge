@@ -362,7 +362,13 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     private fun finishAndExitProcess() {
         onFinishTriggered()
         finish()
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        // Cartridge (spec 0017): indo para o cabo, sem animação: a tela de baixo já nasce coberta
+        // pelo "Conectando…" (CaboRelaunchCover) e não aparece no meio da troca.
+        if (pendingCaboLink != null) {
+            overridePendingTransition(0, 0)
+        } else {
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        }
     }
 
     open fun onFinishTriggered() {
@@ -406,7 +412,11 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             // Cartridge (spec 0016): ☰ › Cabo link fecha o jogo (salvando como sempre) e o reabre no modo cabo.
             (data?.getSerializableExtra(GameMenuContract.RESULT_CABO_LINK) as? CaboLink.Request)?.let {
                 pendingCaboLink = it
-                if (!baseGameScreenViewModel.requestFinish()) pendingCaboLink = null
+                if (baseGameScreenViewModel.requestFinish()) {
+                    baseGameScreenViewModel.showCaboConnecting() // Cartridge (spec 0017)
+                } else {
+                    pendingCaboLink = null
+                }
             }
             if (data?.hasExtra(GameMenuContract.RESULT_CHANGE_DISK) == true) {
                 val index = data.getIntExtra(GameMenuContract.RESULT_CHANGE_DISK, 0)

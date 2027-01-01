@@ -156,6 +156,11 @@ public:
 
     /** A margem (quadros) para uma ida e volta de rttMs milissegundos. */
     static uint32_t delayFor(double rttMs);
+    /**
+     * Fora da partida, quem ficou no GBA [localPort] (contado de 0) continua nele: a porta [port] do
+     * núcleo lê a porta devolvida (o controle do celular, porta 0, troca de lugar com a dele).
+     */
+    static unsigned localInputPort(unsigned port, unsigned localPort);
 
     static uint64_t hash(const void* data, size_t size, uint64_t seed = 1469598103934665603ULL);
 
