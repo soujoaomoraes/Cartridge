@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -528,6 +529,7 @@ object Ps5Theme : LauncherTheme {
                             false,
                             s,
                         ) { actions.onFavorite(game) }
+                        Pill(stringResource(R.string.launcher_ps5_edit), Icons.Filled.Edit, false, s) { actions.onEdit(game) }
                     }
                 }
             }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Star
@@ -33,7 +34,7 @@ data class LauncherHint(
     val action: Action,
     val badge: String?,
 ) {
-    enum class Action { OPEN, PLAY, BACK, FAVORITE, SURPRISE, SETTINGS }
+    enum class Action { OPEN, PLAY, BACK, FAVORITE, SURPRISE, SETTINGS, EDIT }
 }
 
 /**
@@ -45,6 +46,9 @@ data class LauncherHint(
 object LauncherHints {
     /** Botão do controle que abre as Configurações (Select e Menu também abrem). */
     const val SETTINGS_BUTTON = "START"
+
+    /** Botão do controle que abre "Editar jogo" num jogo (spec 0018); fora dos jogos, Select abre as Configurações. */
+    const val EDIT_BUTTON = "SELECT"
 
     fun of(
         onGame: Boolean,
@@ -59,6 +63,7 @@ object LauncherHints {
                         LauncherHint.Action.BACK to "B",
                         LauncherHint.Action.FAVORITE to "X",
                         LauncherHint.Action.SURPRISE to "Y",
+                        LauncherHint.Action.EDIT to EDIT_BUTTON,
                     )
                 } else {
                     listOf(
@@ -72,7 +77,13 @@ object LauncherHints {
         val touch =
             when {
                 !onGame || ownPlayButtons -> listOf(LauncherHint.Action.SURPRISE)
-                else -> listOf(LauncherHint.Action.PLAY, LauncherHint.Action.FAVORITE, LauncherHint.Action.SURPRISE)
+                else ->
+                    listOf(
+                        LauncherHint.Action.PLAY,
+                        LauncherHint.Action.FAVORITE,
+                        LauncherHint.Action.EDIT,
+                        LauncherHint.Action.SURPRISE,
+                    )
             }
         return touch.map { LauncherHint(it, null) }
     }
@@ -89,6 +100,7 @@ fun LauncherHint.label(game: Game?): String =
                 if (badge == null && game?.isFavorite == true) R.string.launcher_key_favorited else R.string.launcher_key_favorite
             LauncherHint.Action.SURPRISE -> R.string.launcher_key_surprise
             LauncherHint.Action.SETTINGS -> R.string.launcher_key_settings
+            LauncherHint.Action.EDIT -> R.string.launcher_key_edit
         },
     )
 
@@ -98,6 +110,7 @@ fun LauncherHint.icon(game: Game?): ImageVector? =
         LauncherHint.Action.PLAY -> Icons.Filled.PlayArrow
         LauncherHint.Action.FAVORITE -> if (game?.isFavorite == true) Icons.Filled.Star else Icons.Outlined.StarOutline
         LauncherHint.Action.SURPRISE -> Icons.Filled.Shuffle
+        LauncherHint.Action.EDIT -> Icons.Filled.Edit
         else -> null
     }
 
@@ -112,6 +125,7 @@ fun LauncherHint.onClick(
         LauncherHint.Action.FAVORITE -> { { game?.let(actions.onFavorite) } }
         LauncherHint.Action.SURPRISE -> actions.onSurprise
         LauncherHint.Action.SETTINGS -> actions.onSettings
+        LauncherHint.Action.EDIT -> { { game?.let(actions.onEdit) } }
     }
 
 /** Marca da dica: o botão do controle num selo ([badge]; "START" fica num selo largo) ou o ícone do toque. */
