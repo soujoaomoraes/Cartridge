@@ -160,7 +160,12 @@ class BaseGameScreenViewModel(
                 }
                 if (it is CartridgeNetplay.Event.Joined && !fitsCableMatch(it.player)) return@collect
                 // Cartridge (spec 0019): fora do cabo, "A conexão caiu" vira a tela com Reconectar.
-                if (caboLinkRequest == null && it == CartridgeNetplay.Event.Failed(CartridgeNetplay.Error.CONNECTION_LOST)) return@collect
+                if (caboLinkRequest == null &&
+                    it == CartridgeNetplay.Event.Failed(CartridgeNetplay.Error.CONNECTION_LOST) &&
+                    !NetplayScreen.warnsConnectionLost(CartridgeNetplay.protectsSaves)
+                ) {
+                    return@collect
+                }
                 sideEffects.showToast(netplayMessage(it))
                 if (it is CartridgeNetplay.Event.Joined) showOwnGba(it.player) // Cartridge (spec 0016)
             }
@@ -175,12 +180,27 @@ class BaseGameScreenViewModel(
 
     private val netplayGame = game // Cartridge (spec 0019): para o Reconectar
 
+    // Cartridge (spec 0019): de onde partiu o Reconectar (LOST ou LEFT); se falhar, volta para lá.
+    @Volatile
+    private var reconnectOrigin = NetplayScreen.NONE
+
     private suspend fun followNetplayScreen() {
         var previous = CartridgeNetplay.status.value
         CartridgeNetplay.status.collect { current ->
             val now = state.value
-            val screen = NetplayScreen.next(now.netplayScreen, previous, current, now.exiting, CartridgeNetplay.protectsSaves)
+            val screen =
+                NetplayScreen.next(
+                    now.netplayScreen,
+                    previous,
+                    current,
+                    now.exiting,
+                    CartridgeNetplay.protectsSaves,
+                    reconnectOrigin,
+                )
             previous = current
+            if (now.netplayScreen == NetplayScreen.CONNECTING && screen != NetplayScreen.CONNECTING) {
+                reconnectOrigin = NetplayScreen.NONE
+            }
             if (screen == now.netplayScreen) return@collect
             mutableState.update { it.copy(netplayScreen = screen) }
             if (screen.pausesGame) LibretroDroidSession.stop() else if (now.netplayScreen.pausesGame) LibretroDroidSession.start()
@@ -194,13 +214,15 @@ class BaseGameScreenViewModel(
 
     /** Cartridge (spec 0019): entra de novo na última partida. */
     fun reconnectNetplay() {
-        if (!state.value.netplayScreen.pausesGame) return
+        val from = state.value.netplayScreen
+        if (!from.pausesGame || reconnectOrigin != NetplayScreen.NONE) return
+        reconnectOrigin = from
         if (!CartridgeNetplay.rejoin(netplayGame)) {
+            reconnectOrigin = NetplayScreen.NONE
             sideEffects.showToast(appContext.getString(NetplayTexts.error(CartridgeNetplay.Error.NOT_FOUND)))
-            return
         }
-        mutableState.update { it.copy(netplayScreen = NetplayScreen.CONNECTING) }
-        LibretroDroidSession.start()
+        // A tela "Entrando na partida…" e a volta do jogo vêm do estado da partida (followNetplayScreen):
+        // assim um FAILED antigo lido no meio do caminho não faz a tela piscar.
     }
 
     /** Cartridge (spec 0019): "Reiniciar jogo" fecha este e reabre o jogo da pessoa, do próprio save. */

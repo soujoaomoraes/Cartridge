@@ -25,7 +25,8 @@ class NetplayScreenTest {
         current: Status,
         exiting: Boolean = false,
         joinedBefore: Boolean = false,
-    ) = NetplayScreen.next(screen, previous, current, exiting, joinedBefore)
+        origin: NetplayScreen = NONE,
+    ) = NetplayScreen.next(screen, previous, current, exiting, joinedBefore, origin)
 
     @Test
     fun enteringShowsConnectingUntilTheFriendsGameArrives() {
@@ -55,7 +56,14 @@ class NetplayScreenTest {
     @Test
     fun closingTheGameShowsNothing() {
         assertEquals(NONE, next(NONE, playing, off, exiting = true))
-        assertEquals(NONE, next(LOST, lost, lost, exiting = true))
+        assertEquals(NONE, next(CONNECTING, connecting, off, exiting = true))
+    }
+
+    @Test
+    fun closingFromAPausedScreenKeepsTheGamePaused() {
+        // "Fechar o jogo" e o Voltar: o jogo do amigo não volta a rodar enquanto fecha.
+        assertEquals(LOST, next(LOST, lost, off, exiting = true))
+        assertEquals(LEFT, next(LEFT, off, off, exiting = true))
     }
 
     @Test
@@ -69,6 +77,19 @@ class NetplayScreenTest {
         // Já jogou o jogo do amigo: sem a partida, não volta a jogar sem salvar.
         assertEquals(LOST, next(CONNECTING, connecting, notFound, joinedBefore = true))
         assertEquals(LEFT, next(CONNECTING, connecting, off, joinedBefore = true))
+    }
+
+    @Test
+    fun reconnectFromDisconnectedThatFailsKeepsRestart() {
+        // Saiu, tocou em Reconectar e o dono sumiu: volta ao "Desconectado", com o Reiniciar jogo.
+        assertEquals(LEFT, next(CONNECTING, connecting, notFound, joinedBefore = true, origin = LEFT))
+        assertEquals(LOST, next(CONNECTING, connecting, notFound, joinedBefore = true, origin = LOST))
+    }
+
+    @Test
+    fun firstEntryThatFailsWarnsButLaterLossesUseTheScreen() {
+        assertEquals(true, NetplayScreen.warnsConnectionLost(joinedBefore = false))
+        assertEquals(false, NetplayScreen.warnsConnectionLost(joinedBefore = true))
     }
 
     @Test
