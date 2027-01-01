@@ -47,7 +47,8 @@ namespace libretrodroid {
 namespace {
 
 constexpr uint32_t MAX_MESSAGE = 256u * 1024u * 1024u;  // estado de um jogo, do dono para o convidado
-constexpr uint32_t MAX_GUEST_MESSAGE = 64u * 1024u;      // tudo o que um convidado manda é pequeno
+constexpr uint32_t MAX_GUEST_MESSAGE = 64u * 1024u;      // tudo o que um convidado manda é pequeno...
+constexpr uint32_t MAX_HELLO = 8u * 1024u * 1024u;       // ...menos o HELLO, com a entrada do cabo link
 constexpr int SEND_TIMEOUT_SECONDS = 4;
 constexpr size_t PAD_BYTES = 10;
 constexpr double FRAME_MS = 1000.0 / 60.0;
@@ -224,7 +225,8 @@ void Netplay::host(int port, const std::string& id) {
     worker = std::thread([this] { acceptLoop(); });
 }
 
-void Netplay::join(const std::string& address, int port, const std::string& id) {
+void Netplay::join(const std::string& address, int port, const std::string& id, int kind,
+                   std::vector<int8_t> data) {
     stop();
     std::lock_guard<std::mutex> coreLock(coreMutex);
     {
@@ -234,6 +236,8 @@ void Netplay::join(const std::string& address, int port, const std::string& id) 
     }
     openRecording();
     gameId = id;
+    entryKind = data.empty() ? -1 : kind;
+    entry = std::move(data);
     phase = CONNECTING;
     active = true;
     NP_LOG("convidado: entrando em %s:%d (%s)", address.c_str(), port, gameId.c_str());
@@ -375,13 +379,17 @@ void Netplay::acceptLoop() {
 void Netplay::peerLoop(std::shared_ptr<Peer> peer) {
     uint8_t type;
     std::vector<uint8_t> payload;
-    while (active && readMessage(peer->fd, type, payload, MAX_GUEST_MESSAGE)) {
+    bool greeted = false;
+    while (active && readMessage(peer->fd, type, payload, greeted ? MAX_GUEST_MESSAGE : MAX_HELLO)) {
+        greeted = true;
         Reader in { payload };
         switch (type) {
             case HELLO: {
                 uint32_t protocol = in.get<uint32_t>();
                 auto idBytes = in.bytes();
                 std::string id(idBytes.begin(), idBytes.end());
+                int kind = in.get<int32_t>();
+                auto data = in.bytes();
                 int reason = NONE;
                 if (!in.ok || protocol != PROTOCOL) reason = DIFFERENT_VERSION;
                 else if (id != gameId) reason = DIFFERENT_GAME;
@@ -392,6 +400,12 @@ void Netplay::peerLoop(std::shared_ptr<Peer> peer) {
                     send(peer->fd, peer->sendMutex, REJECT, out.data);
                     shutdown(peer->fd, SHUT_RDWR);
                     break;
+                }
+                if (kind >= 0 && !data.empty()) {
+                    std::lock_guard<std::mutex> lock(mutex);
+                    peer->entryKind = kind;
+                    peer->entry = std::move(data);
+                    NP_LOG("host: convidado trouxe a entrada (tipo %d, %zu bytes)", kind, peer->entry.size());
                 }
                 ping(peer);  // vaga só depois de medir a rede (PONG)
                 break;
@@ -478,6 +492,9 @@ void Netplay::guestLoop(std::string address, int port) {
     Writer hello;
     hello.put<uint32_t>(PROTOCOL);
     hello.bytes(gameId.data(), gameId.size());
+    hello.put<int32_t>(entryKind);
+    hello.bytes(entry.data(), entry.size());
+    entry = {};  // já foi
     send(fd, hostSendMutex, HELLO, hello.data);
 
     uint8_t type;
@@ -572,6 +589,22 @@ void Netplay::admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& 
     nextSample = frame + newDelay;
     if (delay != newDelay) NP_LOG("host: margem de %u quadros", newDelay);
     delay = newDelay;
+    // Cabo link (spec 0017): o jogo de quem chega entra no GBA dele antes de todos recomeçarem.
+    for (auto& peer : joining) {
+        int kind;
+        std::vector<int8_t> data;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            kind = peer->entryKind;
+            data = std::move(peer->entry);
+            peer->entry = {};
+            peer->entryKind = -1;
+        }
+        if (kind < 0 || data.empty() || !core.loadEntry) continue;
+        bool loaded = core.loadEntry(peer->slot, kind, data);
+        NP_LOG("host: entrada do jogador %d (tipo %d, %zu bytes): %s", peer->slot + 1, kind, data.size(),
+               loaded ? "aplicada" : "recusada");
+    }
     // Todos partem do mesmo estado carregado, o dono inclusive: o estado salvo de alguns núcleos
     // não guarda tudo, e quem continuasse do estado "vivo" poderia andar diferente.
     auto state = core.serialize();

@@ -53,6 +53,14 @@ struct Device {
         core.readSram = [this] { return sram; };
         core.writeSram = [this](const std::vector<int8_t>& data) { sram = data; };
         core.ramHash = [this] { return state; };
+        // A entrada de quem chega (o estado dele no cabo link) muda o jogo: se o dono a aplicasse
+        // depois de tirar o estado da partida, quem entra ficaria diferente dele.
+        core.loadEntry = [this](int slot, int kind, const std::vector<int8_t>& data) {
+            std::lock_guard<std::mutex> lock(logMutex);
+            entries.push_back({ slot, kind, data });
+            state ^= Netplay::hash(data.data(), data.size(), static_cast<uint64_t>(slot * 10 + kind));
+            return true;
+        };
         core.sampleLocal = [this] {
             NetplayPad pad;
             pad.buttons = static_cast<uint16_t>(rng());
@@ -113,6 +121,13 @@ struct Device {
     std::thread thread;
     std::mutex logMutex;
     std::map<uint32_t, uint64_t> log;
+    struct Entry { int slot; int kind; std::vector<int8_t> data; };
+    std::vector<Entry> entries;  // dono: as entradas aplicadas
+
+    std::vector<Entry> appliedEntries() {
+        std::lock_guard<std::mutex> lock(logMutex);
+        return entries;
+    }
 };
 
 // Quadros em comum entre dois aparelhos, e se algum deles diverge.
@@ -200,21 +215,35 @@ int main() {
     sleepMs(200);
     check(host.netplay.info().phase == Netplay::WAITING, "o dono espera jogando sozinho");
 
-    first.netplay.join("127.0.0.1", port, game);
-    second.netplay.join("127.0.0.1", port, game);
+    // Cabo link (spec 0017): cada convidado leva a própria entrada (o estado, tipo 0, ou o save, tipo 1).
+    const std::vector<int8_t> firstEntry(300000, 5);  // maior que os 64 KB de antes
+    const std::vector<int8_t> secondEntry = { 1, 2, 3 };
+    first.netplay.join("127.0.0.1", port, game, 0, firstEntry);
+    second.netplay.join("127.0.0.1", port, game, 1, secondEntry);
     first.start();
     second.start();
     check(waitFor([&] { return host.netplay.info().players == 3; }, 5000), "dois convidados entraram");
     check(waitFor([&] { return first.netplay.info().phase == Netplay::RUNNING; }, 5000), "o convidado está jogando");
     check(first.sram == host.sram, "o convidado recebeu o save do dono");
+    {
+        auto applied = host.appliedEntries();
+        bool firstOk = false, secondOk = false;
+        for (auto& entry : applied) {
+            if (entry.kind == 0 && entry.data == firstEntry) firstOk = entry.slot == 1 || entry.slot == 2;
+            if (entry.kind == 1 && entry.data == secondEntry) secondOk = entry.slot == 1 || entry.slot == 2;
+        }
+        check(applied.size() == 2 && firstOk && secondOk, "o dono aplicou a entrada de cada convidado, uma vez");
+        check(first.appliedEntries().empty(), "o convidado não aplica entrada nenhuma");
+    }
     check(host.netplay.info().delay == Netplay::MIN_DELAY, "na mesma máquina, o dono usa a margem mínima");
     check(first.netplay.info().delay == host.netplay.info().delay, "o convidado usa a margem do dono");
     sleepMs(1500);
 
-    late.netplay.join("127.0.0.1", port, game);
+    late.netplay.join("127.0.0.1", port, game);  // sem entrada, como no jogar com amigos
     late.start();
     check(waitFor([&] { return host.netplay.info().players == 4; }, 5000), "o terceiro entrou no meio do jogo");
     check(waitFor([&] { return late.netplay.info().player == 3; }, 5000), "o terceiro é o jogador 4");
+    check(host.appliedEntries().size() == 2, "quem entra sem entrada não chama o núcleo, e as antigas não voltam");
     sleepMs(1500);
 
     wrong.netplay.join("127.0.0.1", port, "md/Outro jogo");
