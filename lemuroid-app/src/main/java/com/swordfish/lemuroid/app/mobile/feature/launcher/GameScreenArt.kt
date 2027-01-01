@@ -123,6 +123,7 @@ class GameScreenArt private constructor(
 /** As imagens escolhidas, por id do jogo, para os temas do launcher. */
 val LocalGameScreenArt = compositionLocalOf<Map<Int, String>> { emptyMap() }
 
-/** A imagem grande do jogo: a escolhida na edição › a tela de título do libretro › a capa. */
+/** A imagem grande do jogo: a escolhida na edição › a `-tela` da pasta `_arte/jogos` › a tela de título do libretro › a capa. */
 @Composable
-fun gameBigArt(game: Game?): List<String> = LauncherArt.bigArt(game?.coverFrontUrl, game?.let { LocalGameScreenArt.current[it.id] })
+fun gameBigArt(game: Game?): List<String> =
+    LauncherArt.bigArt(game?.coverFrontUrl, game?.let { LocalGameScreenArt.current[it.id] }, gameFolderArt(game))

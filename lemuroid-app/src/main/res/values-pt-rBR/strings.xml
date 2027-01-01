@@ -241,6 +241,7 @@
     <string name="game_edit_restore">Voltar ao original</string>
     <string name="game_edit_pick_screen_image">Imagem do jogo (tela cheia)</string>
     <string name="game_edit_reset_screen_image">Voltar à imagem original</string>
+    <string name="game_edit_folder_read_only">As imagens ficam dentro do app. Para gravá-las na pasta _arte/jogos (que não some ao desinstalar), escolha a pasta de jogos de novo em Configurações.</string>
     <string name="game_edit_save">Salvar</string>
     <string name="discard_unsaved_changes_title">Descartar as mudanças?</string>
     <string name="discard_unsaved_changes_message">As mudanças feitas não serão salvas se você fechar.</string>

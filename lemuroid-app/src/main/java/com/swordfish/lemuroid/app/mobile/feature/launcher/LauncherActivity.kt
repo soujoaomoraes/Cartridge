@@ -123,6 +123,10 @@ class LauncherActivity :
             PendingOperationsMonitor(applicationContext).anyOperationInProgress().collect { operationInProgress = it }
         }
         lifecycleScope.launch { GameScreenArt.get(applicationContext).load() } // Cartridge (spec 0018)
+        // Cartridge (spec 0018): a pasta _arte/jogos é relida a cada volta ao launcher (troca feita pelo PC).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { GameFolderArt.get(applicationContext).load() }
+        }
 
         setContent {
             LemuroidTheme {
@@ -142,19 +146,24 @@ class LauncherActivity :
                 ) {
                     // Cartridge (spec 0018): a imagem do jogo escolhida na tela de edição.
                     val screenArt by GameScreenArt.get(applicationContext).images.collectAsState()
-                    CompositionLocalProvider(LocalGameScreenArt provides screenArt) {
+                    val folderArt by GameFolderArt.get(applicationContext).art.collectAsState()
+                    CompositionLocalProvider(LocalGameScreenArt provides screenArt, LocalGameFolderArt provides folderArt) {
                         if (state.openBlock != null) theme.Games(state, actions) else theme.Systems(state, actions)
                     }
                 }
                 if (searchOpen.value) {
-                    LauncherSearchOverlay(
-                        state,
-                        onPick = { hit ->
-                            searchOpen.value = false
-                            viewModel.jumpTo(hit)
-                        },
-                        onClose = { searchOpen.value = false },
-                    )
+                    // Cartridge (spec 0018): as capas da pasta _arte/jogos também na pesquisa.
+                    val searchFolderArt by GameFolderArt.get(applicationContext).art.collectAsState()
+                    CompositionLocalProvider(LocalGameFolderArt provides searchFolderArt) {
+                        LauncherSearchOverlay(
+                            state,
+                            onPick = { hit ->
+                                searchOpen.value = false
+                                viewModel.jumpTo(hit)
+                            },
+                            onClose = { searchOpen.value = false },
+                        )
+                    }
                 }
             }
         }

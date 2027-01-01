@@ -53,6 +53,7 @@ import com.swordfish.lemuroid.app.mobile.feature.games.GamesScreen
 import com.swordfish.lemuroid.app.mobile.feature.games.GamesViewModel
 import com.swordfish.lemuroid.app.mobile.feature.home.HomeScreen
 import com.swordfish.lemuroid.app.mobile.feature.home.HomeViewModel
+import com.swordfish.lemuroid.app.mobile.feature.launcher.GameFolderArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.GameScreenArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActivity
 import com.swordfish.lemuroid.app.mobile.feature.search.SearchScreen
@@ -498,6 +499,7 @@ class MainActivity :
                                             library = lemuroidLibrary,
                                             provider = libretroMetadataProvider,
                                             screenArt = GameScreenArt.get(applicationContext), // Cartridge (spec 0018)
+                                            folderArt = GameFolderArt.get(applicationContext), // Cartridge (spec 0018)
                                         ),
                                 ),
                             onDismiss = { if (editFromLauncher) finish() else navController.popBackStack() }, // Cartridge

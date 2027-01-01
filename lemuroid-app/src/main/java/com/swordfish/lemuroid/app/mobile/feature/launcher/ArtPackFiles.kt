@@ -84,14 +84,14 @@ object ArtPackFiles {
             emptyMap()
         }
 
-    private data class Child(
+    internal data class Child( // Cartridge (spec 0018): também lido pela GameFolderArt
         val id: String,
         val name: String,
         val mime: String?,
         val modified: Long,
     )
 
-    private fun children(
+    internal fun children(
         resolver: ContentResolver,
         tree: Uri,
         parentId: String,

@@ -30,6 +30,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme // Cartridge (spec 0018)
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -143,8 +144,10 @@ private fun EditGameScreenContent(
                     gap(16.dp)
                 },
             ) {
+                // Cartridge (spec 0018): as artes da pasta _arte/jogos entram na prévia.
+                val folder = viewModel.folderImages?.collectAsState()?.value.orEmpty()
                 EditGameArtwork(
-                    game = viewModel.gameWithArtwork,
+                    game = viewModel.coverPreview(folder),
                     enabled = !state.busy,
                     onPickImage = { imagePicker.launch("image/*") },
                     modifier = Modifier.gridItem(alignment = Alignment.TopCenter),
@@ -153,12 +156,18 @@ private fun EditGameScreenContent(
                     screenImage = { // Cartridge (spec 0018)
                         val saved = viewModel.savedScreenImages?.collectAsState()?.value.orEmpty()
                         EditGameScreenImage(
-                            images = viewModel.screenImage(saved),
-                            custom = viewModel.hasCustomScreenImage(saved),
+                            images = viewModel.screenImage(saved, folder),
+                            custom = viewModel.hasCustomScreenImage(saved, folder),
                             enabled = !state.busy,
                             onPick = { screenImagePicker.launch("image/*") },
                             onReset = viewModel::resetScreenImage,
                         )
+                        if (!viewModel.writesToFolder) {
+                            Text(
+                                text = stringResource(R.string.game_edit_folder_read_only),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     },
                     title = viewModel.title,
                     developer = viewModel.developer,

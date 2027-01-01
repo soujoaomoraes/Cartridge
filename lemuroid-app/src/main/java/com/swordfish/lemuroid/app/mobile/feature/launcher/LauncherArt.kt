@@ -32,8 +32,45 @@ object LauncherArt {
         custom: String?,
     ): List<String> = (listOfNotNull(custom) + bigArt(url)).distinct()
 
+    /**
+     * Spec 0018, pasta `_arte/jogos`: a ordem completa da imagem grande. Escolhida no app ([custom]) ›
+     * `-tela` da pasta › tela de título do libretro › a capa (a da pasta, se houver).
+     */
+    fun bigArt(
+        url: String?,
+        custom: String?,
+        folder: GameFolderArt.Art?,
+    ): List<String> {
+        val base =
+            if (url != null && url.contains("/" + JarInfo.ICONS_DIR + "/")) {
+                emptyList()
+            } else {
+                listOfNotNull(title(url), coverUrl(url, folder?.cover))
+            }
+        return (listOfNotNull(custom, folder?.screen) + base).distinct()
+    }
+
+    /**
+     * Spec 0018: a capa que aparece. A escolhida no app e guardada no app (`file:`) vence; depois a da
+     * pasta `_arte/jogos`; depois a do banco (libretro).
+     */
+    fun coverUrl(
+        url: String?,
+        folderCover: String?,
+    ): String? {
+        val saved = cover(url)
+        if (saved != null && saved.startsWith("file:")) return saved
+        return folderCover ?: saved
+    }
+
     /** Bloco da fileira: tela de jogo; se ela não existir, a própria capa. */
     fun tileArt(url: String?): List<String> = listOfNotNull(snap(url), cover(url)).distinct()
+
+    /** Spec 0018: o mesmo, com a capa da pasta `_arte/jogos` no lugar da do libretro. */
+    fun tileArt(
+        url: String?,
+        folderCover: String?,
+    ): List<String> = listOfNotNull(snap(url), coverUrl(url, folderCover)).distinct()
 
     private fun swap(
         url: String?,

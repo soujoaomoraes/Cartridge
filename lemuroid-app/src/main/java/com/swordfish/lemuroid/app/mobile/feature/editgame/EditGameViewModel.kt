@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.paging.map
+import com.swordfish.lemuroid.app.mobile.feature.launcher.GameFolderArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.GameScreenArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
 import com.swordfish.lemuroid.common.paging.buildFlowPaging
@@ -38,6 +39,7 @@ class EditGameViewModel(
     private val library: LemuroidLibrary,
     private val provider: LibretroDBMetadataProvider,
     private val screenArt: GameScreenArt? = null, // Cartridge (spec 0018): a imagem do jogo
+    private val folderArt: GameFolderArt? = null, // Cartridge (spec 0018): a pasta _arte/jogos
 ) : ViewModel() {
     data class UiState(
         val choosingGame: Boolean = false,
@@ -69,20 +71,49 @@ class EditGameViewModel(
     var pickedScreenImage by savedState.saveable { mutableStateOf<String?>(null) }
     var screenImageReset by savedState.saveable { mutableStateOf(false) }
 
-    /** O que aparece como imagem do jogo agora: a escolhida › a guardada ([saved], observada pela tela) › a do libretro. */
-    fun screenImage(saved: Map<Int, String>): List<String> {
-        val kept = if (screenImageReset) null else saved[game.id]
-        return LauncherArt.bigArt(gameWithArtwork.coverFrontUrl, pickedScreenImage ?: kept)
+    // Cartridge (spec 0018): "Voltar ao original" também tira a capa da pasta _arte/jogos ao salvar.
+    var folderCoverReset by savedState.saveable { mutableStateOf(false) }
+
+    /** As artes da pasta `_arte/jogos`; a tela as observa. */
+    val folderImages = folderArt?.art
+
+    /** Se o que se escolhe aqui vai para a pasta `_arte/jogos` (o app tem permissão de escrita nela). */
+    val writesToFolder: Boolean by lazy { runCatching { folderArt?.canWrite() == true }.getOrDefault(false) }
+
+    private fun folderOf(folder: Map<String, GameFolderArt.Art>): GameFolderArt.Art? {
+        val art = folder[GameFolderArt.keyOf(game.fileName)] ?: return null
+        return art.copy(
+            cover = art.cover.takeUnless { folderCoverReset },
+            screen = art.screen.takeUnless { screenImageReset },
+        )
     }
 
-    fun hasCustomScreenImage(saved: Map<Int, String>): Boolean =
-        pickedScreenImage != null || (!screenImageReset && saved.containsKey(game.id))
+    /** O jogo como aparece agora, com a capa da pasta quando não há outra escolhida no app. */
+    fun coverPreview(folder: Map<String, GameFolderArt.Art>): Game =
+        gameWithArtwork.copy(
+            coverFrontUrl = pickedImage ?: LauncherArt.coverUrl(coverFrontUrl, folderOf(folder)?.cover),
+        )
+
+    /** O que aparece como imagem do jogo agora: a escolhida › a guardada › a `-tela` da pasta › a do libretro. */
+    fun screenImage(
+        saved: Map<Int, String>,
+        folder: Map<String, GameFolderArt.Art> = emptyMap(),
+    ): List<String> {
+        val kept = if (screenImageReset) null else saved[game.id]
+        return LauncherArt.bigArt(gameWithArtwork.coverFrontUrl, pickedScreenImage ?: kept, folderOf(folder))
+    }
+
+    fun hasCustomScreenImage(
+        saved: Map<Int, String>,
+        folder: Map<String, GameFolderArt.Art> = emptyMap(),
+    ): Boolean = pickedScreenImage != null || (!screenImageReset && (saved.containsKey(game.id) || folderOf(folder)?.screen != null))
 
     /** As imagens guardadas; a tela as observa para se atualizar quando a pasta termina de ser lida. */
     val savedScreenImages = screenArt?.images
 
     init {
         viewModelScope.launch { screenArt?.load() }
+        viewModelScope.launch { folderArt?.load() }
     }
 
     fun pickScreenImage(uri: String) {
@@ -104,6 +135,8 @@ class EditGameViewModel(
                 pickedImage != null,
                 pickedScreenImage != null, // Cartridge (spec 0018)
                 screenImageReset && screenArt?.images?.value?.containsKey(game.id) == true,
+                screenImageReset && hasFolderArt(screen = true),
+                folderCoverReset && hasFolderArt(screen = false),
             ).any { it }
         }
 
@@ -128,8 +161,14 @@ class EditGameViewModel(
         )
     }
 
+    private fun hasFolderArt(screen: Boolean): Boolean {
+        val art = folderArt?.art?.value?.get(GameFolderArt.keyOf(game.fileName)) ?: return false
+        return if (screen) art.screen != null else art.cover != null
+    }
+
     fun pickImage(uri: String) {
         pickedImage = uri
+        folderCoverReset = false // Cartridge (spec 0018)
     }
 
     fun showDatabase(show: Boolean) {
@@ -170,6 +209,7 @@ class EditGameViewModel(
             try {
                 chooseGame(library.resolveDefaultGame(game))
                 resetScreenImage() // Cartridge (spec 0018)
+                folderCoverReset = true // Cartridge (spec 0018): a capa da pasta também sai
             } catch (exception: Exception) {
                 Timber.e(exception, "Could not restore game defaults")
             } finally {
@@ -190,17 +230,52 @@ class EditGameViewModel(
         val image = pickedImage?.toUri()
         val screenImage = pickedScreenImage?.toUri()
         val resetScreen = screenImageReset
+        val resetFolderCover = folderCoverReset
+        val folder = folderArt?.takeIf { writesToFolder }
         mutableState.update { it.copy(busy = true) }
         viewModelScope.launch {
             try {
-                // Cartridge (spec 0018): a imagem do jogo primeiro; se ela falhar, nada fica salvo pela metade.
-                if (screenImage != null) screenArt?.import(game.id, screenImage) else if (resetScreen) screenArt?.reset(game.id)
-                library.updateGamePresentation(game, updatedGame, image)
+                // Cartridge (spec 0018): as imagens primeiro; se falharem, o banco não muda.
+                saveScreenImage(folder, screenImage, resetScreen)
+                // Cartridge (spec 0018): com permissão, a capa escolhida vai para a pasta _arte/jogos, e a do
+                // banco volta a ser a do libretro (uma capa guardada no app venceria a da pasta).
+                var draft = updatedGame
+                var appImage = image
+                if (folder != null && image != null) {
+                    folder.write(game, screen = false, source = image)
+                    appImage = null
+                    if (draft.coverFrontUrl?.startsWith("file:") == true) {
+                        val original = runCatching { library.resolveDefaultGame(game).coverFrontUrl }.getOrNull()
+                        draft = draft.copy(coverFrontUrl = original)
+                    }
+                } else if (folder != null && resetFolderCover) {
+                    folder.delete(game, screen = false)
+                }
+                library.updateGamePresentation(game, draft, appImage)
                 mutableState.update { it.copy(shouldDismiss = true) }
             } catch (exception: Exception) {
                 Timber.e(exception, "Could not save game")
             } finally {
                 mutableState.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    // Cartridge (spec 0018): a imagem do jogo vai para a pasta _arte/jogos se der; senão, fica no app.
+    private suspend fun saveScreenImage(
+        folder: GameFolderArt?,
+        picked: android.net.Uri?,
+        reset: Boolean,
+    ) {
+        when {
+            picked != null && folder != null -> {
+                folder.write(game, screen = true, source = picked)
+                screenArt?.reset(game.id)
+            }
+            picked != null -> screenArt?.import(game.id, picked)
+            reset -> {
+                screenArt?.reset(game.id)
+                folder?.delete(game, screen = true)
             }
         }
     }
@@ -211,8 +286,9 @@ class EditGameViewModel(
         private val library: LemuroidLibrary,
         private val provider: LibretroDBMetadataProvider,
         private val screenArt: GameScreenArt? = null, // Cartridge (spec 0018)
+        private val folderArt: GameFolderArt? = null, // Cartridge (spec 0018)
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            EditGameViewModel(savedState, game, library, provider, screenArt) as T
+            EditGameViewModel(savedState, game, library, provider, screenArt, folderArt) as T
     }
 }

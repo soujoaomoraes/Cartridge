@@ -272,6 +272,7 @@
     <string name="game_edit_restore">Restore defaults</string>
     <string name="game_edit_pick_screen_image">Game image (full screen)</string>
     <string name="game_edit_reset_screen_image">Back to the original image</string>
+    <string name="game_edit_folder_read_only">Images are kept inside the app. To save them in the _arte/jogos folder (kept if you uninstall), choose the games folder again in Settings.</string>
     <string name="game_edit_save">Save</string>
     <string name="background_scan_progress">%1$d files processed</string>
     <string name="background_cores_progress">%1$d of %2$d cores ready</string>
