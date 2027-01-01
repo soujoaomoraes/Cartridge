@@ -1,6 +1,6 @@
 # Spec 0019: Jogar com amigos: "Conectando…" e o que acontece ao desconectar
 
-**Status:** feita no PR #124, falta o teste M15 × Moto (entra na v1.4.0, como beta). **Criada:** 2027-01-01. **Atualizada:** 2027-01-01.
+**Status:** feita (PR #124) e testada M15 × Moto; entra na v1.4.0, como beta. **Criada:** 2027-01-01. **Atualizada:** 2027-01-01.
 
 ## O que é
 No cabo link do GBA (spec 0017), a entrada ficou escura com "Conectando…" e quem sai continua no próprio GBA. No "Jogar com amigos" dos outros consoles (spec 0015), quem entra vê o próprio jogo e de repente ele pula para o ponto do dono; e, quando a conexão cai ou o convidado sai, ele segue jogando o jogo do amigo sem salvar nada, sem aviso claro. O João pediu (2027-01-01) para levar o "Conectando…" aos outros consoles e acertar essas regras.
@@ -33,3 +33,4 @@ No cabo link do GBA (spec 0017), a entrada ficou escura com "Conectando…" e qu
 ## Histórico
 - 2027-01-01: pedido do João depois do teste do cabo. Recomendação aceita: pausar com Reconectar e Fechar o jogo quando a conexão cai; a tela "Desconectado" com Reconectar e Reiniciar jogo foi ideia dele.
 - 2027-01-01: feito no PR #124. Como funciona: `NetplayScreen.next` decide a tela a partir do estado da partida (`CartridgeNetplay.status`); `BaseGameScreenViewModel.followNetplayScreen` pausa o núcleo em "A conexão caiu" e "Desconectado" e o solta ao sair delas; Reconectar usa o último endereço (`CartridgeNetplay.rejoin`); Reiniciar jogo fecha sem salvar e reabre o jogo com o próprio save (extra `PLAY_GAME_RESULT_RESTART`, capa "Reiniciando…"). Revisão independente: aviso em texto só quando a **primeira** entrada falha; "Fechar o jogo" mantém a pausa até fechar; Reconectar que falha volta à tela de onde partiu (do "Desconectado" continua com Reiniciar jogo); a tela não pisca ao reconectar. Limites beta: ao sair pelo ☰ o jogo ainda roda até ~3 s antes do "Desconectado"; com controle físico ou TV os botões dessas telas ainda não pedem foco (Voltar fecha o jogo). Falta o teste M15 × Moto.
+- 2027-01-01: **teste M15 × Moto passou** (Mortal Kombat, Mega Drive): entrar, conexão caída, sair pelo ☰ e reconectar funcionaram (João).
