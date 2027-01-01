@@ -2,7 +2,8 @@ package com.swordfish.lemuroid.app.mobile.feature.launcher
 
 import com.swordfish.lemuroid.app.mobile.feature.launcher.GameFolderArt.Art
 import com.swordfish.lemuroid.app.mobile.feature.launcher.GameFolderArt.FolderFile
-import com.swordfish.lemuroid.app.mobile.feature.launcher.GameFolderArt.Kind
+import com.swordfish.lemuroid.lib.storage.local.GameArtFiles
+import com.swordfish.lemuroid.lib.storage.local.GameArtFiles.Kind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -68,8 +69,18 @@ class GameFolderArtTest {
     @Test
     fun parentOfADocument() {
         assertEquals("primary:Jogos/gba/Pokemon", GameFolderArt.parentDocumentId("primary:Jogos/gba/Pokemon/Pokemon.gba"))
-        assertEquals("primary:", GameFolderArt.parentDocumentId("primary:Pokemon.gba"))
+        // Na raiz, ou com id sem caminho (Downloads: `msf:1234`), o jogo não tem pasta própria.
+        assertNull(GameFolderArt.parentDocumentId("primary:Pokemon.gba"))
+        assertNull(GameFolderArt.parentDocumentId("msf:1234"))
         assertNull(GameFolderArt.parentDocumentId("sem-pasta"))
+    }
+
+    @Test
+    fun artInsideTheZipDoesNotCountAsPartOfTheGame() {
+        // NES de 40 KB com uma capa de 300 KB: sem descontar, a ROM seria 12% do zip e o jogo sumiria.
+        val entries = listOf("Jogo.nes" to 40_000L, "capa.png" to 300_000L, "imagens/tela.jpg" to 100_000L)
+        assertEquals(40_000L, GameArtFiles.sizeWithoutArt(440_000L, entries))
+        assertEquals(440_000L, GameArtFiles.sizeWithoutArt(440_000L, listOf("Jogo.nes" to 440_000L)))
     }
 
     @Test

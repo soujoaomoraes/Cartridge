@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.documentfile.provider.DocumentFile
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import com.swordfish.lemuroid.lib.storage.local.GameArtFiles
+import com.swordfish.lemuroid.lib.storage.local.GameArtFiles.Kind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +22,7 @@ import java.io.File
 import java.net.URLDecoder
 import java.util.Locale
 import java.util.UUID
-import java.util.zip.ZipInputStream
+import java.util.zip.ZipFile
 
 /**
  * A arte que a pessoa deixa junto do jogo: `capa` (ou `cover`) e `tela` (ou `screen`), em png, jpg ou webp.
@@ -32,8 +34,6 @@ import java.util.zip.ZipInputStream
 class GameFolderArt private constructor(
     private val appContext: Context,
 ) {
-    enum class Kind { COVER, SCREEN }
-
     data class Art(
         val cover: String? = null,
         val screen: String? = null,
@@ -54,13 +54,20 @@ class GameFolderArt private constructor(
     val art: StateFlow<Map<Int, Art>> = mutableArt.asStateFlow()
 
     private val lock = Mutex()
+    private var loadedFor: List<Pair<Int, String>>? = null
 
-    /** Lê a arte de todos os [games]: primeiro as pastas (rápido), depois os zips (lidos uma vez e guardados). */
+    /**
+     * Lê a arte de todos os [games]: primeiro as pastas, depois os zips (só o índice; as imagens vão para o
+     * cache uma vez). Só relê quando a lista de jogos muda: trocar uma imagem pelo PC vale na próxima
+     * abertura do app (assim o cache de imagens também não mostra a antiga).
+     */
     suspend fun load(games: List<Game>) =
         lock.withLock {
+            val key = games.map { it.id to it.fileUri }
+            if (key == loadedFor) return@withLock
             withContext(Dispatchers.IO) {
                 val fromFolders = runCatching { readFolders(games) }.onFailure { Timber.e(it) }.getOrDefault(emptyMap())
-                mutableArt.value = fromFolders.filterValues { !it.isEmpty }
+                mutableArt.value = (mutableArt.value + fromFolders).filterValues { !it.isEmpty }
                 val withZips =
                     games.associate { game ->
                         val folder = fromFolders[game.id]
@@ -68,6 +75,7 @@ class GameFolderArt private constructor(
                         game.id to (folder ?: Art()).orElse(if (needsZip) readZip(game) else null)
                     }
                 mutableArt.value = withZips.filterValues { !it.isEmpty }
+                loadedFor = key
             }
         }
 
@@ -131,11 +139,13 @@ class GameFolderArt private constructor(
             val key = UUID.nameUUIDFromBytes("${game.fileUri}|$size|$modified".toByteArray()).toString()
             val folder = File(File(appContext.cacheDir, ZIP_ART_FOLDER), key)
             val done = File(folder, DONE_MARK)
-            if (!done.exists()) {
+            // O Android pode apagar arquivos soltos do cache: a marca guarda os nomes extraídos.
+            val extracted = if (done.exists()) done.readLines().filter { it.isNotBlank() } else null
+            if (extracted == null || extracted.any { !File(folder, it).exists() }) {
                 folder.deleteRecursively()
                 folder.mkdirs()
-                extractArt(uri, folder)
-                done.createNewFile()
+                val names = GameArtFiles.withZip(appContext, uri) { zip -> extractArt(zip, folder) }.orEmpty()
+                done.writeText(names.joinToString("\n"))
             }
             index(
                 folder.listFiles().orEmpty().filter { it.name != DONE_MARK }.map {
@@ -150,48 +160,26 @@ class GameFolderArt private constructor(
         return document.length() to document.lastModified()
     }
 
+    // Só as entradas de arte, pelo índice do zip (o resto não é lido). Imagem grande demais fica de fora.
     private fun extractArt(
-        uri: Uri,
+        zip: ZipFile,
         folder: File,
-    ) {
-        val input = appContext.contentResolver.openInputStream(uri) ?: return
-        ZipInputStream(input.buffered()).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                val name = entry.name.substringAfterLast('/')
-                if (entry.isDirectory || kindOf(name) == null) continue
-                if (entry.size > MAX_IMAGE_BYTES) continue
-                val target = File(folder, name)
-                target.outputStream().use { out -> copyLimited(zip, out) }
-            }
+    ): List<String> {
+        val names = mutableListOf<String>()
+        for (entry in zip.entries()) {
+            val name = entry.name.substringAfterLast('/')
+            if (entry.isDirectory || kindOf(name) == null || name in names) continue
+            if (entry.size !in 0..MAX_IMAGE_BYTES) continue
+            zip.getInputStream(entry).use { input -> File(folder, name).outputStream().use { input.copyTo(it) } }
+            names += name
         }
-    }
-
-    // Imagem acima do limite (tamanho desconhecido no zip) é descartada.
-    private fun copyLimited(
-        input: java.io.InputStream,
-        out: java.io.OutputStream,
-    ) {
-        val buffer = ByteArray(BUFFER)
-        var total = 0L
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            total += read
-            if (total > MAX_IMAGE_BYTES) error("Imagem grande demais")
-            out.write(buffer, 0, read)
-        }
+        return names
     }
 
     companion object {
         private const val ZIP_ART_FOLDER = "arte-dos-zips"
         private const val DONE_MARK = ".lido"
         private const val MAX_IMAGE_BYTES = 10L * 1024 * 1024
-        private const val BUFFER = 64 * 1024
-
-        private val COVER_NAMES = setOf("capa", "cover")
-        private val SCREEN_NAMES = setOf("tela", "screen")
-        private val EXTENSIONS = setOf("png", "jpg", "jpeg", "webp")
 
         @Volatile
         private var instance: GameFolderArt? = null
@@ -202,17 +190,7 @@ class GameFolderArt private constructor(
             }
 
         /** Se o arquivo [path] (nome ou caminho dentro do zip) é uma capa ou uma imagem do jogo. */
-        fun kindOf(path: String): Kind? {
-            val name = path.substringAfterLast('/').lowercase(Locale.ROOT)
-            val base = name.substringBeforeLast('.', "")
-            val extension = name.substringAfterLast('.', "")
-            if (extension !in EXTENSIONS) return null
-            return when (base) {
-                in COVER_NAMES -> Kind.COVER
-                in SCREEN_NAMES -> Kind.SCREEN
-                else -> null
-            }
-        }
+        fun kindOf(path: String): Kind? = GameArtFiles.kindOf(path)
 
         /** A capa e a imagem de uma pasta; com dois arquivos para a mesma imagem, vale o mais novo. */
         fun index(files: List<FolderFile>): Art {
@@ -242,13 +220,15 @@ class GameFolderArt private constructor(
         /** A pasta de um documento do Android (`primary:Jogos/gba/x.gba` › `primary:Jogos/gba`). */
         fun parentDocumentId(documentId: String): String? =
             when {
+                // Sem barra: jogo na raiz ou id sem caminho (ex.: Downloads, `msf:1234`), sem pasta própria.
                 documentId.contains('/') -> documentId.substringBeforeLast('/')
-                documentId.contains(':') -> documentId.substringBefore(':') + ":"
                 else -> null
             }
 
-        fun isZip(fileUri: String): Boolean =
-            URLDecoder.decode(fileUri.replace("+", "%2B"), "UTF-8").lowercase(Locale.ROOT).endsWith(".zip")
+        fun isZip(fileUri: String): Boolean {
+            val decoded = runCatching { URLDecoder.decode(fileUri.replace("+", "%2B"), "UTF-8") }.getOrDefault(fileUri)
+            return decoded.lowercase(Locale.ROOT).endsWith(".zip")
+        }
     }
 }
 
