@@ -399,6 +399,10 @@
     <string name="cartridge_cabo_link_tip">Everyone needs the same GBA game and the same Wi-Fi network. Each phone runs all the linked GBAs and shows its own. Whoever creates the match is GBA 1. To type the address, pick how many GBAs the match has. Works best on 5 GHz Wi-Fi. Everyone joins with their own game, from where they were. For now everyone plays the same game file; different games (Pokémon FireRed × LeafGreen) come in a later version.</string>
     <string name="cartridge_cabo_link_created">Link cable match created. On the other phone: same game, ☰ › Link cable.</string>
     <string name="cartridge_cabo_link_connecting">Connecting…</string>
+    <string name="cartridge_cabo_link_status_waiting">Waiting for the others · %1$d of %2$d GBAs</string>
+    <string name="cartridge_cabo_link_status_playing">Connected · you are GBA %1$d · %2$d of %3$d GBAs</string>
+    <string name="cartridge_netplay_status_waiting">Waiting for friends · %1$d playing</string>
+    <string name="cartridge_netplay_status_playing">Connected · you are player %1$d · %2$d playing</string>
     <string name="cartridge_cabo_link_error_entry">The other phone could not put your game in the match (match full or a different game). Your game is unchanged.</string>
     <string name="cartridge_cabo_link_read_failed">Could not read your game; the match was not opened so it does not get damaged.</string>
     <string name="cartridge_cabo_link_full">This link cable match already has all %1$d GBAs taken. You left it.</string>

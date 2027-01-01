@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.game.netplay.CaboLink
 import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
+import com.swordfish.lemuroid.app.shared.game.netplay.MatchSummary
 import com.swordfish.lemuroid.app.shared.game.netplay.NetplayDiscovery
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
 import com.swordfish.lemuroid.lib.library.CoreID
@@ -78,24 +79,46 @@ fun GameMenuCaboLinkScreen(
     }
 }
 
+/** Cartridge (spec 0017): o texto do status da partida (cabo ou jogar com amigos), ou nulo fora dela. */
+@Composable
+fun matchStatusText(
+    line: MatchSummary.Line?,
+    cable: Boolean,
+): String? =
+    when (line) {
+        null -> null
+        MatchSummary.Line.Connecting -> stringResource(R.string.cartridge_cabo_link_connecting)
+        is MatchSummary.Line.Waiting ->
+            if (cable) {
+                stringResource(R.string.cartridge_cabo_link_status_waiting, line.joined, line.total)
+            } else {
+                stringResource(R.string.cartridge_netplay_status_waiting, line.joined)
+            }
+        is MatchSummary.Line.Playing ->
+            if (cable) {
+                stringResource(R.string.cartridge_cabo_link_status_playing, line.me, line.joined, line.total)
+            } else {
+                stringResource(R.string.cartridge_netplay_status_playing, line.me, line.joined)
+            }
+    }
+
 @Composable
 private fun ActiveCableMatch(
     status: CartridgeNetplay.Status,
     players: Int,
     onChoice: (CaboLink.Request?) -> Unit,
 ) {
+    // Cartridge (spec 0017): o endereço só enquanto falta gente; depois, o status da partida.
     val text =
         when {
-            status.host ->
+            status.host && status.phase != CartridgeNetplay.Phase.RUNNING ->
                 stringResource(
                     R.string.cartridge_netplay_hosting,
                     status.players,
                     players,
                     remember { NetplayDiscovery.localAddress() } ?: "?",
                 )
-            status.phase == CartridgeNetplay.Phase.RUNNING ->
-                stringResource(R.string.cartridge_netplay_playing, status.player + 1, status.players)
-            else -> stringResource(R.string.cartridge_netplay_connecting)
+            else -> matchStatusText(MatchSummary.of(status, players), cable = true).orEmpty()
         }
     Note(text)
     LemuroidSettingsMenuLink(

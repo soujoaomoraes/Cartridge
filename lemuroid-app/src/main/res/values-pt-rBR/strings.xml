@@ -317,6 +317,10 @@
     <string name="cartridge_cabo_link_tip">Todos com o mesmo jogo de GBA e na mesma rede Wi-Fi. Cada celular roda todos os GBAs ligados e mostra o seu. Quem cria a partida é o GBA 1. Para digitar o endereço, escolha quantos GBAs tem a partida. Funciona melhor no Wi-Fi de 5 GHz. Cada um entra com o próprio jogo, de onde estava. Por enquanto, todos jogam o mesmo arquivo de jogo; jogos diferentes (Pokémon Fire Red × Leaf Green) vêm numa próxima versão.</string>
     <string name="cartridge_cabo_link_created">Partida de cabo criada. No outro celular: mesmo jogo, ☰ › Cabo link.</string>
     <string name="cartridge_cabo_link_connecting">Conectando…</string>
+    <string name="cartridge_cabo_link_status_waiting">Esperando os outros · %1$d de %2$d GBAs</string>
+    <string name="cartridge_cabo_link_status_playing">Conectado · você é o GBA %1$d · %2$d de %3$d GBAs</string>
+    <string name="cartridge_netplay_status_waiting">Esperando os amigos · %1$d jogando</string>
+    <string name="cartridge_netplay_status_playing">Conectado · você é o jogador %1$d · %2$d jogando</string>
     <string name="cartridge_cabo_link_error_entry">O outro celular não conseguiu pôr o seu jogo na partida (partida cheia ou jogo diferente). O seu jogo continua como estava.</string>
     <string name="cartridge_cabo_link_read_failed">Não consegui ler o seu jogo; a partida não foi aberta para não estragá-lo.</string>
     <string name="cartridge_cabo_link_full">Esta partida de cabo já tem os %1$d GBAs ocupados. Você saiu dela.</string>
