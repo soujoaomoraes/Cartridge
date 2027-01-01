@@ -75,6 +75,8 @@ class CaboSession(
                 RomFingerprint.of(rom)?.also { LibretroDroid.caboPrepareRom(it.text, rom) }
             }
         if (roms != null && romId == null) return Start.ReadFailed
+        // Quantos GBAs o núcleo abriu: o dono manda a ROM dos 4 e quem entra só troca a desses.
+        LibretroDroid.netplaySetRomSlots(request.players.coerceIn(CaboLink.MIN_PLAYERS, CaboLink.MAX_PLAYERS))
         when (request) {
             is CaboLink.Request.Host -> {
                 hostGameLoaded = loadHostGame(entry)

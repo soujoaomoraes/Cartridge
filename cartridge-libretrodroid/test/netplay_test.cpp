@@ -66,6 +66,7 @@ struct Device {
         // A ROM de cada GBA não vai no estado (como no núcleo de verdade): quem não trocar fica diferente.
         core.loadRom = [this](int slot, const std::string& romId) {
             if (romId == "falta" || romId == lacks) return false;  // uma ROM que este aparelho não tem
+            if (slot >= gbas) return false;                          // GBA que não existe nesta partida
             std::lock_guard<std::mutex> lock(logMutex);
             roms.push_back({ slot, romId });
             slotRoms[slot] = romId;
@@ -108,7 +109,7 @@ struct Device {
                 state = Netplay::hash(inputs, sizeof(inputs), state) ^ static_cast<uint8_t>(sram[0]);
                 {
                     std::lock_guard<std::mutex> lock(logMutex);
-                    for (int slot = 0; slot < 4; slot++) {
+                    for (int slot = 0; slot < gbas; slot++) {
                         state = Netplay::hash(slotRoms[slot].data(), slotRoms[slot].size(), state + slot);
                     }
                 }
@@ -142,6 +143,7 @@ struct Device {
     std::vector<std::pair<int, std::string>> roms;  // as ROMs trocadas (GBA, identidade)
     std::string slotRoms[4];  // a ROM de cada GBA (o jogo aberto, no começo)
     std::string lacks;        // uma ROM que este aparelho não tem
+    int gbas = 4;             // quantos GBAs o núcleo deste aparelho tem
 
     void opened(const std::string& romId) {
         for (auto& rom : slotRoms) rom = romId;
@@ -400,6 +402,32 @@ int main() {
     first.corrupt = true;
     check(waitFor([&] { return first.netplay.info().desyncFrame != 0; }, 6000), "a conferência acusa a dessincronia");
     check(waitFor([&] { return host.netplay.info().desyncFrame != 0; }, 3000), "o dono fica sabendo da dessincronia");
+
+    // Partida de 2 GBAs (o teste do M15 × Moto): o dono com Leaf Green, quem chega com Fire Red. Os
+    // GBAs 3 e 4 não existem; o convidado não pode tentar trocar a ROM deles.
+    {
+        int pairPort = port + 3;
+        Device leaf(11, 1), fire(12, 2);
+        leaf.opened("LG");
+        fire.opened("FR");
+        leaf.gbas = fire.gbas = 2;
+        leaf.netplay.setRomSlots(2);
+        fire.netplay.setRomSlots(2);
+        leaf.netplay.host(pairPort, game, "LG");
+        leaf.start();
+        sleepMs(200);
+        fire.netplay.join("127.0.0.1", pairPort, game, 0, { 5 }, "FR");
+        fire.start();
+        check(waitFor([&] { return fire.netplay.info().phase == Netplay::RUNNING; }, 5000) &&
+              fire.netplay.info().error == Netplay::NONE, "2 GBAs com jogos diferentes: quem chega entra");
+        check(fire.romAt(0) == "LG" && fire.romAt(1) == "FR" && leaf.romAt(1) == "FR",
+              "cada GBA com a ROM certa nos dois aparelhos");
+        sleepMs(800);
+        bool pairSame;
+        check(compare(leaf, fire, pairSame) > 100 && pairSame, "os dois ficam iguais");
+        fire.finish();
+        leaf.finish();
+    }
 
     host.finish();
     check(waitFor([&] { return late.netplay.info().error == Netplay::CONNECTION_LOST; }, 5000), "o convidado percebe que o dono saiu");

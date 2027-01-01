@@ -126,3 +126,7 @@ Problema de fundo: as ROMs ficam na pasta de jogos (acesso pelo Android, `conten
   - Resposta vazia conta como "ainda procurando". Sem ler a própria ROM, o celular não entra no cabo.
   - A leitura da ROM e o CRC saem da linha principal. No zip, vale o arquivo que o Lemuroid carrega.
   - **Limite conhecido (beta):** com 3 ou 4 GBAs, quem já está jogando precisa ter a ROM de quem chega; quem não a tem cai com `ROM_MISSING`. Quem chega com outro jogo espera 2,5 s para os outros a prepararem (cada um confere a cada segundo). Em 2 GBAs (Fire Red × Leaf Green) o limite não aparece.
+- 2027-01-01: primeiro teste do passo 5 (Moto com Leaf Green cria, M15 com Fire Red entra) falhou, e os registros dos dois celulares mostraram duas causas:
+  - **Quem entra caía com "não encontrou o jogo".** O dono manda a ROM dos 4 GBAs, mas a partida tinha 2; o M15 tentava trocar a ROM dos GBAs 3 e 4, que não existem. Agora o app diz ao motor quantos GBAs a partida tem (`netplaySetRomSlots`) e só esses trocam. Motor `cartridge-8`, com teste de 2 GBAs e jogos diferentes. A procura das ROMs funcionou: cada celular achou o jogo do outro.
+  - **No M15, criar a partida dava erro.** O jogo demorava a abrir (busca do save no Google Drive, até 8 s), o João tocava de novo, e o segundo toque abria outra cópia do jogo no mesmo processo, que caía ("A session is already active"). Agora o toque repetido é ignorado enquanto um jogo está abrindo (`GameLauncher`).
+  - As capas não tinham relação com o erro.

@@ -703,6 +703,10 @@ void Netplay::applyEntries(const Core& core, std::vector<std::shared_ptr<Peer>>&
     joining = std::move(admitted);
 }
 
+void Netplay::setRomSlots(int count) {
+    romSlots = std::max(1, std::min(count, static_cast<int>(MAX_PLAYERS)));
+}
+
 void Netplay::setMatchInfo(const std::string& text) {
     std::lock_guard<std::mutex> lock(mutex);
     matchInfo = text;
@@ -927,7 +931,9 @@ bool Netplay::guestBeforeFrame(const Core& core) {
     }
     if (ready) {
         // Cabo com jogos diferentes: cada GBA com a mesma ROM que no dono, antes do estado dele.
-        for (unsigned slot = 0; slot < ready->roms.size() && slot < MAX_PLAYERS; slot++) {
+        // Só os GBAs que existem: numa partida de 2, o dono manda a ROM dos 4, e os outros dois não há.
+        int slots = std::min(static_cast<int>(ready->roms.size()), romSlots.load());
+        for (unsigned slot = 0; slot < static_cast<unsigned>(slots); slot++) {
             const auto& rom = ready->roms[slot];
             if (rom.empty() || rom == slotRoms[slot] || !core.loadRom) continue;
             if (!core.loadRom(static_cast<int>(slot), rom)) {
