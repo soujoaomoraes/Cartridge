@@ -1,6 +1,6 @@
 # Spec 0018: Editar jogo (nome, capa e imagem do jogo)
 
-**Status:** a fazer (depois do passo 2 da spec 0017). **Criada:** 2027-01-01. **Atualizada:** 2027-01-01.
+**Status:** em andamento (parte 1 feita: botão e tela; o João pediu para entrar na v1.4.0). **Criada:** 2027-01-01. **Atualizada:** 2027-01-01.
 
 ## O que é
 Jogo que o banco do libretro não reconhece (tradução, hack, jogo caseiro) fica sem capa, e hoje não há como pôr uma. A tela "Editar jogo" do Lemuroid (`feature/editgame`: nome e capa da galeria, `CustomCoverManager`) ainda existe no app, mas ficou sem caminho desde o frontend único (spec 0011) e sem tradução ("Edit game"). O João pediu (2027-01-01) um botão **"Editar jogo"** para trocar o nome, a capa e a imagem do jogo, e uma forma de trocar várias de uma vez pelo PC.
@@ -28,10 +28,12 @@ Jogo que o banco do libretro não reconhece (tradução, hack, jogo caseiro) fic
 
 ## Passos
 - [ ] Plano e testes da ordem das imagens (função pura).
-- [ ] Botão "Editar jogo" nos três temas e tela traduzida (nome, capa, imagem do jogo, voltar ao original).
+- [x] Botão "Editar" nos três temas (PS5: junto de Jogar e Favoritar; Artflix e PS3: rodapé; controle: Select num jogo) e tela do Lemuroid traduzida (nome, desenvolvedor, escolher no banco de jogos, imagem da galeria, voltar ao original). A imagem escolhida vale como capa e como imagem grande (`LauncherArt` usa a própria capa quando ela não é do libretro).
+- [ ] Imagem grande separada da capa.
 - [ ] Pasta `_arte/jogos/`.
 - [ ] Testar no emulador e no M15 (jogo sem capa: Fogo Vermelho/Folha Verdinha).
 - [ ] Documentar (`docs/arquitetura/launcher.md`, ajuda do app).
 
 ## Histórico
 - 2027-01-01: pedido do João durante o teste do cabo link (as traduções de Fire Red e Leaf Green não têm capa); nome "Editar jogo" e pasta para alteração em massa combinados com ele. Fica para depois do passo 2 da spec 0017.
+- 2027-01-01: parte 1 feita (PR #114): a tela "Editar jogo" do Lemuroid aberta pelo tema (`LauncherActivity.editGame` abre o `MainActivity` com a rota `EDIT_GAME` e o jogo; ao fechar, volta ao tema). A edição sobrevive a uma nova leitura da pasta (o app só atualiza a hora dos jogos que já conhece). **Testada pelo João no Moto: deu certo.**
