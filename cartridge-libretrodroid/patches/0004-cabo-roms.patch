@@ -24,7 +24,7 @@ index b835e3a..9d4b1e0 100644
      Core(const std::string& soCorePath);
      ~Core();
 diff --git a/libretrodroid/src/main/cpp/libretrodroid.cpp b/libretrodroid/src/main/cpp/libretrodroid.cpp
-index b916a41..831ad63 100644
+index b916a41..f8574b8 100644
 --- a/libretrodroid/src/main/cpp/libretrodroid.cpp
 +++ b/libretrodroid/src/main/cpp/libretrodroid.cpp
 @@ -632,6 +632,13 @@ void LibretroDroid::prepareNetplayHooks() {
@@ -41,7 +41,7 @@ index b916a41..831ad63 100644
      netplayHooks.sampleLocal = [this]() {
          NetplayPad pad;
          if (!input) return pad;
-@@ -653,17 +660,40 @@ static std::string netplayRecordDir() {
+@@ -653,17 +660,44 @@ static std::string netplayRecordDir() {
      return value;
  }
  
@@ -81,16 +81,20 @@ index b916a41..831ad63 100644
 +    netplay.setMatchInfo(text);
 +}
 +
++void LibretroDroid::netplaySetRomSlots(int count) {
++    netplay.setRomSlots(count);
++}
++
 +std::vector<std::string> LibretroDroid::netplayTakeQueries() {
 +    return netplay.takeQueries();
  }
  
  bool LibretroDroid::caboLoad(int gba, int kind, const int8_t* data, size_t size) {
 diff --git a/libretrodroid/src/main/cpp/libretrodroid.h b/libretrodroid/src/main/cpp/libretrodroid.h
-index 727bbb8..013e942 100644
+index 727bbb8..2d7f9ea 100644
 --- a/libretrodroid/src/main/cpp/libretrodroid.h
 +++ b/libretrodroid/src/main/cpp/libretrodroid.h
-@@ -138,9 +138,16 @@ public:
+@@ -138,9 +138,17 @@ public:
      uintptr_t handleGetCurrentFrameBuffer();
  
      // Cartridge: jogo com amigos na mesma rede (netplay.h).
@@ -105,11 +109,12 @@ index 727bbb8..013e942 100644
 +    void caboClearRoms();
 +    bool caboRom(int gba, const int8_t* data, size_t size);
 +    void netplaySetMatchInfo(const std::string& text);
++    void netplaySetRomSlots(int count);
 +    std::vector<std::string> netplayTakeQueries();
      // Cartridge (spec 0017): cabo link; gba contado de 1. caboDump devolve o estado e o save (vazios se falhar).
      bool caboLoad(int gba, int kind, const int8_t* data, size_t size);
      bool caboDump(int gba, std::vector<int8_t>& state, std::vector<int8_t>& save);
-@@ -168,6 +175,8 @@ private:
+@@ -168,6 +176,8 @@ private:
      Netplay netplay;
      Netplay::Core netplayHooks;
      void prepareNetplayHooks();
@@ -119,10 +124,10 @@ index 727bbb8..013e942 100644
      bool audioEnabled = true;
      bool preferLowLatencyAudio = false;
 diff --git a/libretrodroid/src/main/cpp/libretrodroidjni.cpp b/libretrodroid/src/main/cpp/libretrodroidjni.cpp
-index 7159dae..849fd84 100644
+index 7159dae..3f99386 100644
 --- a/libretrodroid/src/main/cpp/libretrodroidjni.cpp
 +++ b/libretrodroid/src/main/cpp/libretrodroidjni.cpp
-@@ -296,6 +296,119 @@ JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayJoi
+@@ -296,6 +296,127 @@ JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayJoi
      LibretroDroid::getInstance().netplayJoin(addressString.stdString(), port, id.stdString(), entryKind, std::move(bytes));
  }
  
@@ -205,6 +210,14 @@ index 7159dae..849fd84 100644
 +    LibretroDroid::getInstance().netplaySetMatchInfo(value.stdString());
 +}
 +
++JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplaySetRomSlots(
++    JNIEnv* env,
++    jclass obj,
++    jint count
++) {
++    LibretroDroid::getInstance().netplaySetRomSlots(count);
++}
++
 +JNIEXPORT jobjectArray JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayTakeQueries(
 +    JNIEnv* env,
 +    jclass obj
@@ -243,10 +256,10 @@ index 7159dae..849fd84 100644
      JNIEnv* env,
      jclass obj,
 diff --git a/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java b/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
-index a4f7743..b318c74 100644
+index a4f7743..5e5f82e 100644
 --- a/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
 +++ b/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
-@@ -109,6 +109,18 @@ public class LibretroDroid {
+@@ -109,6 +109,19 @@ public class LibretroDroid {
      public static native void netplayJoinWithEntry(String address, int port, String gameId, int entryKind, byte[] entry);
      public static native boolean caboLoad(int gba, int kind, byte[] data);
      public static native byte[][] caboDump(int gba);
@@ -260,6 +273,7 @@ index a4f7743..b318c74 100644
 +    public static native void caboClearRoms();
 +    public static native boolean caboRom(int gba, byte[] data);
 +    public static native void netplaySetMatchInfo(String text);
++    public static native void netplaySetRomSlots(int count);
 +    public static native String[] netplayTakeQueries();
 +    public static native String netplayQuery(String address, int port, String romId);
      public static native void netplayStop();

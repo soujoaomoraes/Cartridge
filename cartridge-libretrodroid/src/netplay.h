@@ -123,6 +123,8 @@ public:
      * (o app diz nele a ROM de cada GBA), e as identidades de ROM perguntadas desde a última vez.
      */
     void setMatchInfo(const std::string& text);
+    /** Quantos GBAs a partida tem (cabo link): o convidado só troca a ROM desses. Padrão: todos. */
+    void setRomSlots(int count);
     std::vector<std::string> takeQueries();
 
     /**
@@ -221,6 +223,7 @@ private:
     std::vector<int8_t> entry;
     std::string romId;                // a ROM do jogo aberto (o convidado a leva no HELLO)
     std::string slotRoms[MAX_PLAYERS];  // a ROM de cada GBA (só na linha do jogo)
+    std::atomic<int> romSlots { static_cast<int>(MAX_PLAYERS) };  // GBAs que existem (setRomSlots)
     std::string matchInfo;            // dono: a resposta às perguntas (protegido por mutex)
     std::vector<std::string> queries; // dono: ROMs perguntadas, para o app (protegido por mutex)
     bool resendState = false;         // dono: trocou a ROM de um GBA sem ninguém entrar; todos recarregam

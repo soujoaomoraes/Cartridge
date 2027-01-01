@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicBoolean
 
 class GameLauncher(
     private val coresSelection: CoresSelection,
@@ -59,29 +60,40 @@ class GameLauncher(
             activity.displayToast(R.string.game_process_another_game_running)
             return false
         }
+        // Cartridge: abrir pode levar segundos (save do Google Drive); um segundo toque nesse tempo
+        // abria o jogo de novo no mesmo processo e a segunda cópia caía ("A session is already active").
+        if (!launching.compareAndSet(false, true)) {
+            Timber.i("Cartridge: jogo já abrindo, toque ignorado")
+            return false
+        }
 
         GlobalScope.launch {
-            val system = GameSystem.findById(game.systemId)
-            // Cartridge (spec 0016): na versão de desenvolvimento, o GBA pode abrir no modo cabo (teste).
-            val coreConfig =
-                caboLink?.let { CaboLink.coreConfig(it) } // Cartridge (spec 0016): ☰ › Cabo link
-                    ?: CaboLink.debugCoreConfig(system)
-                    ?: coresSelection.getCoreConfigForSystem(system)
-            // Cartridge (spec 0014): o jogo Java não devolve resultado, então não há handleGameFinish para
-            // reagendar as tarefas de fundo; não as cancela.
-            if (system.id != SystemID.J2ME) gameLaunchTaskHandler.handleGameStart(activity.applicationContext)
-            if (system.id != SystemID.J2ME) pullFromDrive(activity, game, coreConfig.coreID)
-            withContext(Dispatchers.Main) {
-                // Cartridge (spec 0014): os Jogos Java abrem no motor do J2ME Loader, não no LibretroDroid.
-                if (system.id == SystemID.J2ME) {
-                    JavaGameActivity.launch(activity, game)
-                } else {
-                    BaseGameActivity.launchGame(activity, coreConfig, game, loadSave, leanback, caboLink)
+            try {
+                val system = GameSystem.findById(game.systemId)
+                // Cartridge (spec 0016): na versão de desenvolvimento, o GBA pode abrir no modo cabo (teste).
+                val coreConfig =
+                    caboLink?.let { CaboLink.coreConfig(it) } // Cartridge (spec 0016): ☰ › Cabo link
+                        ?: CaboLink.debugCoreConfig(system)
+                        ?: coresSelection.getCoreConfigForSystem(system)
+                // Cartridge (spec 0014): o jogo Java não devolve resultado, então não há handleGameFinish para
+                // reagendar as tarefas de fundo; não as cancela.
+                if (system.id != SystemID.J2ME) gameLaunchTaskHandler.handleGameStart(activity.applicationContext)
+                if (system.id != SystemID.J2ME) pullFromDrive(activity, game, coreConfig.coreID)
+                withContext(Dispatchers.Main) {
+                    // Cartridge (spec 0014): os Jogos Java abrem no motor do J2ME Loader, não no LibretroDroid.
+                    if (system.id == SystemID.J2ME) {
+                        JavaGameActivity.launch(activity, game)
+                    } else {
+                        BaseGameActivity.launchGame(activity, coreConfig, game, loadSave, leanback, caboLink)
+                    }
                 }
+                delay(1000)
+                launching.set(false)
+                retrogradeDb.gameDao().updateLastPlayedAt(game.id, System.currentTimeMillis())
+                withContext(Dispatchers.Main) { onLaunch() }
+            } finally {
+                launching.set(false)
             }
-            delay(1000)
-            retrogradeDb.gameDao().updateLastPlayedAt(game.id, System.currentTimeMillis())
-            withContext(Dispatchers.Main) { onLaunch() }
         }
 
         return true
@@ -114,5 +126,8 @@ class GameLauncher(
     companion object {
         private const val PULL_TIMEOUT_MS = 8_000L
         private const val RELAUNCH_WAIT_MS = 5_000L
+
+        // Cartridge: um jogo abrindo por vez (ver launchGameAsync).
+        private val launching = AtomicBoolean(false)
     }
 }
