@@ -277,6 +277,8 @@ void Netplay::stop() {
     peers.clear();
     for (auto& slot : slots) slot = nullptr;
     welcome = nullptr;
+    entry = {};  // Cartridge (spec 0017)
+    entryKind = -1;
     frames.clear();
     hostHashes.clear();
     localHashes.clear();
@@ -495,7 +497,11 @@ void Netplay::guestLoop(std::string address, int port) {
     hello.put<int32_t>(entryKind);
     hello.bytes(entry.data(), entry.size());
     entry = {};  // já foi
-    send(fd, hostSendMutex, HELLO, hello.data);
+    if (!send(fd, hostSendMutex, HELLO, hello.data)) {
+        NP_LOG("convidado: não consegui mandar o pedido de entrada");
+        fail(CONNECTION_LOST);
+        return;
+    }
 
     uint8_t type;
     std::vector<uint8_t> payload;
@@ -575,6 +581,48 @@ bool Netplay::beforeFrame(const Core& core) {
     return isHost ? hostBeforeFrame(core) : guestBeforeFrame(core);
 }
 
+// Cabo link (spec 0017): antes de todos recomeçarem, o jogo de cada um que chega vai para o GBA
+// dele (Core::loadEntry, na linha do núcleo). Se o núcleo não aceitar, quem chega é recusado: jogar
+// com o GBA de outro (ou em branco) e gravá-lo ao sair apagaria o jogo dele.
+void Netplay::applyEntries(const Core& core, std::vector<std::shared_ptr<Peer>>& joining) {
+    if (!core.loadEntry) {
+        std::lock_guard<std::mutex> lock(mutex);
+        for (auto& peer : joining) peer->entry = {};
+        return;
+    }
+    std::vector<std::shared_ptr<Peer>> admitted;
+    for (auto& peer : joining) {
+        int kind;
+        std::vector<int8_t> data;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            kind = peer->entryKind;
+            data = std::move(peer->entry);
+            peer->entry = {};
+            peer->entryKind = -1;
+        }
+        if (kind < 0 || data.empty()) {
+            admitted.push_back(peer);
+            continue;
+        }
+        bool loaded = core.loadEntry(peer->slot, kind, data);
+        NP_LOG("host: entrada do jogador %d (tipo %d, %zu bytes): %s", peer->slot + 1, kind, data.size(),
+               loaded ? "aplicada" : "recusada");
+        if (loaded) {
+            admitted.push_back(peer);
+            continue;
+        }
+        std::lock_guard<std::mutex> lock(mutex);
+        if (peer->slot > 0 && slots[peer->slot] == peer) slots[peer->slot] = nullptr;
+        peer->ready = false;
+        Writer out;
+        out.put<int32_t>(ENTRY_REFUSED);
+        send(peer->fd, peer->sendMutex, REJECT, out.data);
+        close(peer);
+    }
+    joining = std::move(admitted);
+}
+
 void Netplay::admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& joining,
                     const std::vector<std::shared_ptr<Peer>>& everyone, uint32_t newDelay) {
     if (!lockstep) {
@@ -589,22 +637,6 @@ void Netplay::admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& 
     nextSample = frame + newDelay;
     if (delay != newDelay) NP_LOG("host: margem de %u quadros", newDelay);
     delay = newDelay;
-    // Cabo link (spec 0017): o jogo de quem chega entra no GBA dele antes de todos recomeçarem.
-    for (auto& peer : joining) {
-        int kind;
-        std::vector<int8_t> data;
-        {
-            std::lock_guard<std::mutex> lock(mutex);
-            kind = peer->entryKind;
-            data = std::move(peer->entry);
-            peer->entry = {};
-            peer->entryKind = -1;
-        }
-        if (kind < 0 || data.empty() || !core.loadEntry) continue;
-        bool loaded = core.loadEntry(peer->slot, kind, data);
-        NP_LOG("host: entrada do jogador %d (tipo %d, %zu bytes): %s", peer->slot + 1, kind, data.size(),
-               loaded ? "aplicada" : "recusada");
-    }
     // Todos partem do mesmo estado carregado, o dono inclusive: o estado salvo de alguns núcleos
     // não guarda tudo, e quem continuasse do estado "vivo" poderia andar diferente.
     auto state = core.serialize();
@@ -648,6 +680,7 @@ bool Netplay::hostBeforeFrame(const Core& core) {
                 Writer out;
                 out.put<int32_t>(FULL);
                 send(peer->fd, peer->sendMutex, REJECT, out.data);
+                peer->entry = {};
                 close(peer);
                 continue;
             }
@@ -655,6 +688,13 @@ bool Netplay::hostBeforeFrame(const Core& core) {
             slots[free] = peer;
             joining.push_back(peer);
         }
+    }
+
+    // Cabo link (spec 0017): o jogo de quem chega entra no GBA dele; quem não entra é recusado.
+    if (!joining.empty()) applyEntries(core, joining);
+
+    {
+        std::lock_guard<std::mutex> lock(mutex);
         for (unsigned i = 1; i < MAX_PLAYERS; i++) {
             if (slots[i]) everyone.push_back(slots[i]);
         }

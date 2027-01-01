@@ -56,6 +56,7 @@ struct Device {
         // A entrada de quem chega (o estado dele no cabo link) muda o jogo: se o dono a aplicasse
         // depois de tirar o estado da partida, quem entra ficaria diferente dele.
         core.loadEntry = [this](int slot, int kind, const std::vector<int8_t>& data) {
+            if (data == std::vector<int8_t> { 66 }) return false;  // um jogo que o núcleo não aceita
             std::lock_guard<std::mutex> lock(logMutex);
             entries.push_back({ slot, kind, data });
             state ^= Netplay::hash(data.data(), data.size(), static_cast<uint64_t>(slot * 10 + kind));
@@ -202,7 +203,7 @@ int main() {
     check(Netplay::delayFor(30) == 4, "rede lenta (30 ms): 4 quadros");
     check(Netplay::delayFor(1000) == Netplay::MAX_DELAY, "rede muito lenta: a margem máxima");
 
-    Device host(1, 7), first(2, 1), second(3, 2), late(4, 3), wrong(5, 4), extra(6, 5);
+    Device host(1, 7), first(2, 1), second(3, 2), late(4, 3), wrong(5, 4), extra(6, 5), refused(7, 6);
 
     // Para achar dessincronia de verdade: o dono e o primeiro convidado gravam a partida.
     char base[] = "/tmp/netplay_gravacao_XXXXXX";
@@ -238,6 +239,14 @@ int main() {
     check(host.netplay.info().delay == Netplay::MIN_DELAY, "na mesma máquina, o dono usa a margem mínima");
     check(first.netplay.info().delay == host.netplay.info().delay, "o convidado usa a margem do dono");
     sleepMs(1500);
+
+    // Quem traz um jogo que o núcleo do dono não aceita é recusado e não ocupa vaga.
+    refused.netplay.join("127.0.0.1", port, game, 0, { 66 });
+    refused.start();
+    check(waitFor([&] { return refused.netplay.info().error == Netplay::ENTRY_REFUSED; }, 5000),
+          "quem traz um jogo que não entra é recusado");
+    check(host.netplay.info().players == 3, "a recusa não ocupa vaga");
+    sleepMs(500);
 
     late.netplay.join("127.0.0.1", port, game);  // sem entrada, como no jogar com amigos
     late.start();
@@ -309,7 +318,7 @@ int main() {
 
     host.finish();
     check(waitFor([&] { return late.netplay.info().error == Netplay::CONNECTION_LOST; }, 5000), "o convidado percebe que o dono saiu");
-    for (Device* device : { &first, &late, &wrong, &extra }) device->finish();
+    for (Device* device : { &first, &late, &wrong, &extra, &refused }) device->finish();
 
     printf(failures == 0 ? "\nTudo certo.\n" : "\n%d falhas.\n", failures);
     return failures == 0 ? 0 : 1;

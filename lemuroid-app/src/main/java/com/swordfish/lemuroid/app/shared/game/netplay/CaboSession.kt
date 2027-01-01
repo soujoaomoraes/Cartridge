@@ -7,6 +7,7 @@ import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SaveState
+import com.swordfish.lemuroid.lib.saves.SavesCoherencyEngine
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.libretrodroid.session.LibretroDroidSession
@@ -16,8 +17,8 @@ import java.io.File
 
 /**
  * O jogo de cada um no cabo link ([CaboSaves]): na entrada, o dono põe o próprio jogo no GBA 1 e o
- * convidado leva o dele no pedido de entrada; na saída, cada um grava só o próprio GBA no jogo normal
- * (mGBA), para continuar sozinho do mesmo ponto.
+ * convidado leva o dele no pedido de entrada (o dono recusa quem não conseguir pôr no GBA); na
+ * saída, cada um grava só o próprio GBA no jogo normal (mGBA), para continuar sozinho do mesmo ponto.
  */
 class CaboSession(
     private val appContext: Context,
@@ -25,49 +26,78 @@ class CaboSession(
     private val savesManager: SavesManager,
     private val statesManager: StatesManager,
 ) {
-    /** Cria ou entra na partida com o jogo deste celular. Chamar com o jogo já aberto. */
+    /** Só o dono: o próprio jogo já está no GBA 1 (antes disso, gravar o GBA 1 apagaria o progresso). */
+    @Volatile
+    private var hostGameLoaded = false
+
+    /**
+     * Cria ou entra na partida com o jogo deste celular. Chamar com o jogo já aberto. Devolve false
+     * se não deu para ler o jogo deste celular: aí não entra (entrar sem ele e gravar na saída
+     * apagaria o jogo).
+     */
     suspend fun start(
         request: CaboLink.Request,
         gameId: String,
-    ) {
-        val state = runCatching { statesManager.getAutoSave(game, CoreID.MGBA)?.state }.getOrNull()
-        val sram = runCatching { savesManager.getSaveRAM(game) }.getOrNull()
-        runCatching { CaboSaves.backup(File(appContext.filesDir, CaboSaves.BACKUP_FOLDER), game.fileName, state, sram) }
-            .onFailure { Timber.w(it, "cabo: cópia de segurança falhou") }
+    ): Boolean {
+        val entry =
+            runCatching { ownEntry() }
+                .onFailure { Timber.e(it, "cabo: não consegui ler o jogo deste celular") }
+                .getOrNull() ?: return false
         when (request) {
             is CaboLink.Request.Host -> {
-                val entry = CaboSaves.entry(state, sram)
-                if (entry != null) loadOwnGame(entry)
+                hostGameLoaded = loadHostGame(entry)
                 CartridgeNetplay.host(appContext, game, gameId)
             }
             is CaboLink.Request.Join ->
-                CartridgeNetplay.join(game, request.address, request.port, gameId, CaboSaves.entry(state, sram))
+                CartridgeNetplay.join(game, request.address, request.port, gameId, entry)
         }
+        return true
+    }
+
+    // O estado automático com as regras do jogo normal; sem ele, o save. Falha de leitura sobe.
+    private suspend fun ownEntry(): CaboSaves.Entry {
+        val sram = savesManager.getSaveRAM(game)
+        val autoSave = statesManager.getAutoSave(game, CoreID.MGBA)
+        val newerSave =
+            SavesCoherencyEngine(savesManager, statesManager).shouldDiscardAutoSaveState(game, CoreID.MGBA)
+        val state =
+            CaboSaves.usableState(autoSave?.state, autoSave?.metadata?.version ?: -1, mgbaStatesVersion(), newerSave)
+        runCatching { CaboSaves.backup(File(appContext.filesDir, CaboSaves.BACKUP_FOLDER), game.fileName, autoSave?.state, sram) }
+            .onFailure { Timber.w(it, "cabo: cópia de segurança falhou") }
+        return CaboSaves.entry(state, sram)
     }
 
     // O núcleo só monta os GBAs no primeiro quadro: tenta de novo por até 3 s. Estado recusado (outra
-    // versão do núcleo, outro jogo) cai para o save.
-    private suspend fun loadOwnGame(entry: CaboSaves.Entry) {
+    // versão do núcleo) cai para o save.
+    private suspend fun loadHostGame(entry: CaboSaves.Entry): Boolean {
         repeat(LOAD_TRIES) {
             if (LibretroDroidSession.caboLoad(1, entry.kind, entry.data)) {
                 Timber.i("cabo: jogo do dono no GBA 1 (tipo %d, %d bytes)", entry.kind, entry.data.size)
-                return
+                return true
             }
             if (entry.kind == CaboSaves.KIND_STATE) {
-                val sram = runCatching { savesManager.getSaveRAM(game) }.getOrNull()
-                if (sram != null && sram.isNotEmpty() && LibretroDroidSession.caboLoad(1, CaboSaves.KIND_SAVE, sram)) {
+                val fallback = CaboSaves.entry(null, savesManager.getSaveRAM(game))
+                if (LibretroDroidSession.caboLoad(1, fallback.kind, fallback.data)) {
                     Timber.w("cabo: estado recusado, GBA 1 com o save")
-                    return
+                    return true
                 }
             }
             delay(LOAD_WAIT_MILLIS)
         }
-        Timber.w("cabo: o jogo do dono não entrou no GBA 1")
+        Timber.w("cabo: o jogo do dono não entrou no GBA 1; nada será gravado na saída")
+        return false
     }
 
-    /** Grava o GBA [gba] (contado de 1) como o jogo normal deste celular: save e estado automático. */
-    suspend fun writeOwnGba(gba: Int): Boolean {
-        val parts = runCatching { LibretroDroidSession.caboDump(gba) }.getOrNull()
+    /**
+     * Grava o GBA [gba] (contado de 1) como o jogo normal deste celular: save e estado automático.
+     * O dono só grava se o próprio jogo entrou no GBA 1.
+     */
+    suspend fun writeOwnGba(
+        gba: Int,
+        host: Boolean,
+    ): Boolean {
+        if (host && !hostGameLoaded) return false
+        val parts = LibretroDroidSession.caboDump(gba)
         if (parts == null || parts.size < 2 || parts[0].isEmpty()) {
             Timber.w("cabo: não consegui tirar o GBA %d", gba)
             return false

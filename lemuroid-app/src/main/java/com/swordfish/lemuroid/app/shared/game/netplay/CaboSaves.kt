@@ -23,16 +23,31 @@ object CaboSaves {
         val data: ByteArray,
     )
 
-    /** O estado, se houver; sem ele, o save (o GBA recomeça da tela inicial); sem nenhum, nada. */
+    /**
+     * O estado, se houver; sem ele, o save (o GBA recomeça da tela inicial); sem nenhum, um save em
+     * branco: o GBA começa do zero, nunca com o jogo de quem usou a vaga antes.
+     */
     fun entry(
         state: ByteArray?,
         sram: ByteArray?,
-    ): Entry? =
+    ): Entry =
         when {
             state != null && state.isNotEmpty() -> Entry(KIND_STATE, state)
             sram != null && sram.isNotEmpty() -> Entry(KIND_SAVE, sram)
-            else -> null
+            else -> Entry(KIND_SAVE, byteArrayOf(0xFF.toByte()))
         }
+
+    /**
+     * O estado automático só vale com as regras do jogo normal (GameLoader): a versão de estados do
+     * mGBA e nenhum save mais novo que ele ([newerSave], do SavesCoherencyEngine). Senão, o estado
+     * antigo levaria um save velho por cima de um progresso salvo depois.
+     */
+    fun usableState(
+        state: ByteArray?,
+        stateVersion: Int,
+        expectedVersion: Int,
+        newerSave: Boolean,
+    ): ByteArray? = state?.takeIf { it.isNotEmpty() && stateVersion == expectedVersion && !newerSave }
 
     /**
      * O GBA deste celular (contado de 1): o dono é o 1; o convidado, o que o dono deu ao aceitá-lo.
@@ -43,7 +58,11 @@ object CaboSaves {
         joinedAs: Int?,
     ): Int? = if (host) 1 else joinedAs
 
-    /** Copia o jogo normal como estava antes da partida (`<arquivo do jogo>.state` e `.srm`). */
+    /**
+     * Copia o jogo normal como estava antes da partida (`<arquivo do jogo>.state` e `.srm`). A cópia
+     * da vez anterior fica como `.anterior`: se uma partida estragar o jogo, abrir o cabo de novo não
+     * apaga a última cópia boa.
+     */
     fun backup(
         dir: File,
         gameFileName: String,
@@ -51,6 +70,14 @@ object CaboSaves {
         sram: ByteArray?,
     ) {
         dir.mkdirs()
+        for (name in listOf("$gameFileName.state", "$gameFileName.srm")) {
+            val current = File(dir, name)
+            val previous = File(dir, "$name.anterior")
+            if (current.exists()) {
+                previous.delete()
+                current.renameTo(previous)
+            }
+        }
         write(File(dir, "$gameFileName.state"), state)
         write(File(dir, "$gameFileName.srm"), sram)
     }

@@ -45,6 +45,7 @@ import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager
 import gg.padkit.inputevents.InputEvent
 import gg.padkit.inputstate.InputState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -157,7 +158,21 @@ class BaseGameScreenViewModel(
         val request = caboLinkRequest ?: return null
         val gameId = CaboLink.gameId(CartridgeNetplay.gameId(game), request.players)
         mutableState.update { it.copy(connecting = true) }
-        caboSession?.start(request, gameId)
+        val started = runCatching { caboSession?.start(request, gameId) == true }.getOrDefault(false)
+        if (!started) {
+            mutableState.update { it.copy(connecting = false) }
+            sideEffects.showToast(appContext.getString(R.string.cartridge_cabo_link_read_failed))
+            return Unit
+        }
+        // Sem resposta do dono em 30 s (jogo dele parado no menu, rede ruim): desiste e avisa.
+        viewModelScope.launch {
+            delay(CABO_CONNECT_TIMEOUT_MILLIS)
+            if (state.value.connecting) {
+                CartridgeNetplay.leave()
+                mutableState.update { it.copy(connecting = false) }
+                sideEffects.showToast(appContext.getString(NetplayTexts.error(CartridgeNetplay.Error.NOT_FOUND)))
+            }
+        }
         return Unit
     }
 
@@ -165,12 +180,14 @@ class BaseGameScreenViewModel(
     // chegou a entrar numa partida não grava nada (o jogo normal fica como estava).
     private suspend fun writeCaboGame() {
         val session = caboSession ?: return
-        val gba = CaboSaves.ownGba(caboLinkRequest is CaboLink.Request.Host, shownGba) ?: return
-        runCatching { session.writeOwnGba(gba) }.onFailure { Timber.e(it, "cabo: gravar o GBA falhou") }
+        val host = caboLinkRequest is CaboLink.Request.Host
+        val gba = CaboSaves.ownGba(host, shownGba) ?: return
+        runCatching { session.writeOwnGba(gba, host) }.onFailure { Timber.e(it, "cabo: gravar o GBA falhou") }
     }
 
     // Cartridge (spec 0016): o convidado passa a ver e ouvir o GBA que o dono lhe deu. A escolha fica
     // guardada para as opções do núcleo não voltarem ao GBA 1 quando o menu as atualiza.
+    @Volatile // Cartridge (spec 0017): lido na gravação, em outra linha
     private var shownGba: Int? = null
 
     // Cartridge (spec 0016): o motor aceita até 4 celulares; quem passa do número de GBAs da partida
@@ -415,6 +432,7 @@ class BaseGameScreenViewModel(
     private companion object {
         // O mesmo de CartridgeDrive.ACTION_SYNC (lemuroid-app-ext-free), recebido pelo CartridgeDriveReceiver.
         const val CARTRIDGE_DRIVE_SYNC = "com.soujoaomoraes.cartridge.DRIVE_SYNC"
+        const val CABO_CONNECT_TIMEOUT_MILLIS = 30_000L // Cartridge (spec 0017)
     }
 
     fun handleVirtualInputEvent(events: List<InputEvent>) {

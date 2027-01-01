@@ -67,7 +67,8 @@ object CartridgeNetplay {
 
     enum class Phase { OFF, CONNECTING, WAITING, RUNNING, FAILED }
 
-    enum class Error { NONE, PORT_BUSY, NOT_FOUND, CONNECTION_LOST, DIFFERENT_GAME, FULL, DIFFERENT_VERSION, STATE_FAILED }
+    // Na mesma ordem do motor (netplay.h). ENTRY_REFUSED: cabo link, o dono não conseguiu pôr o jogo de quem entra (spec 0017).
+    enum class Error { NONE, PORT_BUSY, NOT_FOUND, CONNECTION_LOST, DIFFERENT_GAME, FULL, DIFFERENT_VERSION, STATE_FAILED, ENTRY_REFUSED }
 
     data class Status(
         val phase: Phase = Phase.OFF,
@@ -205,6 +206,8 @@ object CartridgeNetplay {
 
     private fun startPolling() {
         mutableStatus.value = readStatus()
+        // Cartridge (spec 0017): uma falha antes da primeira leitura (endereço inválido) também é avisada.
+        if (mutableStatus.value.phase == Phase.FAILED) mutableEvents.tryEmit(Event.Failed(mutableStatus.value.error))
         polling =
             scope.launch {
                 var previous = mutableStatus.value

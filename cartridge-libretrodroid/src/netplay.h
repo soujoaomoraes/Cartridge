@@ -74,6 +74,7 @@ public:
         FULL = 5,
         DIFFERENT_VERSION = 6,
         STATE_FAILED = 7,
+        ENTRY_REFUSED = 8,  // cabo link: o jogo de quem chega não entrou no GBA dele (spec 0017)
     };
 
     /** O que a partida precisa do emulador. Tudo é chamado na linha do núcleo. */
@@ -177,6 +178,7 @@ private:
     bool hostBeforeFrame(const Core& core);
     bool guestBeforeFrame(const Core& core);
     bool guestWaited();
+    void applyEntries(const Core& core, std::vector<std::shared_ptr<Peer>>& joining);
     void admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& joining,
                const std::vector<std::shared_ptr<Peer>>& everyone, uint32_t newDelay);
     static void ping(const std::shared_ptr<Peer>& peer);
