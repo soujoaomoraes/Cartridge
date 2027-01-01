@@ -88,7 +88,15 @@ class GameLauncher(
                     }
                 }
                 delay(1000)
-                launching.set(false)
+                // O toque seguinte só é barrado pela trava quando o processo do jogo já a tomou: até lá,
+                // quem barra é o launching (liberado no finally).
+                if (system.id != SystemID.J2ME) {
+                    withContext(Dispatchers.IO) {
+                        withTimeoutOrNull(RELAUNCH_WAIT_MS) {
+                            while (!GameProcessLock.isHeldByAnotherProcess(activity.applicationContext)) delay(100)
+                        }
+                    }
+                }
                 retrogradeDb.gameDao().updateLastPlayedAt(game.id, System.currentTimeMillis())
                 withContext(Dispatchers.Main) { onLaunch() }
             } finally {
