@@ -56,8 +56,9 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 import dagger.Provides
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import kotlin.math.abs
 
@@ -122,11 +123,20 @@ class LauncherActivity :
         lifecycleScope.launch {
             PendingOperationsMonitor(applicationContext).anyOperationInProgress().collect { operationInProgress = it }
         }
-        lifecycleScope.launch { GameScreenArt.get(applicationContext).load() } // Cartridge (spec 0018)
+
+        // Cartridge (spec 0018): capa e tela junto do jogo; relidas a cada volta ao launcher (troca feita pelo PC).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                retrogradeDb.gameDao().selectAllFlow()
+                    .distinctUntilChangedBy { games -> games.map { it.id to it.fileUri } }
+                    .collectLatest { GameFolderArt.get(applicationContext).load(it) }
+            }
+        }
 
         setContent {
             LemuroidTheme {
                 val state by viewModel.state.collectAsState()
+                val folderArt by GameFolderArt.get(applicationContext).art.collectAsState() // Cartridge (spec 0018)
                 val actions = remember { buildActions() }
                 if (!state.themeLoaded) return@LemuroidTheme
                 val theme = themeOf(state.theme)
@@ -140,21 +150,21 @@ class LauncherActivity :
                         .fillMaxSize()
                         .then(swipe),
                 ) {
-                    // Cartridge (spec 0018): a imagem do jogo escolhida na tela de edição.
-                    val screenArt by GameScreenArt.get(applicationContext).images.collectAsState()
-                    CompositionLocalProvider(LocalGameScreenArt provides screenArt) {
+                    CompositionLocalProvider(LocalGameFolderArt provides folderArt) {
                         if (state.openBlock != null) theme.Games(state, actions) else theme.Systems(state, actions)
                     }
                 }
                 if (searchOpen.value) {
-                    LauncherSearchOverlay(
-                        state,
-                        onPick = { hit ->
-                            searchOpen.value = false
-                            viewModel.jumpTo(hit)
-                        },
-                        onClose = { searchOpen.value = false },
-                    )
+                    CompositionLocalProvider(LocalGameFolderArt provides folderArt) {
+                        LauncherSearchOverlay(
+                            state,
+                            onPick = { hit ->
+                                searchOpen.value = false
+                                viewModel.jumpTo(hit)
+                            },
+                            onClose = { searchOpen.value = false },
+                        )
+                    }
                 }
             }
         }
@@ -211,7 +221,6 @@ class LauncherActivity :
             onBack = ::handleBack,
             onClose = { viewModel.closeBlock() },
             onFavorite = ::toggleFavorite,
-            onEdit = ::editGame,
             onSurprise = { viewModel.surpriseGame()?.let(::play) },
             onPickFolder = ::pickFolder,
             onSettings = ::openSettings,
@@ -227,15 +236,6 @@ class LauncherActivity :
 
     private fun openSettings() {
         startActivity(Intent(this, MainActivity::class.java).putExtra(EXTRA_ROUTE, ROUTE_SETTINGS))
-    }
-
-    /** Spec 0018: a tela "Editar jogo" do Lemuroid, aberta por cima do tema (ao fechar, volta para cá). */
-    private fun editGame(game: Game) {
-        startActivity(
-            Intent(this, MainActivity::class.java)
-                .putExtra(EXTRA_ROUTE, ROUTE_EDIT_GAME)
-                .putExtra(EXTRA_GAME, Json.encodeToString(Game.serializer(), game)),
-        )
     }
 
     /** Uma seta, lida do estado de agora. */
@@ -313,13 +313,7 @@ class LauncherActivity :
                 ) {
                     viewModel.selectedGame()?.let(::toggleFavorite)
                 }
-            // Spec 0018: num jogo, Select abre "Editar jogo"; Start e Menu continuam abrindo as Configurações.
-            KeyEvent.KEYCODE_BUTTON_SELECT ->
-                if (event.repeatCount == 0) {
-                    val game = if (inGames) viewModel.selectedGame() else null
-                    if (game != null) editGame(game) else openSettings()
-                }
-            KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU ->
+            KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_MENU ->
                 if (event.repeatCount == 0) openSettings()
             else -> return super.dispatchKeyEvent(event)
         }
@@ -364,7 +358,5 @@ class LauncherActivity :
     companion object {
         const val EXTRA_ROUTE = "cartridge.route"
         const val ROUTE_SETTINGS = "SETTINGS"
-        const val ROUTE_EDIT_GAME = "EDIT_GAME"
-        const val EXTRA_GAME = "cartridge.game"
     }
 }

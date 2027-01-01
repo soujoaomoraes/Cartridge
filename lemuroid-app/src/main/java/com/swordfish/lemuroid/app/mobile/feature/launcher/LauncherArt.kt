@@ -26,14 +26,33 @@ object LauncherArt {
         return listOfNotNull(title(url), cover(url)).distinct()
     }
 
-    /** Spec 0018: a imagem escolhida na tela de edição ([custom]) vem antes da do libretro. */
-    fun bigArt(
-        url: String?,
-        custom: String?,
-    ): List<String> = (listOfNotNull(custom) + bigArt(url)).distinct()
-
     /** Bloco da fileira: tela de jogo; se ela não existir, a própria capa. */
     fun tileArt(url: String?): List<String> = listOfNotNull(snap(url), cover(url)).distinct()
+
+    /**
+     * Spec 0018: a imagem grande com a arte que fica junto do jogo ([folder]): a `tela` › a tela de título do
+     * libretro › a capa (a `capa` junto do jogo, se houver). Um jogo Java não mostra o ícone ampliado.
+     */
+    fun bigArt(
+        url: String?,
+        folder: GameFolderArt.Art?,
+    ): List<String> {
+        val isJavaIcon = url != null && url.contains("/" + JarInfo.ICONS_DIR + "/")
+        val base = if (isJavaIcon) listOfNotNull(folder?.cover) else listOfNotNull(title(url), coverUrl(url, folder?.cover))
+        return (listOfNotNull(folder?.screen) + base).distinct()
+    }
+
+    /** Spec 0018: a capa junto do jogo vence a do banco (libretro, ou o ícone de um jogo Java). */
+    fun coverUrl(
+        url: String?,
+        folderCover: String?,
+    ): String? = folderCover ?: cover(url)
+
+    /** Spec 0018: o bloco da fileira com a capa junto do jogo no lugar da do banco. */
+    fun tileArt(
+        url: String?,
+        folderCover: String?,
+    ): List<String> = listOfNotNull(snap(url), coverUrl(url, folderCover)).distinct()
 
     private fun swap(
         url: String?,

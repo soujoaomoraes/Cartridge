@@ -135,7 +135,7 @@ private fun HitRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)).background(placeholder)) {
-            val cover = LauncherArt.cover(hit.game.coverFrontUrl)
+            val cover = gameCover(hit.game)
             if (cover != null) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current).data(cover).build(),

@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalFlexBoxApi
 import androidx.compose.foundation.layout.ExperimentalGridApi
@@ -48,7 +47,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.window.core.layout.WindowSizeClass
 import com.swordfish.lemuroid.R
-import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.FallbackImage
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.DiscardUnsavedChangesDialog
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameListRow
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidScaffold
@@ -101,11 +99,6 @@ private fun EditGameScreenContent(
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             uri?.let { viewModel.pickImage(it.toString()) }
         }
-    // Cartridge (spec 0018): a imagem do jogo, escolhida à parte da capa.
-    val screenImagePicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            uri?.let { viewModel.pickScreenImage(it.toString()) }
-        }
     LemuroidScaffold(
         modifier = Modifier.fillMaxSize(),
         title = { Text(stringResource(R.string.game_context_menu_edit)) },
@@ -150,16 +143,6 @@ private fun EditGameScreenContent(
                     modifier = Modifier.gridItem(alignment = Alignment.TopCenter),
                 )
                 EditGameDetails(
-                    screenImage = { // Cartridge (spec 0018)
-                        val saved = viewModel.savedScreenImages?.collectAsState()?.value.orEmpty()
-                        EditGameScreenImage(
-                            images = viewModel.screenImage(saved),
-                            custom = viewModel.hasCustomScreenImage(saved),
-                            enabled = !state.busy,
-                            onPick = { screenImagePicker.launch("image/*") },
-                            onReset = viewModel::resetScreenImage,
-                        )
-                    },
                     title = viewModel.title,
                     developer = viewModel.developer,
                     enabled = !state.busy,
@@ -195,33 +178,8 @@ private fun EditGameArtwork(
     }
 }
 
-// Cartridge (spec 0018): a imagem grande do jogo no launcher, com "Voltar ao original".
-@Composable
-private fun EditGameScreenImage(
-    images: List<String>,
-    custom: Boolean,
-    enabled: Boolean,
-    onPick: () -> Unit,
-    onReset: () -> Unit,
-) {
-    Card(onClick = onPick, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-            FallbackImage(images, Modifier.fillMaxSize())
-        }
-        Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-            Text(text = stringResource(R.string.game_edit_pick_screen_image))
-        }
-    }
-    if (custom) {
-        TextButton(onClick = onReset, enabled = enabled) {
-            Text(stringResource(R.string.game_edit_reset_screen_image))
-        }
-    }
-}
-
 @Composable
 private fun EditGameDetails(
-    screenImage: @Composable () -> Unit, // Cartridge (spec 0018)
     title: TextFieldState,
     developer: TextFieldState,
     enabled: Boolean,
@@ -231,7 +189,6 @@ private fun EditGameDetails(
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        screenImage()
         OutlinedTextField(
             state = title,
             label = { Text(stringResource(R.string.game_edit_title)) },
