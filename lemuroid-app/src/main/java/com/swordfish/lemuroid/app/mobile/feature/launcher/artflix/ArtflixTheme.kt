@@ -47,6 +47,7 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.EmptyLibraryContent
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
+import com.swordfish.lemuroid.app.mobile.feature.launcher.gameBigArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherCovers
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
@@ -83,7 +84,7 @@ object ArtflixTheme : LauncherTheme {
 
         ArtflixFrame(
             colors = colors,
-            art = LauncherArt.bigArt(featured?.coverFrontUrl),
+            art = gameBigArt(featured),
             artFallback = console,
             sideArt = state.artOf(block),
             wallpaper = state.wallpaperOf(block),
@@ -147,7 +148,7 @@ object ArtflixTheme : LauncherTheme {
         val colors = state.palette.colorsFor(console)
         val size = block.games.size
 
-        val art = LauncherArt.bigArt(game.coverFrontUrl)
+        val art = gameBigArt(game)
         ArtflixFrame(
             colors = colors,
             art = art,

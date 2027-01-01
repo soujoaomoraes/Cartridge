@@ -26,6 +26,12 @@ object LauncherArt {
         return listOfNotNull(title(url), cover(url)).distinct()
     }
 
+    /** Spec 0018: a imagem escolhida na tela de edição ([custom]) vem antes da do libretro. */
+    fun bigArt(
+        url: String?,
+        custom: String?,
+    ): List<String> = (listOfNotNull(custom) + bigArt(url)).distinct()
+
     /** Bloco da fileira: tela de jogo; se ela não existir, a própria capa. */
     fun tileArt(url: String?): List<String> = listOfNotNull(snap(url), cover(url)).distinct()
 

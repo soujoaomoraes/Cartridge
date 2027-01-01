@@ -77,6 +77,7 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHints
 import com.swordfish.lemuroid.app.mobile.feature.launcher.label
 import com.swordfish.lemuroid.app.mobile.feature.launcher.onClick
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
+import com.swordfish.lemuroid.app.mobile.feature.launcher.gameBigArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherCovers
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
@@ -162,7 +163,7 @@ object Ps5Theme : LauncherTheme {
             val artTop = cutoutTop + s.dp(PORTRAIT_ART_TOP)
             // Jogo sem arte grande (de qualquer console; ex.: jogos Java, que só têm um ícone): o fundo do
             // bloco aberto (o wallpaper do console; no ★ Favoritos, a arte dos Favoritos).
-            if (game == null || LauncherArt.bigArt(game.coverFrontUrl).isEmpty()) {
+            if (game == null || gameBigArt(game).isEmpty()) {
                 Wallpaper(state.wallpaperOf(block)?.forScreen(portrait), console, portrait, artTop)
             } else {
                 GameArt(game, console, portrait, artTop)
@@ -281,11 +282,11 @@ object Ps5Theme : LauncherTheme {
         if (portrait) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 PortraitBand(top, maxWidth / GAME_ART_ASPECT) {
-                    FallbackImage(LauncherArt.bigArt(game.coverFrontUrl), Modifier.fillMaxSize())
+                    FallbackImage(gameBigArt(game), Modifier.fillMaxSize())
                 }
             }
         } else {
-            FallbackImage(LauncherArt.bigArt(game.coverFrontUrl), Modifier.fillMaxSize())
+            FallbackImage(gameBigArt(game), Modifier.fillMaxSize())
         }
     }
 
