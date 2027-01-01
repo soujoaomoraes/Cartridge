@@ -44,7 +44,7 @@ data class LauncherHint(
  * Favoritar na tela (PS5), então o rodapé não repete.
  */
 object LauncherHints {
-    /** Botão do controle que abre as Configurações (Select e Menu também abrem). */
+    /** Botão do controle que abre as Configurações (Menu também abre; Select, fora dos jogos). */
     const val SETTINGS_BUTTON = "START"
 
     /** Botão do controle que abre "Editar jogo" num jogo (spec 0018); fora dos jogos, Select abre as Configurações. */

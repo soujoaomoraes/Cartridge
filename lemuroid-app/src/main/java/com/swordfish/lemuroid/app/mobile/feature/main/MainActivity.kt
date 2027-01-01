@@ -319,6 +319,8 @@ class MainActivity :
                     exitTransition = { lemuroidNavigationExitTransition },
                 ) {
                     composable(MainRoute.HOME) {
+                        // Cartridge (spec 0018): aberta só para editar um jogo, a tela Início antiga não aparece por baixo.
+                        if (editFromLauncher) return@composable
                         HomeScreen(
                             navController = navController,
                             commonActions = commonActions,
