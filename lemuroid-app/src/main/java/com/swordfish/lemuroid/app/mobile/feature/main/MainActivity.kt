@@ -82,6 +82,7 @@ import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidAppViewModel
 import com.swordfish.lemuroid.app.shared.GameInteractor
 import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
 import com.swordfish.lemuroid.app.shared.game.GameLauncher
+import com.swordfish.lemuroid.app.shared.game.netplay.CaboRelaunchCover // Cartridge (spec 0017)
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.app.shared.main.BusyActivity
@@ -581,6 +582,7 @@ class MainActivity :
 
         when (requestCode) {
             BaseGameActivity.REQUEST_PLAY_GAME -> {
+                CaboRelaunchCover.showIfRelaunching(this, data) // Cartridge (spec 0017)
                 GlobalScope.safeLaunch {
                     gameLaunchTaskHandler.handleGameFinish(
                         true,

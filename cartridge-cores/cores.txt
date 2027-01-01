@@ -25,10 +25,10 @@ x86_64 libyabause_libretro_android.so d6aa54070ac219ba3f4c0fbd75e02affcc4c66de56
 arm64-v8a libflycast_libretro_android.so c58490d37f0179f16d9cc767fcb263a74632db9e2872a1c2f59c1fface3db76e https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-28/libflycast_libretro_android-arm64-v8a.so
 x86_64 libflycast_libretro_android.so 6249afe17639f24d4cfe6c15a5bc4ce6ad3e8150db96b2505d5d2ec3a3d28aae https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-28/libflycast_libretro_android-x86_64.so
 
-# Cabo link do GBA (spec 0016): mGBA Splitscreen (MPL-2.0, github.com/Spuds0588/mgba-splitscreen @ a8cb708
-# + patches/mgba-splitscreen-sem-menu.patch), workflow de 2026-12-31 (run 53004153671), Release nucleos-2026-12-31e (só núcleos).
-arm64-v8a libmgba_splitscreen_libretro_android.so 43cb5f92a7b2c908083a9b06415981ac696f2a445d0bd4bfef6a531548236b14 https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-31e/libmgba_splitscreen_libretro_android-arm64-v8a.so
-x86_64 libmgba_splitscreen_libretro_android.so bb4c2a9a5b41325df65408c4e9264051bce5c6fa79c9d937a230a23b093997b9 https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2026-12-31e/libmgba_splitscreen_libretro_android-x86_64.so
+# Cabo link do GBA (specs 0016 e 0017): mGBA Splitscreen (MPL-2.0, github.com/Spuds0588/mgba-splitscreen @ a8cb708
+# + patches/mgba-splitscreen-sem-menu.patch), workflow de 2027-01-01 (run 53091160830), Release nucleos-2027-01-01b (só núcleos).
+arm64-v8a libmgba_splitscreen_libretro_android.so f52d887b4d2b35da6ef2ca5e5879d9187aea537f78f721edbe68513a36267062 https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2027-01-01b/libmgba_splitscreen_libretro_android-arm64-v8a.so
+x86_64 libmgba_splitscreen_libretro_android.so ce0469c98335605d77a1cfa8229f255894ee6598f9fd243dc8682be25edaecd9 https://github.com/soujoaomoraes/Cartridge/releases/download/nucleos-2027-01-01b/libmgba_splitscreen_libretro_android-x86_64.so
 
 # Jogos Java (spec 0014): bibliotecas nativas do motor do J2ME Loader 1.9.1 (Apache-2.0; Oboe, Apache-2.0; libc++ do NDK,
 # Apache-2.0 com exceção LLVM), tiradas do APK oficial da Release 1.9.1. O 3D da Nokia (libjavam3g.so, EPL-1.0) NÃO entra: vai como BIOS.

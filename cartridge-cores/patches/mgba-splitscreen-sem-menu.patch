@@ -438,7 +438,7 @@ index 6857f6c70..11960d00c 100644
  size_t sp_memory_size(struct sp_manager* sp, unsigned id);
  
 diff --git a/src/platform/libretro-splitscreen/libretro.c b/src/platform/libretro-splitscreen/libretro.c
-index 18eb2ec87..c413ad78d 100644
+index 18eb2ec87..582c2389f 100644
 --- a/src/platform/libretro-splitscreen/libretro.c
 +++ b/src/platform/libretro-splitscreen/libretro.c
 @@ -48,6 +48,7 @@ static bool havePath;
@@ -449,7 +449,7 @@ index 18eb2ec87..c413ad78d 100644
  static unsigned lastWidth = 240;
  static unsigned lastHeight = 160;
  
-@@ -650,6 +651,148 @@ static uint32_t _readKeys(unsigned port) {
+@@ -650,6 +651,195 @@ static uint32_t _readKeys(unsigned port) {
  	return keys;
  }
  
@@ -595,10 +595,57 @@ index 18eb2ec87..c413ad78d 100644
 +	}
 +}
 +
++/* Cartridge (spec 0017, passo 2): chamadas diretas do motor do app (achadas com dlsym), feitas na
++ * linha do nucleo entre dois quadros. Ao contrario das opcoes acima, valem na hora: o dono carrega o
++ * estado de quem entra e, em seguida, tira o estado da partida. gba e contado de 1; tipo 0 = estado
++ * do mGBA normal (com o save dentro), 1 = so o save (o GBA recomeca). Antes do primeiro quadro os
++ * GBAs ainda nao existem: devolvem false. */
++RETRO_API bool cartridge_splitscreen_load(unsigned gba, int kind, const void* data, size_t size) {
++	if (gba < 1 || !data || !size) {
++		return false;
++	}
++	bool ok = false;
++	if (kind == 0) {
++		ok = sp_player_load_state(&sp, (int) gba - 1, data, size);
++	} else if (kind == 1) {
++		ok = sp_player_load_save(&sp, (int) gba - 1, data, size);
++	}
++	char msg[96];
++	snprintf(msg, sizeof(msg), "cartridge: %s no GBA %u (direto): %s", kind == 0 ? "estado" : "save", gba, ok ? "ok" : "erro");
++	_spLogLine(msg);
++	return ok;
++}
++
++/* Estado do GBA (para o mGBA normal, hora real) e copia do save; os dois com malloc, devolvidos com
++ * cartridge_splitscreen_free. */
++RETRO_API bool cartridge_splitscreen_dump(unsigned gba, void** state, size_t* stateSize, void** save, size_t* saveSize) {
++	if (gba < 1 || !state || !stateSize || !save || !saveSize) {
++		return false;
++	}
++	*state = NULL;
++	*save = NULL;
++	const void* live = NULL;
++	if (!sp_player_save_state(&sp, (int) gba - 1, state, stateSize, &live, saveSize)) {
++		return false;
++	}
++	*save = malloc(*saveSize ? *saveSize : 1);
++	if (!*save) {
++		free(*state);
++		*state = NULL;
++		return false;
++	}
++	memcpy(*save, live, *saveSize);
++	return true;
++}
++
++RETRO_API void cartridge_splitscreen_free(void* data) {
++	free(data);
++}
++
  void retro_run(void) {
  	/* Boot menu (single-ROM loads): render through the normal video callback
  	 * until P1 confirms a count, then spin the sessions up in-place. The
-@@ -682,6 +825,7 @@ void retro_run(void) {
+@@ -682,6 +872,7 @@ void retro_run(void) {
  
  	/* Option updates are cheap; layout/audio/focus changes apply live. */
  	_readOptions();
@@ -606,7 +653,7 @@ index 18eb2ec87..c413ad78d 100644
  	vid.layout = layoutOpt;
  	vid.audio = audioOpt;
  	vid.focused = focusedOpt;
-@@ -733,6 +877,7 @@ void retro_run(void) {
+@@ -733,6 +924,7 @@ void retro_run(void) {
  }
  
  bool retro_load_game(const struct retro_game_info* game) {
@@ -614,7 +661,7 @@ index 18eb2ec87..c413ad78d 100644
  	/* Copy the ROM now (need_fullpath=false guarantees game->data), defer the
  	 * heavy N-instance construction until retro_run: the frontend's core
  	 * options are only reliable after the load call returns. */
-@@ -746,14 +891,21 @@ bool retro_load_game(const struct retro_game_info* game) {
+@@ -746,14 +938,21 @@ bool retro_load_game(const struct retro_game_info* game) {
  		havePath = false;
  	}
  	_readOptions();
@@ -644,7 +691,7 @@ index 18eb2ec87..c413ad78d 100644
  }
  
  bool retro_load_game_special(unsigned game_type, const struct retro_game_info* info, size_t num_info) {
-@@ -811,6 +963,7 @@ void retro_unload_game(void) {
+@@ -811,6 +1010,7 @@ void retro_unload_game(void) {
  	memset(&vid, 0, sizeof(vid));
  	pendingLoad = false;
  	menuActive = false;
@@ -652,7 +699,7 @@ index 18eb2ec87..c413ad78d 100644
  	spMenuStart(playersOpt); /* re-arm; default = the persisted option */
  }
  
-@@ -829,12 +982,13 @@ size_t retro_serialize_size(void) {
+@@ -829,12 +1029,13 @@ size_t retro_serialize_size(void) {
  		return 0;
  	}
  	/* Fixed at first call per session via the padded measure in instances.c:

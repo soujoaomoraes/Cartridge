@@ -17,7 +17,7 @@ Cada pessoa joga no próprio celular, vendo o jogo na própria tela, com o mesmo
 sequenceDiagram
     participant D as Dono (jogador 1)
     participant C as Convidado (jogador 2 a 4)
-    C->>D: HELLO (versão do protocolo, jogo)
+    C->>D: HELLO (versão do protocolo, jogo, entrada do cabo)
     D->>C: WELCOME (vaga, quadro N, estado do jogo, save .srm)
     loop cada quadro f
         C->>D: INPUT (f + 4, botões e analógico)
@@ -28,6 +28,7 @@ sequenceDiagram
 ```
 
 - **Lockstep:** todos rodam o mesmo jogo, do mesmo estado, com os mesmos botões em cada quadro. Os botões de cada um valem alguns quadros depois de lidos (a **margem**), tempo para chegarem pela rede. A margem é automática (motor `cartridge-4`, protocolo 3): quando alguém entra, o dono mede 5 idas e voltas até ele (`PING`/`PONG`) e escolhe, pela pior rede da partida, de 2 a 8 quadros (`Netplay::delayFor`: uma ida e volta e meia mais um quadro); a margem vai no `WELCOME`, então só muda nas entradas, quando todos já recarregam o estado. Numa rede de casa fica em 2 quadros (~33 ms). Um quadro só roda quando os botões de todos chegaram; se a rede atrasa, o jogo espera (aparece como "esperas" no log).
+- **Entrada do cabo (motor `cartridge-6`, protocolo 4, spec 0017):** o `HELLO` leva também um tipo e os bytes do jogo de quem entra (estado ou save; até 8 MB, limite só na primeira mensagem). O dono aplica a entrada pelo gancho `Core::loadEntry` (`applyEntries`, antes de tirar o estado da partida) uma vez por convidado; recusada, a vaga fica livre e o convidado recebe `ENTRY_REFUSED` (erro 8). Fora do cabo a entrada vem vazia e nada muda. Versões diferentes do protocolo não se conectam.
 - **O dono é o centro:** só ele decide quem está em cada quadro e manda o quadro pronto. Por isso alguém pode entrar ou sair a qualquer hora sem dessincronizar os outros. Quando alguém entra, **todos** (o dono inclusive) recarregam o mesmo estado naquele quadro, porque o estado salvo de alguns núcleos não guarda tudo. Quem não responde por 60 s sai; o convidado que fica 60 s sem notícia do dono desiste e joga sozinho. Envios desistem depois de 4 s parados (a linha do jogo não pode travar). Sem convidados, o dono joga normalmente, sem o atraso de 4 quadros.
 - **Mesmo jogo:** identificado por `console/título da base do libretro` (`CartridgeNetplay.gameId`), igual nos celulares mesmo com nomes de arquivo diferentes.
 - **Conferência:** resumo (FNV-1a) da RAM do jogo (`RETRO_MEMORY_SYSTEM_RAM`; sem ela, do estado inteiro). Não se usa o estado inteiro porque o de alguns núcleos (Genesis Plus GX) guarda ponteiros e bytes de enchimento que mudam entre aparelhos.

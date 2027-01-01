@@ -11,6 +11,8 @@ import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -22,9 +24,11 @@ import com.swordfish.lemuroid.app.mobile.feature.gamemenu.tilt.TiltConfiguration
 import com.swordfish.lemuroid.app.shared.GameMenuContract
 import com.swordfish.lemuroid.app.shared.game.netplay.CaboLink
 import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
+import com.swordfish.lemuroid.app.shared.game.netplay.MatchSummary
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
+import com.swordfish.lemuroid.lib.library.CoreID
 import kotlin.reflect.KFunction1
 
 @Composable
@@ -35,6 +39,13 @@ fun GameMenuHomeScreen(
 ) {
     // Cartridge: na partida com amigos, nada que mude o jogo só neste celular (disco, opções do núcleo).
     val inMatch = CartridgeNetplay.status.value.active || CartridgeNetplay.protectsSaves
+    // Cartridge (spec 0017): o status da partida embaixo de "Cabo link" ou de "Jogar com amigos".
+    val matchStatus by CartridgeNetplay.status.collectAsState()
+    val cableCore = gameMenuRequest.coreConfig.coreID == CoreID.MGBA_SPLITSCREEN
+    val cableTotal = CaboLink.playersOf(gameMenuRequest.coreConfig) ?: CartridgeNetplay.MAX_PLAYERS
+    val cableStatus = if (cableCore) matchStatusText(MatchSummary.of(matchStatus, cableTotal), cable = true) else null
+    val netplayStatus =
+        if (cableCore) null else matchStatusText(MatchSummary.of(matchStatus, matchStatus.players), cable = false)
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         if (gameMenuRequest.coreConfig.statesSupported) {
             LemuroidSettingsMenuLink(
@@ -64,6 +75,7 @@ fun GameMenuHomeScreen(
         if (CartridgeNetplay.isSupported(gameMenuRequest.game)) {
             LemuroidSettingsMenuLink(
                 title = { Text(text = stringResource(id = R.string.cartridge_netplay_title)) },
+                subtitle = netplayStatus?.let { { Text(text = it) } },
                 icon = { Icon(Icons.Default.Groups, contentDescription = null) },
                 onClick = { navController.navigateToRoute(GameMenuRoute.NETPLAY) },
             )
@@ -72,6 +84,7 @@ fun GameMenuHomeScreen(
         if (CaboLink.isAvailable(gameMenuRequest.game.systemId)) {
             LemuroidSettingsMenuLink(
                 title = { Text(text = stringResource(id = R.string.cartridge_cabo_link_title)) },
+                subtitle = cableStatus?.let { { Text(text = it) } },
                 icon = { Icon(Icons.Default.Cable, contentDescription = null) },
                 onClick = { navController.navigateToRoute(GameMenuRoute.CABO_LINK) },
             )
