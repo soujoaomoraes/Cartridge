@@ -226,7 +226,7 @@ void Netplay::host(int port, const std::string& id) {
 }
 
 void Netplay::join(const std::string& address, int port, const std::string& id, int kind,
-                   std::vector<int8_t> data) {
+                   std::vector<int8_t> data, const std::string& rom) {
     stop();
     std::lock_guard<std::mutex> coreLock(coreMutex);
     {
@@ -238,6 +238,7 @@ void Netplay::join(const std::string& address, int port, const std::string& id, 
     gameId = id;
     entryKind = data.empty() ? -1 : kind;
     entry = std::move(data);
+    romId = rom;
     phase = CONNECTING;
     active = true;
     NP_LOG("convidado: entrando em %s:%d (%s)", address.c_str(), port, gameId.c_str());
@@ -279,6 +280,9 @@ void Netplay::stop() {
     welcome = nullptr;
     entry = {};  // Cartridge (spec 0017)
     entryKind = -1;
+    romId.clear();
+    matchInfo.clear();
+    queries.clear();
     frames.clear();
     hostHashes.clear();
     localHashes.clear();
@@ -386,12 +390,32 @@ void Netplay::peerLoop(std::shared_ptr<Peer> peer) {
         greeted = true;
         Reader in { payload };
         switch (type) {
+            case QUERY: {
+                // Só pergunta (cabo link, passo 4): responde com o texto do app e fecha, sem ocupar vaga.
+                uint32_t protocol = in.get<uint32_t>();
+                auto romBytes = in.bytes();
+                Writer out;
+                uint8_t answer = INFO;
+                if (!in.ok || protocol != PROTOCOL) {
+                    answer = REJECT;
+                    out.put<int32_t>(DIFFERENT_VERSION);
+                } else {
+                    std::lock_guard<std::mutex> lock(mutex);
+                    std::string rom(romBytes.begin(), romBytes.end());
+                    if (!rom.empty()) queries.push_back(rom);
+                    out.bytes(matchInfo.data(), matchInfo.size());
+                }
+                send(peer->fd, peer->sendMutex, answer, out.data);
+                shutdown(peer->fd, SHUT_RDWR);
+                break;
+            }
             case HELLO: {
                 uint32_t protocol = in.get<uint32_t>();
                 auto idBytes = in.bytes();
                 std::string id(idBytes.begin(), idBytes.end());
                 int kind = in.get<int32_t>();
                 auto data = in.bytes();
+                auto romBytes = in.bytes();
                 int reason = NONE;
                 if (!in.ok || protocol != PROTOCOL) reason = DIFFERENT_VERSION;
                 else if (id != gameId) reason = DIFFERENT_GAME;
@@ -403,11 +427,14 @@ void Netplay::peerLoop(std::shared_ptr<Peer> peer) {
                     shutdown(peer->fd, SHUT_RDWR);
                     break;
                 }
-                if (kind >= 0 && !data.empty()) {
+                {
                     std::lock_guard<std::mutex> lock(mutex);
-                    peer->entryKind = kind;
-                    peer->entry = std::move(data);
-                    NP_LOG("host: convidado trouxe a entrada (tipo %d, %zu bytes)", kind, peer->entry.size());
+                    if (kind >= 0 && !data.empty()) {
+                        peer->entryKind = kind;
+                        peer->entry = std::move(data);
+                        NP_LOG("host: convidado trouxe a entrada (tipo %d, %zu bytes)", kind, peer->entry.size());
+                    }
+                    peer->romId.assign(romBytes.begin(), romBytes.end());
                 }
                 ping(peer);  // vaga só depois de medir a rede (PONG)
                 break;
@@ -496,6 +523,7 @@ void Netplay::guestLoop(std::string address, int port) {
     hello.bytes(gameId.data(), gameId.size());
     hello.put<int32_t>(entryKind);
     hello.bytes(entry.data(), entry.size());
+    hello.bytes(romId.data(), romId.size());
     entry = {};  // já foi
     if (!send(fd, hostSendMutex, HELLO, hello.data)) {
         NP_LOG("convidado: não consegui mandar o pedido de entrada");
@@ -585,30 +613,34 @@ bool Netplay::beforeFrame(const Core& core) {
 // dele (Core::loadEntry, na linha do núcleo). Se o núcleo não aceitar, quem chega é recusado: jogar
 // com o GBA de outro (ou em branco) e gravá-lo ao sair apagaria o jogo dele.
 void Netplay::applyEntries(const Core& core, std::vector<std::shared_ptr<Peer>>& joining) {
-    if (!core.loadEntry) {
-        std::lock_guard<std::mutex> lock(mutex);
-        for (auto& peer : joining) peer->entry = {};
-        return;
-    }
     std::vector<std::shared_ptr<Peer>> admitted;
     for (auto& peer : joining) {
         int kind;
         std::vector<int8_t> data;
+        std::string rom;
         {
             std::lock_guard<std::mutex> lock(mutex);
             kind = peer->entryKind;
             data = std::move(peer->entry);
+            rom = std::move(peer->romId);
             peer->entry = {};
             peer->entryKind = -1;
+            peer->romId.clear();
         }
-        if (kind < 0 || data.empty()) {
-            admitted.push_back(peer);
-            continue;
+        int refusal = NONE;
+        // Primeiro a ROM do jogo dele (cabo com jogos diferentes), depois o estado ou o save em cima dela.
+        if (core.loadRom && !rom.empty()) {
+            bool swapped = core.loadRom(peer->slot, rom);
+            NP_LOG("host: ROM do jogador %d (%s): %s", peer->slot + 1, rom.c_str(), swapped ? "posta" : "não tenho");
+            if (!swapped) refusal = ROM_MISSING;
         }
-        bool loaded = core.loadEntry(peer->slot, kind, data);
-        NP_LOG("host: entrada do jogador %d (tipo %d, %zu bytes): %s", peer->slot + 1, kind, data.size(),
-               loaded ? "aplicada" : "recusada");
-        if (loaded) {
+        if (refusal == NONE && core.loadEntry && kind >= 0 && !data.empty()) {
+            bool loaded = core.loadEntry(peer->slot, kind, data);
+            NP_LOG("host: entrada do jogador %d (tipo %d, %zu bytes): %s", peer->slot + 1, kind, data.size(),
+                   loaded ? "aplicada" : "recusada");
+            if (!loaded) refusal = ENTRY_REFUSED;
+        }
+        if (refusal == NONE) {
             admitted.push_back(peer);
             continue;
         }
@@ -616,11 +648,54 @@ void Netplay::applyEntries(const Core& core, std::vector<std::shared_ptr<Peer>>&
         if (peer->slot > 0 && slots[peer->slot] == peer) slots[peer->slot] = nullptr;
         peer->ready = false;
         Writer out;
-        out.put<int32_t>(ENTRY_REFUSED);
+        out.put<int32_t>(refusal);
         send(peer->fd, peer->sendMutex, REJECT, out.data);
         close(peer);
     }
     joining = std::move(admitted);
+}
+
+void Netplay::setMatchInfo(const std::string& text) {
+    std::lock_guard<std::mutex> lock(mutex);
+    matchInfo = text;
+}
+
+std::vector<std::string> Netplay::takeQueries() {
+    std::lock_guard<std::mutex> lock(mutex);
+    std::vector<std::string> out;
+    out.swap(queries);
+    return out;
+}
+
+bool Netplay::query(const std::string& address, int port, const std::string& rom, std::string& reply, int timeoutMs) {
+    sockaddr_in addr {};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+    if (inet_pton(AF_INET, address.c_str(), &addr.sin_addr) != 1) return false;
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return false;
+    timeval timeout { timeoutMs / 1000, (timeoutMs % 1000) * 1000 };
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    bool ok = false;
+    if (connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0) {
+        Writer out;
+        out.put<uint32_t>(PROTOCOL);
+        out.bytes(rom.data(), rom.size());
+        std::mutex lock;
+        uint8_t type = 0;
+        std::vector<uint8_t> payload;
+        if (send(fd, lock, QUERY, out.data) && readMessage(fd, type, payload, MAX_GUEST_MESSAGE) && type == INFO) {
+            Reader in { payload };
+            auto text = in.bytes();
+            if (in.ok) {
+                reply.assign(text.begin(), text.end());
+                ok = true;
+            }
+        }
+    }
+    closeFd(fd);
+    return ok;
 }
 
 void Netplay::admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& joining,

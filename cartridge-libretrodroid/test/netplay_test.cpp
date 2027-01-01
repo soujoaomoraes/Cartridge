@@ -62,6 +62,14 @@ struct Device {
             state ^= Netplay::hash(data.data(), data.size(), static_cast<uint64_t>(slot * 10 + kind));
             return true;
         };
+        // Cabo link com jogos diferentes (spec 0017, passo 4): troca a ROM do GBA de quem chega.
+        core.loadRom = [this](int slot, const std::string& romId) {
+            if (romId == "falta") return false;  // uma ROM que o dono não tem
+            std::lock_guard<std::mutex> lock(logMutex);
+            roms.push_back({ slot, romId });
+            state ^= Netplay::hash(romId.data(), romId.size(), static_cast<uint64_t>(slot));
+            return true;
+        };
         core.sampleLocal = [this] {
             NetplayPad pad;
             pad.buttons = static_cast<uint16_t>(rng());
@@ -124,6 +132,12 @@ struct Device {
     std::map<uint32_t, uint64_t> log;
     struct Entry { int slot; int kind; std::vector<int8_t> data; };
     std::vector<Entry> entries;  // dono: as entradas aplicadas
+    std::vector<std::pair<int, std::string>> roms;  // dono: as ROMs trocadas (GBA, identidade)
+
+    std::vector<std::pair<int, std::string>> swappedRoms() {
+        std::lock_guard<std::mutex> lock(logMutex);
+        return roms;
+    }
 
     std::vector<Entry> appliedEntries() {
         std::lock_guard<std::mutex> lock(logMutex);
@@ -203,7 +217,7 @@ int main() {
     check(Netplay::delayFor(30) == 4, "rede lenta (30 ms): 4 quadros");
     check(Netplay::delayFor(1000) == Netplay::MAX_DELAY, "rede muito lenta: a margem máxima");
 
-    Device host(1, 7), first(2, 1), second(3, 2), late(4, 3), wrong(5, 4), extra(6, 5), refused(7, 6);
+    Device host(1, 7), first(2, 1), second(3, 2), late(4, 3), wrong(5, 4), extra(6, 5), refused(7, 6), romless(8, 7);
 
     // Para achar dessincronia de verdade: o dono e o primeiro convidado gravam a partida.
     char base[] = "/tmp/netplay_gravacao_XXXXXX";
@@ -216,11 +230,22 @@ int main() {
     sleepMs(200);
     check(host.netplay.info().phase == Netplay::WAITING, "o dono espera jogando sozinho");
 
+    // Cabo com jogos diferentes (spec 0017, passo 4): antes de entrar, quem chega pergunta que jogos a
+    // partida usa (QUERY); o dono responde com o texto do app e guarda a pergunta para o app preparar a ROM.
+    host.netplay.setMatchInfo("GBA1=FR");
+    std::string reply;
+    check(Netplay::query("127.0.0.1", port, "LG", reply) && reply == "GBA1=FR", "a pergunta devolve o texto do dono");
+    auto asked = host.netplay.takeQueries();
+    check(asked.size() == 1 && asked[0] == "LG", "o dono fica sabendo do jogo de quem perguntou");
+    check(host.netplay.takeQueries().empty(), "cada pergunta é entregue uma vez");
+    check(host.netplay.info().players == 1, "perguntar não ocupa vaga");
+    check(!Netplay::query("127.0.0.1", port + 1, "LG", reply), "sem partida, a pergunta falha");
+
     // Cabo link (spec 0017): cada convidado leva a própria entrada (o estado, tipo 0, ou o save, tipo 1).
     const std::vector<int8_t> firstEntry(300000, 5);  // maior que os 64 KB de antes
     const std::vector<int8_t> secondEntry = { 1, 2, 3 };
     first.netplay.join("127.0.0.1", port, game, 0, firstEntry);
-    second.netplay.join("127.0.0.1", port, game, 1, secondEntry);
+    second.netplay.join("127.0.0.1", port, game, 1, secondEntry, "LG");
     first.start();
     second.start();
     check(waitFor([&] { return host.netplay.info().players == 3; }, 5000), "dois convidados entraram");
@@ -235,6 +260,9 @@ int main() {
         }
         check(applied.size() == 2 && firstOk && secondOk, "o dono aplicou a entrada de cada convidado, uma vez");
         check(first.appliedEntries().empty(), "o convidado não aplica entrada nenhuma");
+        auto roms = host.swappedRoms();
+        check(roms.size() == 1 && roms[0].second == "LG" && (roms[0].first == 1 || roms[0].first == 2),
+              "o dono troca a ROM do GBA de quem traz outro jogo, e só dele");
     }
     check(host.netplay.info().delay == Netplay::MIN_DELAY, "na mesma máquina, o dono usa a margem mínima");
     check(first.netplay.info().delay == host.netplay.info().delay, "o convidado usa a margem do dono");
@@ -246,6 +274,14 @@ int main() {
     check(waitFor([&] { return refused.netplay.info().error == Netplay::ENTRY_REFUSED; }, 5000),
           "quem traz um jogo que não entra é recusado");
     check(host.netplay.info().players == 3, "a recusa não ocupa vaga");
+    sleepMs(500);
+
+    romless.netplay.join("127.0.0.1", port, game, 0, { 9 }, "falta");
+    romless.start();
+    check(waitFor([&] { return romless.netplay.info().error == Netplay::ROM_MISSING; }, 5000),
+          "quem traz um jogo que o dono não tem é recusado");
+    check(host.netplay.info().players == 3 && host.appliedEntries().size() == 2,
+          "sem a ROM, o estado de quem chega nem é aplicado");
     sleepMs(500);
 
     late.netplay.join("127.0.0.1", port, game);  // sem entrada, como no jogar com amigos
@@ -318,7 +354,7 @@ int main() {
 
     host.finish();
     check(waitFor([&] { return late.netplay.info().error == Netplay::CONNECTION_LOST; }, 5000), "o convidado percebe que o dono saiu");
-    for (Device* device : { &first, &late, &wrong, &extra, &refused }) device->finish();
+    for (Device* device : { &first, &late, &wrong, &extra, &refused, &romless }) device->finish();
 
     printf(failures == 0 ? "\nTudo certo.\n" : "\n%d falhas.\n", failures);
     return failures == 0 ? 0 : 1;
