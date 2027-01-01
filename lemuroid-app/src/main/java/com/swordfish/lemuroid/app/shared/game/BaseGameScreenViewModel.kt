@@ -173,6 +173,8 @@ class BaseGameScreenViewModel(
         if (caboLinkRequest == null) viewModelScope.launch { followNetplayScreen() }
     }
 
+    private val netplayGame = game // Cartridge (spec 0019): para o Reconectar
+
     private suspend fun followNetplayScreen() {
         var previous = CartridgeNetplay.status.value
         CartridgeNetplay.status.collect { current ->
@@ -193,7 +195,7 @@ class BaseGameScreenViewModel(
     /** Cartridge (spec 0019): entra de novo na última partida. */
     fun reconnectNetplay() {
         if (!state.value.netplayScreen.pausesGame) return
-        if (!CartridgeNetplay.rejoin(game)) {
+        if (!CartridgeNetplay.rejoin(netplayGame)) {
             sideEffects.showToast(appContext.getString(NetplayTexts.error(CartridgeNetplay.Error.NOT_FOUND)))
             return
         }
