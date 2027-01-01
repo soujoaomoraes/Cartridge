@@ -118,10 +118,15 @@ class BaseGameScreenViewModel(
         val busy: Boolean = false,
         val exiting: Boolean = false,
         val connecting: Boolean = false, // Cartridge (spec 0017): "Conectando…" no cabo link
+        val exitingToCabo: Boolean = false, // Cartridge (spec 0017): fechando para reabrir no modo cabo
     ) {
-        val displayLoading: Boolean get() = session != SessionState.Ready || busy || connecting
+        val displayLoading: Boolean get() = session != SessionState.Ready || busy || connecting || exitingToCabo
         // Cartridge (spec 0017): no "Conectando…" a tela fica escura; o jogo só aparece com o estado de cada um.
-        val displayOverlay: Boolean get() = session != SessionState.Ready || connecting
+        val displayOverlay: Boolean get() = session != SessionState.Ready || connecting || exitingToCabo
+        val displayConnecting: Boolean get() = connecting || exitingToCabo
+
+        /** Cartridge (spec 0017): o "Conectando…" do jogo reaberto pode ser cancelado (a tela escura cobre o ☰). */
+        val canCancelConnecting: Boolean get() = connecting && !exitingToCabo
     }
 
     // Cartridge (spec 0017): o jogo de cada um no cabo link.
@@ -180,9 +185,8 @@ class BaseGameScreenViewModel(
         // Sem resposta do dono em 30 s (jogo dele parado no menu, rede ruim): desiste e avisa.
         viewModelScope.launch {
             delay(CABO_CONNECT_TIMEOUT_MILLIS)
-            if (state.value.connecting) {
-                CartridgeNetplay.leave()
-                mutableState.update { it.copy(connecting = false) }
+            if (state.value.canCancelConnecting) {
+                cancelCaboConnecting()
                 sideEffects.showToast(appContext.getString(NetplayTexts.error(CartridgeNetplay.Error.NOT_FOUND)))
             }
         }
@@ -224,7 +228,14 @@ class BaseGameScreenViewModel(
 
     /** Cartridge (spec 0017): o jogo vai fechar e reabrir no modo cabo; cobre a tela desde já. */
     fun showCaboConnecting() {
-        mutableState.update { it.copy(connecting = true) }
+        mutableState.update { it.copy(exitingToCabo = true) }
+    }
+
+    /** Cartridge (spec 0017): desiste de entrar no cabo; o jogo segue sozinho. */
+    fun cancelCaboConnecting() {
+        if (!state.value.canCancelConnecting) return
+        CartridgeNetplay.leave()
+        mutableState.update { it.copy(connecting = false) }
     }
 
     // Cartridge: avisos do jogo com amigos.
