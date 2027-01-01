@@ -313,9 +313,10 @@
     <string name="cartridge_cabo_link_join">Entrar na partida de %1$s · %2$d GBAs</string>
     <string name="cartridge_cabo_link_searching">Procurando partidas de cabo deste jogo na mesma rede…</string>
     <string name="cartridge_cabo_link_address_join">%1$d GBAs</string>
-    <string name="cartridge_cabo_link_warning">O jogo fecha e reabre no modo cabo, a partir do último save feito dentro do jogo. O que você jogou depois dele se perde.</string>
-    <string name="cartridge_cabo_link_tip">Todos com o mesmo jogo de GBA e na mesma rede Wi-Fi. Cada celular roda todos os GBAs ligados e mostra o seu. Quem cria a partida é o GBA 1. Para digitar o endereço, escolha quantos GBAs tem a partida. Funciona melhor no Wi-Fi de 5 GHz. Por enquanto, todos jogam o mesmo arquivo de jogo; cada um com o próprio save e jogos diferentes (Pokémon Fire Red × Leaf Green) vêm numa próxima versão.</string>
+    <string name="cartridge_cabo_link_warning">O jogo fecha e reabre no modo cabo. Cada um continua de onde estava e, ao sair, segue sozinho do mesmo ponto.</string>
+    <string name="cartridge_cabo_link_tip">Todos com o mesmo jogo de GBA e na mesma rede Wi-Fi. Cada celular roda todos os GBAs ligados e mostra o seu. Quem cria a partida é o GBA 1. Para digitar o endereço, escolha quantos GBAs tem a partida. Funciona melhor no Wi-Fi de 5 GHz. Cada um entra com o próprio jogo, de onde estava. Por enquanto, todos jogam o mesmo arquivo de jogo; jogos diferentes (Pokémon Fire Red × Leaf Green) vêm numa próxima versão.</string>
     <string name="cartridge_cabo_link_created">Partida de cabo criada. No outro celular: mesmo jogo, ☰ › Cabo link.</string>
+    <string name="cartridge_cabo_link_connecting">Conectando…</string>
     <string name="cartridge_cabo_link_full">Esta partida de cabo já tem os %1$d GBAs ocupados. Você saiu dela.</string>
     <string name="cartridge_drive_synced_before_game">Save mais novo trazido do Google Drive.</string>
 </resources>

@@ -29,6 +29,8 @@ import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.game.netplay.CaboLink
+import com.swordfish.lemuroid.app.shared.game.netplay.CaboSaves
+import com.swordfish.lemuroid.app.shared.game.netplay.CaboSession
 import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
@@ -110,10 +112,15 @@ class BaseGameScreenViewModel(
         val session: SessionState = SessionState.Closed,
         val busy: Boolean = false,
         val exiting: Boolean = false,
+        val connecting: Boolean = false, // Cartridge (spec 0017): "Conectando…" no cabo link
     ) {
-        val displayLoading: Boolean get() = session != SessionState.Ready || busy
+        val displayLoading: Boolean get() = session != SessionState.Ready || busy || connecting
         val displayOverlay: Boolean get() = session != SessionState.Ready
     }
+
+    // Cartridge (spec 0017): o jogo de cada um no cabo link.
+    private val caboSession =
+        caboLinkRequest?.let { CaboSession(appContext, game, savesManager, statesManager) }
 
     private val mutableState = MutableStateFlow(GameState())
     val state = mutableState.asStateFlow()
@@ -129,6 +136,9 @@ class BaseGameScreenViewModel(
         // Cartridge: jogar com amigos (v2, spec 0015).
         viewModelScope.launch {
             CartridgeNetplay.events.collect {
+                if (it is CartridgeNetplay.Event.Joined || it is CartridgeNetplay.Event.Failed || it is CartridgeNetplay.Event.Created) {
+                    mutableState.update { state -> state.copy(connecting = false) } // Cartridge (spec 0017)
+                }
                 if (it is CartridgeNetplay.Event.Joined && !fitsCableMatch(it.player)) return@collect
                 sideEffects.showToast(netplayMessage(it))
                 if (it is CartridgeNetplay.Event.Joined) showOwnGba(it.player) // Cartridge (spec 0016)
@@ -141,14 +151,22 @@ class BaseGameScreenViewModel(
     }
 
     // Cartridge (spec 0016): o jogo reabriu no modo cabo pelo ☰ › Cabo link; cria ou entra na partida.
-    private fun startCaboLink(game: Game): Unit? {
+    // Cartridge (spec 0017): cada um entra com o próprio jogo (CaboSession); "Conectando…" até o dono
+    // aceitar (ou criar a partida, no caso do dono).
+    private suspend fun startCaboLink(game: Game): Unit? {
         val request = caboLinkRequest ?: return null
         val gameId = CaboLink.gameId(CartridgeNetplay.gameId(game), request.players)
-        when (request) {
-            is CaboLink.Request.Host -> CartridgeNetplay.host(appContext, game, gameId)
-            is CaboLink.Request.Join -> CartridgeNetplay.join(game, request.address, request.port, gameId)
-        }
+        mutableState.update { it.copy(connecting = true) }
+        caboSession?.start(request, gameId)
         return Unit
+    }
+
+    // Cartridge (spec 0017): no cabo link, cada um grava só o próprio GBA no jogo normal. Quem não
+    // chegou a entrar numa partida não grava nada (o jogo normal fica como estava).
+    private suspend fun writeCaboGame() {
+        val session = caboSession ?: return
+        val gba = CaboSaves.ownGba(caboLinkRequest is CaboLink.Request.Host, shownGba) ?: return
+        runCatching { session.writeOwnGba(gba) }.onFailure { Timber.e(it, "cabo: gravar o GBA falhou") }
     }
 
     // Cartridge (spec 0016): o convidado passa a ver e ouvir o GBA que o dono lhe deu. A escolha fica
@@ -369,7 +387,9 @@ class BaseGameScreenViewModel(
         CartridgeNetplay.leave() // Cartridge: avisa os amigos já
         val protectsSaves = CartridgeNetplay.protectsSaves
         GameService.schedule {
-            if (!protectsSaves) { // Cartridge: na partida de um amigo, não salva
+            if (caboSession != null) {
+                writeCaboGame() // Cartridge (spec 0017): o próprio GBA, não a partida
+            } else if (!protectsSaves) { // Cartridge: na partida de um amigo, não salva
                 runCatching {
                     saves.writeSaveSnapshot(saves.captureSaveSnapshot())
                 }
@@ -382,9 +402,9 @@ class BaseGameScreenViewModel(
     fun requestBackgroundSave() {
         val currentState = state.value
         if (currentState.session != SessionState.Ready || currentState.busy) return
-        if (CartridgeNetplay.protectsSaves) return // Cartridge: na partida de um amigo, não salva
+        if (caboSession == null && CartridgeNetplay.protectsSaves) return // Cartridge: na partida de um amigo, não salva
         GameService.schedule {
-            saves.writeSaveSnapshot(saves.captureSaveSnapshot())
+            if (caboSession != null) writeCaboGame() else saves.writeSaveSnapshot(saves.captureSaveSnapshot()) // Cartridge (spec 0017)
             // Cartridge (spec 0015): pede ao app (processo principal) para enviar ao Google Drive.
             appContext.sendBroadcast(
                 android.content.Intent(CARTRIDGE_DRIVE_SYNC).setPackage(appContext.packageName),

@@ -159,11 +159,16 @@ object CartridgeNetplay {
         address: String,
         port: Int = PORT,
         gameId: String = gameId(game), // Cartridge (spec 0016): o cabo link usa um nome próprio
+        entry: CaboSaves.Entry? = null, // Cartridge (spec 0017): o jogo de quem entra no cabo link
     ) {
         scope.launch {
             stopNative()
             hosting = false
-            LibretroDroid.netplayJoin(address.trim(), port, gameId)
+            if (entry != null) {
+                LibretroDroid.netplayJoinWithEntry(address.trim(), port, gameId, entry.kind, entry.data)
+            } else {
+                LibretroDroid.netplayJoin(address.trim(), port, gameId)
+            }
             startPolling()
         }
     }
