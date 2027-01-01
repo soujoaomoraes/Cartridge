@@ -1,0 +1,291 @@
+diff --git a/libretrodroid/src/main/cpp/core.cpp b/libretrodroid/src/main/cpp/core.cpp
+index 287e6b6..396775f 100644
+--- a/libretrodroid/src/main/cpp/core.cpp
++++ b/libretrodroid/src/main/cpp/core.cpp
+@@ -69,6 +69,8 @@ void Core::open(const std::string& soCorePath) {
+     cartridge_splitscreen_load = (bool (*)(unsigned, int, const void*, size_t)) dlsym(libHandle, "cartridge_splitscreen_load");
+     cartridge_splitscreen_dump = (bool (*)(unsigned, void**, size_t*, void**, size_t*)) dlsym(libHandle, "cartridge_splitscreen_dump");
+     cartridge_splitscreen_free = (void (*)(void*)) dlsym(libHandle, "cartridge_splitscreen_free");
++    // Cartridge (spec 0017, passo 4): troca a ROM de um GBA (cabo com jogos diferentes).
++    cartridge_splitscreen_rom = (bool (*)(unsigned, const void*, size_t)) dlsym(libHandle, "cartridge_splitscreen_rom");
+ }
+ 
+ void Core::close() {
+diff --git a/libretrodroid/src/main/cpp/core.h b/libretrodroid/src/main/cpp/core.h
+index b835e3a..9d4b1e0 100644
+--- a/libretrodroid/src/main/cpp/core.h
++++ b/libretrodroid/src/main/cpp/core.h
+@@ -54,6 +54,7 @@ public:
+     bool (*cartridge_splitscreen_load)(unsigned gba, int kind, const void* data, size_t size) = nullptr;
+     bool (*cartridge_splitscreen_dump)(unsigned gba, void** state, size_t* stateSize, void** save, size_t* saveSize) = nullptr;
+     void (*cartridge_splitscreen_free)(void* data) = nullptr;
++    bool (*cartridge_splitscreen_rom)(unsigned gba, const void* data, size_t size) = nullptr;  // spec 0017, passo 4
+ 
+     Core(const std::string& soCorePath);
+     ~Core();
+diff --git a/libretrodroid/src/main/cpp/libretrodroid.cpp b/libretrodroid/src/main/cpp/libretrodroid.cpp
+index b916a41..fe966b0 100644
+--- a/libretrodroid/src/main/cpp/libretrodroid.cpp
++++ b/libretrodroid/src/main/cpp/libretrodroid.cpp
+@@ -632,6 +632,13 @@ void LibretroDroid::prepareNetplayHooks() {
+     netplayHooks.loadEntry = [this](int slot, int kind, const std::vector<int8_t>& data) {
+         return caboLoad(slot + 1, kind, data.data(), data.size());
+     };
++    // Cartridge (spec 0017, passo 4): quem chega com outro jogo; o dono põe a ROM dele no GBA dele.
++    netplayHooks.loadRom = [this](int slot, const std::string& romId) {
++        std::lock_guard<std::mutex> lock(caboRomsMutex);
++        auto found = caboRoms.find(romId);
++        if (found == caboRoms.end()) return false;
++        return caboRom(slot + 1, found->second.data(), found->second.size());
++    };
+     netplayHooks.sampleLocal = [this]() {
+         NetplayPad pad;
+         if (!input) return pad;
+@@ -653,17 +660,40 @@ static std::string netplayRecordDir() {
+     return value;
+ }
+ 
+-void LibretroDroid::netplayHost(int port, const std::string& gameId) {
++void LibretroDroid::netplayHost(int port, const std::string& gameId, const std::string& romId) {
+     prepareNetplayHooks();
+     netplay.record(netplayRecordDir());
+-    netplay.host(port, gameId);
++    netplay.host(port, gameId, romId);
+ }
+ 
+ void LibretroDroid::netplayJoin(const std::string& address, int port, const std::string& gameId,
+-                                int entryKind, std::vector<int8_t> entry) {
++                                int entryKind, std::vector<int8_t> entry, const std::string& romId) {
+     prepareNetplayHooks();
+     netplay.record(netplayRecordDir());
+-    netplay.join(address, port, gameId, entryKind, std::move(entry));
++    netplay.join(address, port, gameId, entryKind, std::move(entry), romId);
++}
++
++void LibretroDroid::caboPrepareRom(const std::string& romId, std::vector<int8_t> data) {
++    std::lock_guard<std::mutex> lock(caboRomsMutex);
++    caboRoms[romId] = std::move(data);
++}
++
++void LibretroDroid::caboClearRoms() {
++    std::lock_guard<std::mutex> lock(caboRomsMutex);
++    caboRoms.clear();
++}
++
++bool LibretroDroid::caboRom(int gba, const int8_t* data, size_t size) {
++    if (!core || !core->cartridge_splitscreen_rom || gba < 1 || !data || size == 0) return false;
++    return core->cartridge_splitscreen_rom(static_cast<unsigned>(gba), data, size);
++}
++
++void LibretroDroid::netplaySetMatchInfo(const std::string& text) {
++    netplay.setMatchInfo(text);
++}
++
++std::vector<std::string> LibretroDroid::netplayTakeQueries() {
++    return netplay.takeQueries();
+ }
+ 
+ bool LibretroDroid::caboLoad(int gba, int kind, const int8_t* data, size_t size) {
+@@ -697,6 +727,7 @@ bool LibretroDroid::caboDump(int gba, std::vector<int8_t>& state, std::vector<in
+ 
+ void LibretroDroid::netplayStop() {
+     netplay.stop();
++    caboClearRoms();  // Cartridge (spec 0017, passo 4): as ROMs preparadas ocupam memória
+ }
+ 
+ Netplay::Info LibretroDroid::netplayInfo() {
+diff --git a/libretrodroid/src/main/cpp/libretrodroid.h b/libretrodroid/src/main/cpp/libretrodroid.h
+index 727bbb8..013e942 100644
+--- a/libretrodroid/src/main/cpp/libretrodroid.h
++++ b/libretrodroid/src/main/cpp/libretrodroid.h
+@@ -138,9 +138,16 @@ public:
+     uintptr_t handleGetCurrentFrameBuffer();
+ 
+     // Cartridge: jogo com amigos na mesma rede (netplay.h).
+-    void netplayHost(int port, const std::string& gameId);
++    void netplayHost(int port, const std::string& gameId, const std::string& romId = "");
+     void netplayJoin(const std::string& address, int port, const std::string& gameId,
+-                     int entryKind = -1, std::vector<int8_t> entry = {});
++                     int entryKind = -1, std::vector<int8_t> entry = {}, const std::string& romId = "");
++    // Cartridge (spec 0017, passo 4): cabo com jogos diferentes. O app prepara as ROMs que o dono
++    // pode pôr no GBA de quem chega (por identidade); caboRom troca a ROM de um GBA na hora.
++    void caboPrepareRom(const std::string& romId, std::vector<int8_t> data);
++    void caboClearRoms();
++    bool caboRom(int gba, const int8_t* data, size_t size);
++    void netplaySetMatchInfo(const std::string& text);
++    std::vector<std::string> netplayTakeQueries();
+     // Cartridge (spec 0017): cabo link; gba contado de 1. caboDump devolve o estado e o save (vazios se falhar).
+     bool caboLoad(int gba, int kind, const int8_t* data, size_t size);
+     bool caboDump(int gba, std::vector<int8_t>& state, std::vector<int8_t>& save);
+@@ -168,6 +175,8 @@ private:
+     Netplay netplay;
+     Netplay::Core netplayHooks;
+     void prepareNetplayHooks();
++    std::mutex caboRomsMutex;
++    std::map<std::string, std::vector<int8_t>> caboRoms;  // spec 0017, passo 4: ROMs preparadas
+     unsigned int frameSpeed = 1;
+     bool audioEnabled = true;
+     bool preferLowLatencyAudio = false;
+diff --git a/libretrodroid/src/main/cpp/libretrodroidjni.cpp b/libretrodroid/src/main/cpp/libretrodroidjni.cpp
+index 7159dae..849fd84 100644
+--- a/libretrodroid/src/main/cpp/libretrodroidjni.cpp
++++ b/libretrodroid/src/main/cpp/libretrodroidjni.cpp
+@@ -296,6 +296,119 @@ JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayJoi
+     LibretroDroid::getInstance().netplayJoin(addressString.stdString(), port, id.stdString(), entryKind, std::move(bytes));
+ }
+ 
++// Cartridge (spec 0017, passo 4): cabo com jogos diferentes.
++JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayHostWithRom(
++    JNIEnv* env,
++    jclass obj,
++    jint port,
++    jstring gameId,
++    jstring romId
++) {
++    auto id = JniString(env, gameId);
++    auto rom = JniString(env, romId);
++    LibretroDroid::getInstance().netplayHost(port, id.stdString(), rom.stdString());
++}
++
++JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayJoinWithRom(
++    JNIEnv* env,
++    jclass obj,
++    jstring address,
++    jint port,
++    jstring gameId,
++    jint entryKind,
++    jbyteArray entry,
++    jstring romId
++) {
++    auto addressString = JniString(env, address);
++    auto id = JniString(env, gameId);
++    auto rom = JniString(env, romId);
++    std::vector<int8_t> bytes;
++    if (entry != nullptr) {
++        jsize size = env->GetArrayLength(entry);
++        bytes.resize(size);
++        env->GetByteArrayRegion(entry, 0, size, bytes.data());
++    }
++    LibretroDroid::getInstance().netplayJoin(addressString.stdString(), port, id.stdString(), entryKind,
++                                             std::move(bytes), rom.stdString());
++}
++
++JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_caboPrepareRom(
++    JNIEnv* env,
++    jclass obj,
++    jstring romId,
++    jbyteArray data
++) {
++    if (romId == nullptr || data == nullptr) return;
++    auto rom = JniString(env, romId);
++    jsize size = env->GetArrayLength(data);
++    std::vector<int8_t> bytes(size);
++    env->GetByteArrayRegion(data, 0, size, bytes.data());
++    LibretroDroid::getInstance().caboPrepareRom(rom.stdString(), std::move(bytes));
++}
++
++JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_caboClearRoms(
++    JNIEnv* env,
++    jclass obj
++) {
++    LibretroDroid::getInstance().caboClearRoms();
++}
++
++JNIEXPORT jboolean JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_caboRom(
++    JNIEnv* env,
++    jclass obj,
++    jint gba,
++    jbyteArray data
++) {
++    if (data == nullptr) return JNI_FALSE;
++    jsize size = env->GetArrayLength(data);
++    std::vector<int8_t> bytes(size);
++    env->GetByteArrayRegion(data, 0, size, bytes.data());
++    return LibretroDroid::getInstance().caboRom(gba, bytes.data(), bytes.size()) ? JNI_TRUE : JNI_FALSE;
++}
++
++JNIEXPORT void JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplaySetMatchInfo(
++    JNIEnv* env,
++    jclass obj,
++    jstring text
++) {
++    auto value = JniString(env, text);
++    LibretroDroid::getInstance().netplaySetMatchInfo(value.stdString());
++}
++
++JNIEXPORT jobjectArray JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayTakeQueries(
++    JNIEnv* env,
++    jclass obj
++) {
++    auto queries = LibretroDroid::getInstance().netplayTakeQueries();
++    jclass stringClass = env->FindClass("java/lang/String");
++    if (stringClass == nullptr) return nullptr;
++    jobjectArray result = env->NewObjectArray(static_cast<jsize>(queries.size()), stringClass, nullptr);
++    env->DeleteLocalRef(stringClass);
++    if (result == nullptr) return nullptr;
++    for (size_t i = 0; i < queries.size(); i++) {
++        jstring value = env->NewStringUTF(queries[i].c_str());
++        if (value == nullptr) return nullptr;
++        env->SetObjectArrayElement(result, static_cast<jsize>(i), value);
++        env->DeleteLocalRef(value);
++    }
++    return result;
++}
++
++// Bloqueia até a resposta (até 3 s): chame fora da linha principal. null se o dono não respondeu.
++JNIEXPORT jstring JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_netplayQuery(
++    JNIEnv* env,
++    jclass obj,
++    jstring address,
++    jint port,
++    jstring romId
++) {
++    auto addressString = JniString(env, address);
++    auto rom = JniString(env, romId);
++    std::string reply;
++    if (!Netplay::query(addressString.stdString(), port, rom.stdString(), reply)) return nullptr;
++    return env->NewStringUTF(reply.c_str());
++}
++
+ JNIEXPORT jboolean JNICALL Java_com_swordfish_libretrodroid_LibretroDroid_caboLoad(
+     JNIEnv* env,
+     jclass obj,
+diff --git a/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java b/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
+index a4f7743..b318c74 100644
+--- a/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
++++ b/libretrodroid/src/main/java/com/swordfish/libretrodroid/LibretroDroid.java
+@@ -109,6 +109,18 @@ public class LibretroDroid {
+     public static native void netplayJoinWithEntry(String address, int port, String gameId, int entryKind, byte[] entry);
+     public static native boolean caboLoad(int gba, int kind, byte[] data);
+     public static native byte[][] caboDump(int gba);
++    // Cartridge (spec 0017, passo 4): cabo com jogos diferentes. Quem entra leva a identidade da ROM
++    // (romId); o dono põe no GBA dele a ROM preparada com essa identidade (caboPrepareRom), ou recusa.
++    // netplayQuery pergunta ao dono, sem entrar, o texto da partida (bloqueia; null se não respondeu).
++    // caboRom troca a ROM de um GBA na hora (na linha do jogo, use LibretroDroidSession).
++    public static native void netplayHostWithRom(int port, String gameId, String romId);
++    public static native void netplayJoinWithRom(String address, int port, String gameId, int entryKind, byte[] entry, String romId);
++    public static native void caboPrepareRom(String romId, byte[] data);
++    public static native void caboClearRoms();
++    public static native boolean caboRom(int gba, byte[] data);
++    public static native void netplaySetMatchInfo(String text);
++    public static native String[] netplayTakeQueries();
++    public static native String netplayQuery(String address, int port, String romId);
+     public static native void netplayStop();
+     public static native int[] netplayInfo();
+ 
+diff --git a/libretrodroid/src/main/java/com/swordfish/libretrodroid/session/LibretroDroidSession.kt b/libretrodroid/src/main/java/com/swordfish/libretrodroid/session/LibretroDroidSession.kt
+index f0574e1..aea70ae 100644
+--- a/libretrodroid/src/main/java/com/swordfish/libretrodroid/session/LibretroDroidSession.kt
++++ b/libretrodroid/src/main/java/com/swordfish/libretrodroid/session/LibretroDroidSession.kt
+@@ -141,6 +141,11 @@ object LibretroDroidSession {
+         return execute { LibretroDroid.caboDump(gba) }
+     }
+ 
++    // Cartridge (spec 0017, passo 4).
++    suspend fun caboRom(gba: Int, data: ByteArray): Boolean {
++        return execute { LibretroDroid.caboRom(gba, data) }
++    }
++
+     suspend fun serializeSRAM(): ByteArray {
+         return execute { LibretroDroid.serializeSRAM() }
+     }

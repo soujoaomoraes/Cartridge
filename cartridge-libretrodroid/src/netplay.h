@@ -108,7 +108,8 @@ public:
 
     ~Netplay() { stop(); }
 
-    void host(int port, const std::string& gameId);
+    // romId: a ROM do jogo aberto (cabo link com jogos diferentes, spec 0017 passo 4); vazio: não usa.
+    void host(int port, const std::string& gameId, const std::string& romId = "");
     /**
      * entryKind e entry: a entrada do convidado, levada no HELLO e aplicada pelo dono quando ele
      * entra (Core::loadEntry). No cabo link é o estado (0) ou o save (1) do GBA dele; -1, nenhuma.
@@ -192,6 +193,7 @@ private:
         uint32_t delay = 0;
         std::vector<int8_t> state;
         std::vector<int8_t> sram;
+        std::vector<std::string> roms;  // a ROM de cada GBA no dono (vazio: não usa)
     };
 
     void acceptLoop();
@@ -215,7 +217,8 @@ private:
     std::string gameId;
     int entryKind = -1;               // convidado: a entrada que vai no HELLO
     std::vector<int8_t> entry;
-    std::string romId;                // convidado: a ROM do jogo dele, no HELLO
+    std::string romId;                // a ROM do jogo aberto (o convidado a leva no HELLO)
+    std::string slotRoms[MAX_PLAYERS];  // a ROM de cada GBA (só na linha do jogo)
     std::string matchInfo;            // dono: a resposta às perguntas (protegido por mutex)
     std::vector<std::string> queries; // dono: ROMs perguntadas, para o app (protegido por mutex)
     int listenFd = -1;

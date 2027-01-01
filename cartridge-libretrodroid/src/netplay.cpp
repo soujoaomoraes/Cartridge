@@ -194,9 +194,11 @@ bool Netplay::send(int fd, std::mutex& lock, uint8_t type, const std::vector<uin
 
 // --- Começo e fim -----------------------------------------------------------------------------
 
-void Netplay::host(int port, const std::string& id) {
+void Netplay::host(int port, const std::string& id, const std::string& rom) {
     stop();
     std::lock_guard<std::mutex> coreLock(coreMutex);
+    romId = rom;
+    for (auto& slotRom : slotRoms) slotRom = rom;
     {
         std::lock_guard<std::mutex> lock(mutex);
         isHost = true;
@@ -239,6 +241,7 @@ void Netplay::join(const std::string& address, int port, const std::string& id, 
     entryKind = data.empty() ? -1 : kind;
     entry = std::move(data);
     romId = rom;
+    for (auto& slotRom : slotRoms) slotRom = rom;
     phase = CONNECTING;
     active = true;
     NP_LOG("convidado: entrando em %s:%d (%s)", address.c_str(), port, gameId.c_str());
@@ -543,6 +546,10 @@ void Netplay::guestLoop(std::string address, int port) {
                 next->delay = in.get<uint32_t>();
                 next->state = in.bytes();
                 next->sram = in.bytes();
+                for (unsigned i = 0; i < MAX_PLAYERS; i++) {
+                    auto rom = in.bytes();
+                    next->roms.emplace_back(rom.begin(), rom.end());
+                }
                 if (!in.ok || next->slot < 1 || next->slot >= static_cast<int>(MAX_PLAYERS)) break;
                 if (next->delay < MIN_DELAY || next->delay > MAX_DELAY) break;
                 NP_LOG("convidado: entrou como jogador %d no quadro %u (estado %zu bytes, save %zu bytes)",
@@ -629,10 +636,13 @@ void Netplay::applyEntries(const Core& core, std::vector<std::shared_ptr<Peer>>&
         }
         int refusal = NONE;
         // Primeiro a ROM do jogo dele (cabo com jogos diferentes), depois o estado ou o save em cima dela.
-        if (core.loadRom && !rom.empty()) {
+        // Sem identidade, é o jogo do dono (o GBA pode ter ficado com a ROM de quem saiu).
+        if (rom.empty()) rom = romId;
+        if (core.loadRom && !rom.empty() && rom != slotRoms[peer->slot]) {
             bool swapped = core.loadRom(peer->slot, rom);
             NP_LOG("host: ROM do jogador %d (%s): %s", peer->slot + 1, rom.c_str(), swapped ? "posta" : "não tenho");
-            if (!swapped) refusal = ROM_MISSING;
+            if (swapped) slotRoms[peer->slot] = rom;
+            else refusal = ROM_MISSING;
         }
         if (refusal == NONE && core.loadEntry && kind >= 0 && !data.empty()) {
             bool loaded = core.loadEntry(peer->slot, kind, data);
@@ -728,6 +738,7 @@ void Netplay::admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& 
         out.put<uint32_t>(newDelay);
         out.bytes(state.data(), state.size());
         out.bytes(sram.data(), sram.size());
+        for (auto& slotRom : slotRoms) out.bytes(slotRom.data(), slotRom.size());
         if (!send(peer->fd, peer->sendMutex, WELCOME, out.data)) close(peer);
     }
 }
@@ -874,6 +885,20 @@ bool Netplay::guestBeforeFrame(const Core& core) {
         if (welcome && (current == CONNECTING || welcome->frame == frame)) ready = std::move(welcome);
     }
     if (ready) {
+        // Cabo com jogos diferentes: cada GBA com a mesma ROM que no dono, antes do estado dele.
+        for (unsigned slot = 0; slot < ready->roms.size() && slot < MAX_PLAYERS; slot++) {
+            const auto& rom = ready->roms[slot];
+            if (rom.empty() || rom == slotRoms[slot] || !core.loadRom) continue;
+            if (!core.loadRom(static_cast<int>(slot), rom)) {
+                NP_LOG("convidado: não tenho a ROM do GBA %u (%s)", slot + 1, rom.c_str());
+                fail(ROM_MISSING);
+                // Sai da partida na hora: o dono não pode ficar esperando os botões de quem não joga.
+                std::lock_guard<std::mutex> lock(mutex);
+                if (hostFd >= 0) shutdown(hostFd, SHUT_RDWR);
+                return true;
+            }
+            slotRoms[slot] = rom;
+        }
         core.writeSram(ready->sram);
         if (!core.unserialize(ready->state)) {
             fail(STATE_FAILED);

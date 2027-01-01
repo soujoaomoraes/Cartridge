@@ -63,11 +63,12 @@ struct Device {
             return true;
         };
         // Cabo link com jogos diferentes (spec 0017, passo 4): troca a ROM do GBA de quem chega.
+        // A ROM de cada GBA não vai no estado (como no núcleo de verdade): quem não trocar fica diferente.
         core.loadRom = [this](int slot, const std::string& romId) {
-            if (romId == "falta") return false;  // uma ROM que o dono não tem
+            if (romId == "falta" || romId == lacks) return false;  // uma ROM que este aparelho não tem
             std::lock_guard<std::mutex> lock(logMutex);
             roms.push_back({ slot, romId });
-            state ^= Netplay::hash(romId.data(), romId.size(), static_cast<uint64_t>(slot));
+            slotRoms[slot] = romId;
             return true;
         };
         core.sampleLocal = [this] {
@@ -105,6 +106,12 @@ struct Device {
                     }
                 }
                 state = Netplay::hash(inputs, sizeof(inputs), state) ^ static_cast<uint8_t>(sram[0]);
+                {
+                    std::lock_guard<std::mutex> lock(logMutex);
+                    for (int slot = 0; slot < 4; slot++) {
+                        state = Netplay::hash(slotRoms[slot].data(), slotRoms[slot].size(), state + slot);
+                    }
+                }
                 netplay.afterFrame(core);
                 if (synced) {
                     std::lock_guard<std::mutex> lock(logMutex);
@@ -132,7 +139,18 @@ struct Device {
     std::map<uint32_t, uint64_t> log;
     struct Entry { int slot; int kind; std::vector<int8_t> data; };
     std::vector<Entry> entries;  // dono: as entradas aplicadas
-    std::vector<std::pair<int, std::string>> roms;  // dono: as ROMs trocadas (GBA, identidade)
+    std::vector<std::pair<int, std::string>> roms;  // as ROMs trocadas (GBA, identidade)
+    std::string slotRoms[4];  // a ROM de cada GBA (o jogo aberto, no começo)
+    std::string lacks;        // uma ROM que este aparelho não tem
+
+    void opened(const std::string& romId) {
+        for (auto& rom : slotRoms) rom = romId;
+    }
+
+    std::string romAt(int slot) {
+        std::lock_guard<std::mutex> lock(logMutex);
+        return slotRoms[slot < 0 ? 0 : slot];
+    }
 
     std::vector<std::pair<int, std::string>> swappedRoms() {
         std::lock_guard<std::mutex> lock(logMutex);
@@ -225,7 +243,9 @@ int main() {
     host.netplay.record(recordDir + "/dono");
     first.netplay.record(recordDir + "/convidado");
 
-    host.netplay.host(port, game);
+    host.opened("FR");
+    second.opened("LG");
+    host.netplay.host(port, game, "FR");
     host.start();
     sleepMs(200);
     check(host.netplay.info().phase == Netplay::WAITING, "o dono espera jogando sozinho");
@@ -263,6 +283,11 @@ int main() {
         auto roms = host.swappedRoms();
         check(roms.size() == 1 && roms[0].second == "LG" && (roms[0].first == 1 || roms[0].first == 2),
               "o dono troca a ROM do GBA de quem traz outro jogo, e só dele");
+        int lgSlot = roms.empty() ? -1 : roms[0].first;
+        check(waitFor([&] { return first.romAt(lgSlot) == "LG"; }, 3000) && first.romAt(0) == "FR",
+              "quem já estava põe a ROM nova no GBA de quem chegou");
+        check(second.romAt(0) == "FR" && second.romAt(lgSlot) == "LG",
+              "quem chega com outro jogo põe a ROM do dono nos outros GBAs");
     }
     check(host.netplay.info().delay == Netplay::MIN_DELAY, "na mesma máquina, o dono usa a margem mínima");
     check(first.netplay.info().delay == host.netplay.info().delay, "o convidado usa a margem do dono");
@@ -304,6 +329,18 @@ int main() {
     auto beforeLeave = host.snapshot().size();
     sleepMs(1500);
     check(host.snapshot().size() > beforeLeave + 300, "a partida segue depois que um sai");
+
+    // Quem não tem a ROM de algum GBA da partida (aqui, a do dono) não consegue jogar igual: sai.
+    Device stranger(9, 8);
+    stranger.opened("LG");
+    stranger.lacks = "FR";
+    stranger.netplay.join("127.0.0.1", port, game, 0, { 4 }, "LG");
+    stranger.start();
+    check(waitFor([&] { return stranger.netplay.info().error == Netplay::ROM_MISSING; }, 5000),
+          "quem não tem o jogo do dono não entra");
+    check(waitFor([&] { return host.netplay.info().players == 3; }, 5000), "o dono segue com os outros");
+    stranger.finish();
+    sleepMs(1500);
 
     bool same;
     for (Device* guest : { &first, &second, &late }) {
