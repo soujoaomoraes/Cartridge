@@ -94,15 +94,6 @@ class GameFolderArt private constructor(
     }
 
     // A pasta de um jogo, como chave: a do documento (pasta escolhida pelo Android) ou a do arquivo.
-    private fun folderKey(fileUri: String): String? {
-        val uri = Uri.parse(fileUri)
-        return when (uri.scheme) {
-            "file" -> uri.path?.let { File(it).parent }
-            "content" -> runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()?.let(::parentDocumentId)
-            else -> null
-        }
-    }
-
     private fun listFolder(fileUri: String): List<FolderFile> {
         val uri = Uri.parse(fileUri)
         if (uri.scheme == "file") {
@@ -192,6 +183,16 @@ class GameFolderArt private constructor(
     }
 
     companion object {
+        /** A pasta do jogo: caminho (`file:`) ou id do documento da pasta (`content:`); null se não tiver. */
+        fun folderKey(fileUri: String): String? {
+            val uri = Uri.parse(fileUri)
+            return when (uri.scheme) {
+                "file" -> uri.path?.let { File(it).parent }
+                "content" -> runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()?.let(::parentDocumentId)
+                else -> null
+            }
+        }
+
         private const val ZIP_ART_FOLDER = "arte-dos-zips"
         private const val DONE_MARK = ".lido"
         private const val MAX_IMAGE_BYTES = 10L * 1024 * 1024
