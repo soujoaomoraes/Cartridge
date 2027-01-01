@@ -11,7 +11,9 @@ import com.swordfish.lemuroid.lib.saves.SavesCoherencyEngine
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.libretrodroid.session.LibretroDroidSession
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 
@@ -55,7 +57,10 @@ class CaboSession(
     }
 
     // O estado automático com as regras do jogo normal; sem ele, o save. Falha de leitura sobe.
-    private suspend fun ownEntry(): CaboSaves.Entry {
+    private suspend fun ownEntry(): CaboSaves.Entry =
+        withContext(Dispatchers.IO) { readOwnEntry() }
+
+    private suspend fun readOwnEntry(): CaboSaves.Entry {
         val sram = savesManager.getSaveRAM(game)
         val autoSave = statesManager.getAutoSave(game, CoreID.MGBA)
         val newerSave =

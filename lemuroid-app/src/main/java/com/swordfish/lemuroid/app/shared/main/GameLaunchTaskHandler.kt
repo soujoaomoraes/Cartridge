@@ -6,12 +6,15 @@ import android.content.Intent
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
 import com.swordfish.lemuroid.app.shared.game.netplay.CaboLink
+import com.swordfish.lemuroid.app.shared.game.netplay.CaboRelaunchCover
 import com.swordfish.lemuroid.app.shared.gamecrash.GameCrashActivity
 import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
 import com.swordfish.lemuroid.app.shared.storage.cache.CacheCleanerWork
 import com.swordfish.lemuroid.ext.feature.review.ReviewManager
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 class GameLaunchTaskHandler(
     private val reviewManager: ReviewManager,
@@ -66,7 +69,12 @@ class GameLaunchTaskHandler(
         val game = data?.getSerializableExtra(BaseGameActivity.PLAY_GAME_RESULT_GAME) as? Game
         if (caboLink == null || game == null) return false
         val leanback = data.getBooleanExtra(BaseGameActivity.PLAY_GAME_RESULT_LEANBACK, false)
-        return caboLinkRelaunch?.invoke(activity, game, leanback, caboLink) == true
+        val relaunched = runCatching { caboLinkRelaunch?.invoke(activity, game, leanback, caboLink) == true }
+        // Cartridge (spec 0017): a capa "Conectando…" sai quando o jogo reaberto já está por cima.
+        withContext(Dispatchers.Main) {
+            CaboRelaunchCover.hide(activity, if (relaunched.getOrDefault(false)) COVER_AFTER_RELAUNCH_MS else 0L)
+        }
+        return relaunched.getOrThrow()
     }
 
     private fun cancelBackgroundWork(context: Context) {
@@ -112,4 +120,8 @@ class GameLaunchTaskHandler(
         reviewManager.launchReviewFlow(activity, durationMillis)
     }
 
+    private companion object {
+        // Cartridge (spec 0017): tempo para o jogo reaberto cobrir a tela antes de a capa sair.
+        const val COVER_AFTER_RELAUNCH_MS = 1500L
+    }
 }
