@@ -31,9 +31,16 @@ object DocumentFileParser {
         context: Context,
         baseStorageFile: BaseStorageFile,
     ): StorageFile {
+        // Cartridge (spec 0018): `capa`/`tela` dentro do zip não contam no tamanho do jogo.
+        val gameSize =
+            runCatching {
+                GameArtFiles.withZip(context, baseStorageFile.uri) { zip ->
+                    GameArtFiles.sizeWithoutArt(baseStorageFile.size, zip.entries().toList().map { it.name to it.compressedSize })
+                }
+            }.getOrNull() ?: baseStorageFile.size
         val inputStream = context.contentResolver.openInputStream(baseStorageFile.uri)
         return ZipInputStream(inputStream).use {
-            val gameEntry = findGameEntry(it, baseStorageFile.size)
+            val gameEntry = findGameEntry(it, gameSize)
             if (gameEntry != null) {
                 Timber.d("Handing zip file as compressed game: ${baseStorageFile.name}")
                 parseCompressedGame(baseStorageFile, gameEntry, it)
@@ -105,6 +112,7 @@ object DocumentFileParser {
     ): ZipEntry? {
         for (i in 0..MAX_CHECKED_ENTRIES) {
             val entry = openedInputStream.nextEntry ?: break
+            if (GameArtFiles.kindOf(entry.name) != null) continue // Cartridge (spec 0018): arte junto do jogo
             if (!isGameEntry(entry, fileSize)) continue
             return entry
         }

@@ -30,8 +30,6 @@ data class LauncherActions(
     /** Só fecha a lista de jogos aberta; nunca sai do launcher (para toques e arrastes). */
     val onClose: () -> Unit = {},
     val onFavorite: (Game) -> Unit = {},
-    /** Abre "Editar jogo" (nome, capa; spec 0018). */
-    val onEdit: (Game) -> Unit = {},
     val onSurprise: () -> Unit = {},
     val onPickFolder: () -> Unit = {},
     val onSettings: () -> Unit = {},

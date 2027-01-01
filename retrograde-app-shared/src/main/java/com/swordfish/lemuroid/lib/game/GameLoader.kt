@@ -22,6 +22,7 @@ package com.swordfish.lemuroid.lib.game
 import android.content.Context
 import android.os.Build
 import com.swordfish.lemuroid.lib.bios.BiosManager
+import com.swordfish.lemuroid.lib.bios.CartridgeBios
 import com.swordfish.lemuroid.lib.core.CoreVariable
 import com.swordfish.lemuroid.lib.core.CoreVariablesManager
 import com.swordfish.lemuroid.lib.library.CoreID
@@ -99,6 +100,12 @@ class GameLoader(
                 val (processedGame, processedDataFiles) =
                     CoreID.getGameFileProcessor(systemCoreConfig.coreID).process(game, dataFiles)
                 val gameFiles = lemuroidLibrary.getGameFiles(processedGame, processedDataFiles, useVFS)
+                // Cartridge (spec 0018): o neogeo.zip da pasta bios ao lado da cópia do jogo (MAME 2003-Plus).
+                // Só na cópia do app: a pasta de jogos da pessoa nunca recebe arquivos.
+                val cacheRoot = appContext.cacheDir.canonicalPath + File.separator
+                (gameFiles as? RomFiles.Standard)?.files?.firstOrNull()?.takeIf { it.canonicalPath.startsWith(cacheRoot) }?.let {
+                    CartridgeBios.placeBesideGame(systemCoreConfig.coreID, directoriesManager.getSystemDirectory(), it)
+                }
 
                 val saveRAM =
                     runCatching {

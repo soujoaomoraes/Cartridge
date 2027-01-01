@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -68,18 +67,14 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ArtRef
-import com.swordfish.lemuroid.app.mobile.feature.launcher.EmptyLibraryContent
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ConsoleFont
+import com.swordfish.lemuroid.app.mobile.feature.launcher.EmptyLibraryContent
 import com.swordfish.lemuroid.app.mobile.feature.launcher.HintMark
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
-import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHint
-import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHints
-import com.swordfish.lemuroid.app.mobile.feature.launcher.label
-import com.swordfish.lemuroid.app.mobile.feature.launcher.onClick
-import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
-import com.swordfish.lemuroid.app.mobile.feature.launcher.gameBigArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherCovers
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHint
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHints
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherTheme
@@ -90,6 +85,10 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.animatedSlotX
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.blockColor
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.swipeSteps
 import com.swordfish.lemuroid.app.mobile.feature.launcher.consoleNameSize
+import com.swordfish.lemuroid.app.mobile.feature.launcher.gameBigArt
+import com.swordfish.lemuroid.app.mobile.feature.launcher.gameCover
+import com.swordfish.lemuroid.app.mobile.feature.launcher.label
+import com.swordfish.lemuroid.app.mobile.feature.launcher.onClick
 import com.swordfish.lemuroid.app.mobile.feature.launcher.visibleTiles
 import com.swordfish.lemuroid.app.mobile.feature.launcher.wrap
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -530,7 +529,6 @@ object Ps5Theme : LauncherTheme {
                             false,
                             s,
                         ) { actions.onFavorite(game) }
-                        Pill(stringResource(R.string.launcher_ps5_edit), Icons.Filled.Edit, false, s) { actions.onEdit(game) }
                     }
                 }
             }
@@ -648,7 +646,7 @@ object Ps5Theme : LauncherTheme {
     ) {
         val grow = if (selected) COVER_GROW else 1f
         val shape = RoundedCornerShape(s.dp(7))
-        val cover = LauncherArt.cover(game.coverFrontUrl)
+        val cover = gameCover(game)
         Box(
             modifier
                 .size(s.dp(width * grow), s.dp(height * grow))

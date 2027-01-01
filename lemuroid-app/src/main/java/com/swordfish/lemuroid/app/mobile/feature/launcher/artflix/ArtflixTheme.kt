@@ -47,13 +47,15 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.EmptyLibraryContent
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
-import com.swordfish.lemuroid.app.mobile.feature.launcher.gameBigArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherCovers
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherTheme
 import com.swordfish.lemuroid.app.mobile.feature.launcher.featuredGame
+import com.swordfish.lemuroid.app.mobile.feature.launcher.gameBigArt
+import com.swordfish.lemuroid.app.mobile.feature.launcher.gameCover
+import com.swordfish.lemuroid.app.mobile.feature.launcher.gameFolderArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.metaOf
 import com.swordfish.lemuroid.app.mobile.feature.launcher.tileSlots
 import com.swordfish.lemuroid.app.mobile.feature.launcher.wrap
@@ -115,7 +117,7 @@ object ArtflixTheme : LauncherTheme {
                             block = tile,
                             // Bloco de console (não é miniatura de jogo): a tela de jogo cabe no formato largo;
                             // a capa ficava cortada, com o nome do console de lado (visto no emulador, spec 0011).
-                            art = LauncherArt.tileArt(featuredGame(tile, 0)?.coverFrontUrl),
+                            art = featuredGame(tile, 0).let { LauncherArt.tileArt(it?.coverFrontUrl, gameFolderArt(it)?.cover) },
                             selected = isSelected,
                             accent = colors.accent,
                             s = s,
@@ -214,7 +216,7 @@ object ArtflixTheme : LauncherTheme {
         onClick: () -> Unit,
     ) {
         val shape = RoundedCornerShape(s.dp(5))
-        val cover = LauncherArt.cover(game.coverFrontUrl)
+        val cover = gameCover(game)
         Box(
             modifier
                 .size(s.dp(width), s.dp(height))
