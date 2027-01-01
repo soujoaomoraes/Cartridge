@@ -411,10 +411,11 @@ void Netplay::reapClosed() {
 }
 
 // Identidade de ROM vinda da rede (cabo link, passo 4): só letras visíveis e curta; outra coisa é ignorada.
-static bool validRomId(const std::vector<uint8_t>& bytes) {
+static bool validRomId(const std::vector<int8_t>& bytes) {
     if (bytes.size() > 96) return false;
     for (auto c : bytes) {
-        if (c < 0x20 || c > 0x7E) return false;
+        auto code = static_cast<uint8_t>(c);
+        if (code < 0x20 || code > 0x7E) return false;
     }
     return true;
 }
