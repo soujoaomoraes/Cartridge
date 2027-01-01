@@ -1,6 +1,6 @@
 # Spec 0017: cabo link com o save de cada um e jogos diferentes
 
-**Status:** em andamento: passos 1 a 4 feitos; próximo, o passo 5 (teste real). **Criada:** 2026-12-31. **Atualizada:** 2027-01-01.
+**Status:** em andamento: passos 1 a 5 feitos; próximo, o passo 6 (docs e v1.4.0). **Criada:** 2026-12-31. **Atualizada:** 2027-01-01.
 
 ## O que é
 No cabo link de hoje (spec 0016), cada celular roda todos os GBAs com **uma ROM só**, e os GBAs dos convidados começam **sem save**. Serve para Mario Kart e Mario Bros., mas não para Pokémon: cada jogador precisa entrar com o próprio save, o Pokémon recebido precisa voltar para o celular dele, e dois amigos podem ter jogos diferentes (Fire Red × Leaf Green). O João quer **uma solução só para todos os jogos**: continua o jeito atual (cada celular roda todos os GBAs, pela rede passam só os botões), que já funciona sem atraso, com duas peças a mais: **o estado de cada um** (cada um continua exatamente de onde estava, como no VBA) e o jogo de cada um. Pesquisa em `docs/referencias/pokemon-cabo.md`.
@@ -134,3 +134,4 @@ Problema de fundo: as ROMs ficam na pasta de jogos (acesso pelo Android, `conten
   - **Ao entrar, aparecia o jogo fechando, a tela inicial, o jogo abrindo do começo e só depois o save.** Agora o jogo antigo fecha sem animação e já coberto pelo "Conectando…", e o jogo novo fica com a tela escura e "Conectando…" até receber o estado de cada um.
   - **Quem saiu do cabo pelo GBA 2 ficou sem botões** (o GBA 1, no outro celular, seguiu normal). Fora da partida, o motor mandava o controle do celular para o GBA 1, escondido. Agora o controle continua no GBA que o celular mostra (`setLocalPort`, `Netplay::localInputPort`, motor `cartridge-9`, com teste).
   - Revisão: como a tela escura cobre o ☰, o "Conectando…" ganhou um botão **Cancelar** (desiste do cabo e o jogo segue sozinho, como no tempo limite de 30 s). O jogo que está fechando para o cabo tem a própria capa, que nenhum aviso da rede desliga.
+- 2027-01-01: **passo 5 concluído.** Terceiro teste M15 (Fire Red, cria) × Moto (Leaf Green, entra) com o APK do PR #120: a entrada ficou escura só com "Conectando…" até o save aparecer, e quem saiu pelo GBA 2 continuou jogando com os botões. O João aprovou ("deu tudo certo").
