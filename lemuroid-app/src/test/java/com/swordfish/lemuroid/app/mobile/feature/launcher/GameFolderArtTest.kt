@@ -93,6 +93,16 @@ class GameFolderArtTest {
     }
 
     @Test
+    fun blankPico8LabelIsNotACover() {
+        // Cartucho convertido da versão web: a etiqueta é uma cor só (os 2 bits baixos guardam o jogo).
+        val blank = IntArray(128 * 128) { 0xFF1D2B53.toInt() or (it % 4) }
+        assertTrue(GameFolderArt.isBlankLabel(blank))
+        // Etiqueta de verdade: várias cores.
+        val label = IntArray(128 * 128) { if (it % 3 == 0) 0xFFFF004D.toInt() else 0xFF29ADFF.toInt() }
+        assertFalse(GameFolderArt.isBlankLabel(label))
+    }
+
+    @Test
     fun folderBeatsZipFieldByField() {
         val folder = Art(cover = "pasta/capa.png")
         val zip = Art(cover = "zip/capa.png", screen = "zip/tela.png")
