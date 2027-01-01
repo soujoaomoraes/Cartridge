@@ -84,6 +84,15 @@ class GameFolderArtTest {
     }
 
     @Test
+    fun pico8CartIsItsOwnCover() {
+        // O cartucho .p8.png já é a imagem do jogo (a etiqueta): vira a capa quando não há outra.
+        assertEquals("content://x/jogo.p8.png", GameFolderArt.ownCover("jogo.p8.png", "content://x/jogo.p8.png"))
+        assertEquals("u", GameFolderArt.ownCover("Jogo.P8.PNG", "u"))
+        assertNull(GameFolderArt.ownCover("jogo.p8", "u"))
+        assertNull(GameFolderArt.ownCover("jogo.gba", "u"))
+    }
+
+    @Test
     fun folderBeatsZipFieldByField() {
         val folder = Art(cover = "pasta/capa.png")
         val zip = Art(cover = "zip/capa.png", screen = "zip/tela.png")

@@ -72,7 +72,8 @@ class GameFolderArt private constructor(
                     games.associate { game ->
                         val folder = fromFolders[game.id]
                         val needsZip = isZip(game.fileUri) && (folder?.cover == null || folder.screen == null)
-                        game.id to (folder ?: Art()).orElse(if (needsZip) readZip(game) else null)
+                        val own = ownCover(game.fileName, game.fileUri)?.let { Art(cover = it) }
+                        game.id to (folder ?: Art()).orElse(if (needsZip) readZip(game) else null).orElse(own)
                     }
                 mutableArt.value = withZips.filterValues { !it.isEmpty }
                 loadedFor = key
@@ -224,6 +225,12 @@ class GameFolderArt private constructor(
                 documentId.contains('/') -> documentId.substringBeforeLast('/')
                 else -> null
             }
+
+        /** O próprio arquivo do jogo como capa: o cartucho de PICO-8 (`.p8.png`) é a imagem da etiqueta. */
+        fun ownCover(
+            fileName: String,
+            fileUri: String,
+        ): String? = fileUri.takeIf { fileName.lowercase(Locale.ROOT).endsWith(".p8.png") }
 
         fun isZip(fileUri: String): Boolean {
             val decoded = runCatching { URLDecoder.decode(fileUri.replace("+", "%2B"), "UTF-8") }.getOrDefault(fileUri)
