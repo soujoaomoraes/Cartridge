@@ -36,3 +36,6 @@ release.jks
 # Logs de crash da JVM (Gradle sem memória): podem ter o PATH e o usuário do PC
 hs_err_pid*.log
 replay_pid*.log
+
+# APKs oficiais de outros emuladores (medição da spec 0020)
+apks-oficiais/
