@@ -104,6 +104,7 @@ public:
         uint32_t desyncFrame = 0;
         int error = NONE;
         uint32_t delay = 0;   // margem em quadros entre apertar e valer
+        int connections = 0;  // dono: conexões abertas (jogadores e perguntas ainda não fechadas)
     };
 
     ~Netplay() { stop(); }
@@ -197,6 +198,7 @@ private:
     };
 
     void acceptLoop();
+    void reapClosed();  // dono: fecha as conexões que acabaram e não ocupam vaga (perguntas, recusados)
     void peerLoop(std::shared_ptr<Peer> peer);
     void guestLoop(std::string address, int port);
     bool hostBeforeFrame(const Core& core);
@@ -221,6 +223,7 @@ private:
     std::string slotRoms[MAX_PLAYERS];  // a ROM de cada GBA (só na linha do jogo)
     std::string matchInfo;            // dono: a resposta às perguntas (protegido por mutex)
     std::vector<std::string> queries; // dono: ROMs perguntadas, para o app (protegido por mutex)
+    bool resendState = false;         // dono: trocou a ROM de um GBA sem ninguém entrar; todos recarregam
     int listenFd = -1;
     std::thread worker;
 

@@ -245,6 +245,8 @@ int main() {
 
     host.opened("FR");
     second.opened("LG");
+    // O app diz o texto da resposta antes de criar a partida: criar não pode apagá-lo.
+    host.netplay.setMatchInfo("GBA1=FR");
     host.netplay.host(port, game, "FR");
     host.start();
     sleepMs(200);
@@ -252,7 +254,6 @@ int main() {
 
     // Cabo com jogos diferentes (spec 0017, passo 4): antes de entrar, quem chega pergunta que jogos a
     // partida usa (QUERY); o dono responde com o texto do app e guarda a pergunta para o app preparar a ROM.
-    host.netplay.setMatchInfo("GBA1=FR");
     std::string reply;
     check(Netplay::query("127.0.0.1", port, "LG", reply) && reply == "GBA1=FR", "a pergunta devolve o texto do dono");
     auto asked = host.netplay.takeQueries();
@@ -260,6 +261,16 @@ int main() {
     check(host.netplay.takeQueries().empty(), "cada pergunta é entregue uma vez");
     check(host.netplay.info().players == 1, "perguntar não ocupa vaga");
     check(!Netplay::query("127.0.0.1", port + 1, "LG", reply), "sem partida, a pergunta falha");
+    for (int i = 0; i < 30; i++) Netplay::query("127.0.0.1", port, "LG", reply);
+    check(waitFor([&] { Netplay::query("127.0.0.1", port, "LG", reply); return host.netplay.info().connections <= 2; }, 3000),
+          "quem só pergunta não deixa conexão aberta no dono");
+    Netplay::query("127.0.0.1", port, std::string("L\nG\x01", 4), reply);
+    {
+        auto pending = host.netplay.takeQueries();
+        bool clean = true;
+        for (auto& rom : pending) clean = clean && rom == "LG";
+        check(clean && !pending.empty() && pending.size() <= 32, "só identidades com letras visíveis chegam ao app, numa fila curta");
+    }
 
     // Cabo link (spec 0017): cada convidado leva a própria entrada (o estado, tipo 0, ou o save, tipo 1).
     const std::vector<int8_t> firstEntry(300000, 5);  // maior que os 64 KB de antes
@@ -294,7 +305,8 @@ int main() {
     sleepMs(1500);
 
     // Quem traz um jogo que o núcleo do dono não aceita é recusado e não ocupa vaga.
-    refused.netplay.join("127.0.0.1", port, game, 0, { 66 });
+    // Aqui ele traz outra ROM: o dono já trocou a ROM do GBA quando recusa o estado, e todos recarregam.
+    refused.netplay.join("127.0.0.1", port, game, 0, { 66 }, "LG");
     refused.start();
     check(waitFor([&] { return refused.netplay.info().error == Netplay::ENTRY_REFUSED; }, 5000),
           "quem traz um jogo que não entra é recusado");

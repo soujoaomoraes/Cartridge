@@ -56,10 +56,13 @@ class CaboRoms(
         buffered.reset()
         val zipped = read == 4 && magic[0] == 'P'.code.toByte() && magic[1] == 'K'.code.toByte() && magic[2].toInt() == 3
         if (!zipped) return buffered
-        val zip = ZipInputStream(buffered)
+        // O arquivo que o Lemuroid carrega (fileName); só sem ele, o primeiro .gba do zip.
+        val names = ZipInputStream(buffered).use { zip -> generateSequence { zip.nextEntry }.filter { !it.isDirectory }.map { it.name }.toList() }
+        val wanted = names.firstOrNull { it == game.fileName } ?: names.firstOrNull { it.endsWith(".gba", ignoreCase = true) } ?: return null
+        val zip = ZipInputStream(context.contentResolver.openInputStream(Uri.parse(game.fileUri)) ?: return null)
         while (true) {
             val entry = zip.nextEntry ?: break
-            if (!entry.isDirectory && (entry.name == game.fileName || entry.name.endsWith(".gba", ignoreCase = true))) return zip
+            if (entry.name == wanted) return zip
         }
         zip.close()
         return null

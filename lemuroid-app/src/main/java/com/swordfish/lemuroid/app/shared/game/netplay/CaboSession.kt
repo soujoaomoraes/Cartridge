@@ -68,10 +68,13 @@ class CaboSession(
             runCatching { ownEntry() }
                 .onFailure { Timber.e(it, "cabo: não consegui ler o jogo deste celular") }
                 .getOrNull() ?: return Start.ReadFailed
-        // A ROM deste celular, para jogar com quem tem outro jogo. Sem ela, só o mesmo jogo (como antes).
-        val rom = roms?.read(game)
-        val romId = rom?.let { RomFingerprint.of(it) }
-        if (rom != null && romId != null) LibretroDroid.caboPrepareRom(romId.text, rom)
+        // A ROM deste celular: cada um pode levar outro jogo, então sem ela não dá para entrar.
+        val romId =
+            withContext(Dispatchers.IO) {
+                val rom = roms?.read(game) ?: return@withContext null
+                RomFingerprint.of(rom)?.also { LibretroDroid.caboPrepareRom(it.text, rom) }
+            }
+        if (roms != null && romId == null) return Start.ReadFailed
         when (request) {
             is CaboLink.Request.Host -> {
                 hostGameLoaded = loadHostGame(entry)
@@ -91,7 +94,8 @@ class CaboSession(
 
     /** O jogo fechou: solta as ROMs preparadas (cada uma ocupa até 32 MB). */
     fun close() {
-        runCatching { LibretroDroid.caboClearRoms() }
+        // Fora da linha principal: a limpeza espera uma troca de ROM em andamento.
+        Thread { runCatching { LibretroDroid.caboClearRoms() } }.start()
     }
 
     // Dono: responde a quem pergunta com as ROMs que tem e procura na biblioteca cada ROM perguntada.
@@ -100,14 +104,16 @@ class CaboSession(
         LibretroDroid.netplaySetMatchInfo(info.text())
         scope?.launch(Dispatchers.IO) {
             while (isActive) {
-                for (asked in LibretroDroid.netplayTakeQueries().orEmpty().distinct()) {
-                    if (info.answerFor(asked) != CaboMatchInfo.Answer.PENDING) continue
-                    val id = RomFingerprint.parse(asked)
-                    val bytes = id?.let { roms?.find(it) }
-                    if (bytes != null) LibretroDroid.caboPrepareRom(asked, bytes)
-                    info = info.withAnswer(asked, found = bytes != null)
-                    LibretroDroid.netplaySetMatchInfo(info.text())
-                }
+                runCatching {
+                    for (asked in LibretroDroid.netplayTakeQueries().orEmpty().distinct()) {
+                        if (info.answerFor(asked) != CaboMatchInfo.Answer.PENDING) continue
+                        val id = RomFingerprint.parse(asked)
+                        val bytes = id?.let { roms?.find(it) }
+                        if (bytes != null) LibretroDroid.caboPrepareRom(asked, bytes)
+                        info = info.withAnswer(asked, found = bytes != null)
+                        LibretroDroid.netplaySetMatchInfo(info.text())
+                    }
+                }.onFailure { Timber.w(it, "cabo: falha ao responder as perguntas") }
                 delay(QUERY_POLL_MILLIS)
             }
         }
@@ -122,13 +128,19 @@ class CaboSession(
         val tried = mutableMapOf(own.text to true)
         var info: CaboMatchInfo? = null
         val deadline = System.currentTimeMillis() + ANSWER_TIMEOUT_MILLIS
+        var answered = false
         while (System.currentTimeMillis() < deadline) {
-            val current = ask(request, own) ?: break // dono sem pergunta (versão antiga): o motor avisa
-            info = current
-            if (current.answerFor(own.text) != CaboMatchInfo.Answer.PENDING) break
+            val reply = ask(request, own) ?: break // dono não responde (versão antiga, longe): o motor avisa
+            answered = true
+            // Texto vazio: o dono ainda não terminou de abrir a partida.
+            val current = CaboMatchInfo.parse(reply)
+            if (current != null) {
+                info = current
+                if (current.answerFor(own.text) != CaboMatchInfo.Answer.PENDING) break
+            }
             delay(ANSWER_POLL_MILLIS)
         }
-        if (info == null) return Start.Started
+        if (info == null) return if (answered) Start.NoAnswer else Start.Started
         when (info.answerFor(own.text)) {
             CaboMatchInfo.Answer.MISSING -> return Start.FriendLacksYourGame
             CaboMatchInfo.Answer.PENDING -> return Start.NoAnswer
@@ -143,20 +155,21 @@ class CaboSession(
             while (isActive) {
                 delay(REFRESH_MILLIS)
                 if (!CartridgeNetplay.status.value.active) continue
-                ask(request, own)?.ready?.forEach { prepare(it, tried) }
+                ask(request, own)?.let { CaboMatchInfo.parse(it) }?.ready?.forEach { prepare(it, tried) }
             }
         }
+        // Com outro jogo, quem já está na partida precisa preparar a ROM deste celular antes de ele
+        // entrar (cada um confere a cada segundo): espera um pouco. Limite conhecido: quem não a tiver cai.
+        if (own.text != info.base) delay(JOIN_GRACE_MILLIS)
         return Start.Started
     }
 
     private suspend fun ask(
         request: CaboLink.Request.Join,
         own: RomFingerprint.Id,
-    ): CaboMatchInfo? =
+    ): String? =
         withContext(Dispatchers.IO) {
-            runCatching { LibretroDroid.netplayQuery(request.address.trim(), request.port, own.text) }
-                .getOrNull()
-                ?.let { CaboMatchInfo.parse(it) }
+            runCatching { LibretroDroid.netplayQuery(request.address.trim(), request.port, own.text) }.getOrNull()
         }
 
     // Prepara a ROM [romId] se este celular a tiver. Cada ROM é procurada uma vez só (procurar lê o
@@ -167,7 +180,7 @@ class CaboSession(
     ): Boolean {
         tried[romId]?.let { return it }
         val bytes = RomFingerprint.parse(romId)?.let { roms?.find(it) }
-        if (bytes != null) LibretroDroid.caboPrepareRom(romId, bytes)
+        if (bytes != null) withContext(Dispatchers.IO) { LibretroDroid.caboPrepareRom(romId, bytes) }
         tried[romId] = bytes != null
         return bytes != null
     }
@@ -240,5 +253,6 @@ class CaboSession(
         const val ANSWER_POLL_MILLIS = 300L
         const val ANSWER_TIMEOUT_MILLIS = 10_000L
         const val REFRESH_MILLIS = 1_000L
+        const val JOIN_GRACE_MILLIS = 2_500L
     }
 }

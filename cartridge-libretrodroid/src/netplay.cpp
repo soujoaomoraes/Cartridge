@@ -283,9 +283,8 @@ void Netplay::stop() {
     welcome = nullptr;
     entry = {};  // Cartridge (spec 0017)
     entryKind = -1;
-    romId.clear();
-    matchInfo.clear();
-    queries.clear();
+    romId.clear();  // matchInfo e queries ficam: o app diz o texto antes de criar a partida
+    resendState = false;
     frames.clear();
     hostHashes.clear();
     localHashes.clear();
@@ -344,6 +343,7 @@ Netplay::Info Netplay::info() {
     std::lock_guard<std::mutex> lock(mutex);
     Info result;
     result.phase = phase.load();
+    result.connections = static_cast<int>(peers.size());
     result.player = localPlayer;
     result.frame = frame;
     result.stalls = stalls;
@@ -371,6 +371,7 @@ void Netplay::acceptLoop() {
             closeFd(fd);
             break;
         }
+        reapClosed();
         noDelay(fd);
         sendTimeout(fd);
         auto peer = std::make_shared<Peer>();
@@ -383,6 +384,39 @@ void Netplay::acceptLoop() {
         peers.push_back(peer);
         peer->reader = std::thread([this, peer] { peerLoop(peer); });
     }
+}
+
+void Netplay::reapClosed() {
+    std::vector<std::shared_ptr<Peer>> done;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        for (auto it = peers.begin(); it != peers.end();) {
+            auto& peer = *it;
+            bool seated = peer->slot > 0 && slots[peer->slot] == peer;
+            if (peer->closed && !seated) {
+                done.push_back(peer);
+                it = peers.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
+    for (auto& peer : done) {
+        if (peer->fd >= 0) shutdown(peer->fd, SHUT_RDWR);
+        if (peer->reader.joinable()) peer->reader.join();
+        std::lock_guard<std::mutex> sendLock(peer->sendMutex);
+        if (peer->fd >= 0) ::close(peer->fd);
+        peer->fd = -1;
+    }
+}
+
+// Identidade de ROM vinda da rede (cabo link, passo 4): só letras visíveis e curta; outra coisa é ignorada.
+static bool validRomId(const std::vector<uint8_t>& bytes) {
+    if (bytes.size() > 96) return false;
+    for (auto c : bytes) {
+        if (c < 0x20 || c > 0x7E) return false;
+    }
+    return true;
 }
 
 void Netplay::peerLoop(std::shared_ptr<Peer> peer) {
@@ -405,7 +439,7 @@ void Netplay::peerLoop(std::shared_ptr<Peer> peer) {
                 } else {
                     std::lock_guard<std::mutex> lock(mutex);
                     std::string rom(romBytes.begin(), romBytes.end());
-                    if (!rom.empty()) queries.push_back(rom);
+                    if (!rom.empty() && validRomId(romBytes) && queries.size() < 32) queries.push_back(rom);
                     out.bytes(matchInfo.data(), matchInfo.size());
                 }
                 send(peer->fd, peer->sendMutex, answer, out.data);
@@ -437,7 +471,7 @@ void Netplay::peerLoop(std::shared_ptr<Peer> peer) {
                         peer->entry = std::move(data);
                         NP_LOG("host: convidado trouxe a entrada (tipo %d, %zu bytes)", kind, peer->entry.size());
                     }
-                    peer->romId.assign(romBytes.begin(), romBytes.end());
+                    if (validRomId(romBytes)) peer->romId.assign(romBytes.begin(), romBytes.end());
                 }
                 ping(peer);  // vaga só depois de medir a rede (PONG)
                 break;
@@ -643,6 +677,8 @@ void Netplay::applyEntries(const Core& core, std::vector<std::shared_ptr<Peer>>&
             NP_LOG("host: ROM do jogador %d (%s): %s", peer->slot + 1, rom.c_str(), swapped ? "posta" : "não tenho");
             if (swapped) slotRoms[peer->slot] = rom;
             else refusal = ROM_MISSING;
+            // O GBA já mudou no dono: se o estado de quem chega for recusado, os outros recarregam.
+            if (swapped) resendState = true;
         }
         if (refusal == NONE && core.loadEntry && kind >= 0 && !data.empty()) {
             bool loaded = core.loadEntry(peer->slot, kind, data);
@@ -654,6 +690,7 @@ void Netplay::applyEntries(const Core& core, std::vector<std::shared_ptr<Peer>>&
             admitted.push_back(peer);
             continue;
         }
+        NP_LOG("host: jogador %d recusado (erro %d)", peer->slot + 1, refusal);
         std::lock_guard<std::mutex> lock(mutex);
         if (peer->slot > 0 && slots[peer->slot] == peer) slots[peer->slot] = nullptr;
         peer->ready = false;
@@ -778,6 +815,9 @@ bool Netplay::hostBeforeFrame(const Core& core) {
 
     // Cabo link (spec 0017): o jogo de quem chega entra no GBA dele; quem não entra é recusado.
     if (!joining.empty()) applyEntries(core, joining);
+    // Alguém entrou, ou a ROM de um GBA foi trocada e quem a trouxe foi recusado: todos recarregam.
+    bool reload = !joining.empty() || resendState;
+    resendState = false;
 
     {
         std::lock_guard<std::mutex> lock(mutex);
@@ -787,7 +827,7 @@ bool Netplay::hostBeforeFrame(const Core& core) {
         anyone = !everyone.empty();
         // Quem entra faz todos recarregarem neste quadro, com a margem da pior rede entre eles: os
         // botões de cada um voltam a valer a margem depois (até lá, parado), como no começo.
-        if (!joining.empty()) {
+        if (reload) {
             double worst = 0;
             for (auto& peer : everyone) worst = std::max(worst, peer->rttMs);
             newDelay = delayFor(worst);
@@ -795,7 +835,7 @@ bool Netplay::hostBeforeFrame(const Core& core) {
         }
     }
 
-    if (!joining.empty()) admit(core, joining, everyone, newDelay);
+    if (reload && anyone) admit(core, joining, everyone, newDelay);
 
     if (!anyone) {
         if (lockstep) NP_LOG("host: todos saíram, voltando a jogar sozinho");
