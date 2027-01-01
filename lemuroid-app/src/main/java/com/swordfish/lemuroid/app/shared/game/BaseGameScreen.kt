@@ -8,6 +8,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column // Cartridge
+import androidx.compose.foundation.layout.padding // Cartridge
+import androidx.compose.material3.Text // Cartridge
+import androidx.compose.ui.res.stringResource // Cartridge
+import androidx.compose.ui.unit.dp // Cartridge
+import com.swordfish.lemuroid.R // Cartridge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -61,7 +67,21 @@ fun BaseGameScreen(
             enter = fadeIn(tween(fadeDuration)),
             exit = fadeOut(tween(fadeDuration)),
         ) {
-            CircularProgressIndicator(color = Color.White)
+            // Cartridge (spec 0017): no cabo link, "Conectando…" enquanto o jogo de cada um entra.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CircularProgressIndicator(color = Color.White)
+                if (state.connecting) {
+                    Text(
+                        text = stringResource(R.string.cartridge_cabo_link_connecting),
+                        color = Color.White,
+                        modifier =
+                            Modifier
+                                .padding(top = 16.dp)
+                                .background(Color.Black.copy(alpha = 0.6f))
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
         }
     }
 }

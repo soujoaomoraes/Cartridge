@@ -72,3 +72,13 @@ jobs:
         :lemuroid-app:testFreeDynamicDebugUnitTest
         :cartridge-j2me:testDebugUnitTest
         :lemuroid-app:assembleFreeDynamicDebug
+
+    # Cartridge: guarda o APK de desenvolvimento (mesma chave debug.keystore do
+    # repo) para instalar por cima nos celulares de teste sem compilar no PC.
+    - name: Guardar o APK de desenvolvimento
+      if: steps.mudou.outputs.compilar == 'sim'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: apk-debug
+        path: lemuroid-app/build/outputs/apk/freeDynamic/debug/lemuroid-app-free-dynamic-debug.apk
+        retention-days: 3

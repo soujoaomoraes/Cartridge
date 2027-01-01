@@ -30,6 +30,7 @@ object NetplayTexts {
             CartridgeNetplay.Error.FULL -> R.string.cartridge_netplay_error_full
             CartridgeNetplay.Error.DIFFERENT_VERSION -> R.string.cartridge_netplay_error_version
             CartridgeNetplay.Error.STATE_FAILED -> R.string.cartridge_netplay_error_state
+            CartridgeNetplay.Error.ENTRY_REFUSED -> R.string.cartridge_cabo_link_error_entry // spec 0017
             CartridgeNetplay.Error.CONNECTION_LOST, CartridgeNetplay.Error.NONE -> R.string.cartridge_netplay_error_lost
         }
 }

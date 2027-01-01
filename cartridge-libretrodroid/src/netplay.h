@@ -60,7 +60,7 @@ public:
     static constexpr uint32_t MAX_DELAY = 8;
     static constexpr uint32_t HASH_INTERVAL = 120;
     static constexpr unsigned MAX_PLAYERS = 4;
-    static constexpr uint32_t PROTOCOL = 3;
+    static constexpr uint32_t PROTOCOL = 4;  // 4: HELLO com a entrada do convidado (cabo link, spec 0017)
     static constexpr int PINGS = 5;  // idas e voltas medidas quando um convidado chega
     static constexpr int DROP_AFTER_SECONDS = 60;
 
@@ -74,6 +74,7 @@ public:
         FULL = 5,
         DIFFERENT_VERSION = 6,
         STATE_FAILED = 7,
+        ENTRY_REFUSED = 8,  // cabo link: o jogo de quem chega não entrou no GBA dele (spec 0017)
     };
 
     /** O que a partida precisa do emulador. Tudo é chamado na linha do núcleo. */
@@ -84,6 +85,9 @@ public:
         std::function<void(const std::vector<int8_t>&)> writeSram;
         std::function<uint64_t()> ramHash;
         std::function<NetplayPad()> sampleLocal;
+        // Cabo link (spec 0017): aplica no jogo do dono a entrada de quem chega ao jogador slot
+        // (1 a 3), antes de tirar o estado da partida. Vazio: a partida ignora as entradas.
+        std::function<bool(int slot, int kind, const std::vector<int8_t>& data)> loadEntry;
     };
 
     struct Info {
@@ -100,7 +104,12 @@ public:
     ~Netplay() { stop(); }
 
     void host(int port, const std::string& gameId);
-    void join(const std::string& address, int port, const std::string& gameId);
+    /**
+     * entryKind e entry: a entrada do convidado, levada no HELLO e aplicada pelo dono quando ele
+     * entra (Core::loadEntry). No cabo link é o estado (0) ou o save (1) do GBA dele; -1, nenhuma.
+     */
+    void join(const std::string& address, int port, const std::string& gameId,
+              int entryKind = -1, std::vector<int8_t> entry = {});
     void stop();
 
     /**
@@ -129,7 +138,7 @@ public:
 
 private:
     enum MessageType : uint8_t {
-        HELLO = 1,    // convidado → dono: versão, jogo
+        HELLO = 1,    // convidado → dono: versão, jogo, entrada (tipo e bytes)
         WELCOME = 2,  // dono → convidado: jogador, quadro, estado, save
         REJECT = 3,   // dono → convidado: motivo
         INPUT = 4,    // convidado → dono: quadro, botões
@@ -148,6 +157,8 @@ private:
         uint32_t firstInput = 0; // primeiro quadro com os botões dele
         int pongs = 0;           // idas e voltas já medidas
         double rttMs = 0;        // a pior delas
+        int entryKind = -1;      // a entrada que veio no HELLO (aplicada uma vez, ao entrar)
+        std::vector<int8_t> entry;
         std::map<uint32_t, NetplayPad> inputs;
         std::mutex sendMutex;
         std::thread reader;
@@ -167,6 +178,7 @@ private:
     bool hostBeforeFrame(const Core& core);
     bool guestBeforeFrame(const Core& core);
     bool guestWaited();
+    void applyEntries(const Core& core, std::vector<std::shared_ptr<Peer>>& joining);
     void admit(const Core& core, const std::vector<std::shared_ptr<Peer>>& joining,
                const std::vector<std::shared_ptr<Peer>>& everyone, uint32_t newDelay);
     static void ping(const std::shared_ptr<Peer>& peer);
@@ -179,6 +191,8 @@ private:
     std::atomic<int> phase { OFF };
     bool isHost = true;
     std::string gameId;
+    int entryKind = -1;               // convidado: a entrada que vai no HELLO
+    std::vector<int8_t> entry;
     int listenFd = -1;
     std::thread worker;
 
