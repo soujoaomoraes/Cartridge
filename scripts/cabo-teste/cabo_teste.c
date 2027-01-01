@@ -27,6 +27,10 @@
  *   --ram-em N         grava <saida>-ram-<N>.bin com a memória da conferência depois do quadro N
  *   --opcao-em "K chave=valor"  a partir do quadro K o núcleo lê chave=valor (até 8; spec 0017:
  *                      splitscreen_cartridge_estado/save/gravar com "N:arquivo")
+ *   --direto-em "K N TIPO ARQ"  depois do quadro K, chama direto o núcleo (spec 0017, passo 2), como
+ *                      o motor do app: TIPO estado|save carrega ARQ no GBA N (cartridge_splitscreen_load);
+ *                      gravar escreve ARQ e ARQ.srm com o GBA N (cartridge_splitscreen_dump). Até 8; antes
+ *                      do --salvar-em do mesmo quadro (o dono carrega quem entra e tira o estado)
  *   --carregar-cru ARQ estado cru (retro_unserialize) carregado ao abrir; serve para o mGBA normal
  *                      carregar um estado gravado pelo modo cabo (splitscreen_cartridge_gravar)
  *   --gravacao ARQ     botões de cada quadro tirados de uma partida gravada no app (quadros.txt de
@@ -92,6 +96,26 @@ static void lerOpcao(const char* v) {
 	++nOpcoes;
 }
 
+/* --direto-em: chamadas diretas ao núcleo depois de um quadro */
+static struct { long quadro; unsigned gba; char tipo[16]; const char* arq; } diretos[MAX_OPCOES];
+static int nDiretos;
+
+static void lerDireto(const char* v) {
+	char tipo[16];
+	long k;
+	unsigned gba;
+	int usados = 0;
+	if (nDiretos >= MAX_OPCOES || sscanf(v, "%ld %u %15s %n", &k, &gba, tipo, &usados) != 3 || !usados || !v[usados]) {
+		fprintf(stderr, "--direto-em inválida: %s\n", v);
+		exit(2);
+	}
+	diretos[nDiretos].quadro = k;
+	diretos[nDiretos].gba = gba;
+	strcpy(diretos[nDiretos].tipo, tipo);
+	diretos[nDiretos].arq = v + usados;
+	++nDiretos;
+}
+
 static const void* video;
 static unsigned videoW, videoH;
 static size_t videoPitch;
@@ -111,6 +135,9 @@ static size_t (*core_serialize_size)(void);
 static bool (*core_serialize)(void*, size_t);
 static bool (*core_unserialize)(const void*, size_t);
 static void* (*core_get_memory_data)(unsigned);
+static bool (*direto_load)(unsigned, int, const void*, size_t);
+static bool (*direto_dump)(unsigned, void**, size_t*, void**, size_t*);
+static void (*direto_free)(void*);
 static size_t (*core_get_memory_size)(unsigned);
 
 static void* simbolo(void* lib, const char* nome) {
@@ -443,6 +470,7 @@ int main(int argc, char** argv) {
 		else if (!strcmp(op, "--carregar-vezes")) carregarVezes = atoi(v);
 		else if (!strcmp(op, "--opcao-em")) lerOpcao(v);
 		else if (!strcmp(op, "--carregar-cru")) carregarCru = v;
+		else if (!strcmp(op, "--direto-em")) lerDireto(v);
 		else {
 			fprintf(stderr, "opção desconhecida: %s\n", op);
 			return 2;
@@ -468,6 +496,11 @@ int main(int argc, char** argv) {
 	core_serialize = simbolo(lib, "retro_serialize");
 	core_unserialize = simbolo(lib, "retro_unserialize");
 	core_get_memory_data = simbolo(lib, "retro_get_memory_data");
+	if (nDiretos) {
+		direto_load = simbolo(lib, "cartridge_splitscreen_load");
+		direto_dump = simbolo(lib, "cartridge_splitscreen_dump");
+		direto_free = simbolo(lib, "cartridge_splitscreen_free");
+	}
 	core_get_memory_size = simbolo(lib, "retro_get_memory_size");
 
 	core_set_environment(ambiente);
@@ -556,6 +589,41 @@ int main(int argc, char** argv) {
 			if (f) fclose(f);
 		}
 		++quadroAtual;
+		for (int d = 0; d < nDiretos; ++d) {
+			if (diretos[d].quadro != q) continue;
+			bool ok;
+			if (!strcmp(diretos[d].tipo, "gravar")) {
+				void *st = NULL, *sv = NULL;
+				size_t stSize = 0, svSize = 0;
+				ok = direto_dump(diretos[d].gba, &st, &stSize, &sv, &svSize);
+				char arq[512];
+				snprintf(arq, sizeof(arq), "%s.srm", diretos[d].arq);
+				FILE* f1 = ok ? fopen(diretos[d].arq, "wb") : NULL;
+				FILE* f2 = ok ? fopen(arq, "wb") : NULL;
+				ok = f1 && f2 && fwrite(st, 1, stSize, f1) == stSize && fwrite(sv, 1, svSize, f2) == svSize;
+				if (f1) fclose(f1);
+				if (f2) fclose(f2);
+				direto_free(st);
+				direto_free(sv);
+				fprintf(stderr, "direto: GBA %u gravado no quadro %ld: %s (estado %zu, save %zu bytes)\n",
+				        diretos[d].gba, q, ok ? "ok" : "erro", stSize, svSize);
+			} else {
+				size_t size = 0;
+				uint8_t* dados = NULL;
+				FILE* f = fopen(diretos[d].arq, "rb");
+				if (f) {
+					fseek(f, 0, SEEK_END);
+					size = (size_t) ftell(f);
+					fseek(f, 0, SEEK_SET);
+					dados = malloc(size ? size : 1);
+					if (fread(dados, 1, size, f) != size) size = 0;
+					fclose(f);
+				}
+				ok = dados && size && direto_load(diretos[d].gba, strcmp(diretos[d].tipo, "save") ? 0 : 1, dados, size);
+				free(dados);
+				fprintf(stderr, "direto: %s no GBA %u no quadro %ld: %s\n", diretos[d].tipo, diretos[d].gba, q, ok ? "ok" : "erro");
+			}
+		}
 		if (q == salvarEm && arqEstado) {
 			/* Dono: o estado depois do quadro K; o convidado segue do quadro K + 1. */
 			size_t size;

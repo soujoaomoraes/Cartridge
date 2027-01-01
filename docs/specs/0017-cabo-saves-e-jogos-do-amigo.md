@@ -78,6 +78,17 @@ No cabo link de hoje (spec 0016), cada celular roda todos os GBAs com **uma ROM 
   - Sinal de pronto: o arquivo de entrada vira `.ok` ou `.erro`; a saída é escrita em `.tmp` e renomeada (o `.srm` antes do estado).
 - **Testes na ferramenta** (`--opcao-em "K chave=valor"`, `--carregar-cru`), com um estado do mGBA normal do Emerald: (1) o GBA 2 mostra a cena do estado e o GBA 1 segue no dele; (2) dono carrega o estado no GBA 2, salva a partida, convidado carrega: resumos iguais; (3) o estado e o `.srm` gravados abrem no mGBA normal; (4) reserva com o save.
 
+## Plano do passo 2 (motor e app, mesmo jogo)
+- **Chamada direta ao núcleo** (em vez das opções do passo 1, que só valem no quadro seguinte): o patch do mGBA Splitscreen exporta `cartridge_splitscreen_load(gba, tipo, dados, tamanho)` (tipo 0 = estado do mGBA normal, 1 = só o save), `cartridge_splitscreen_dump(gba, &estado, &tamanho, &save, &tamanho)` e `cartridge_splitscreen_free`, usando as mesmas funções testadas no passo 1. As opções continuam (ferramenta de teste).
+- **Motor (cartridge-libretrodroid):** protocolo 4. `join` recebe a **entrada** do convidado (tipo + bytes); o HELLO a leva (até 8 MB, só no HELLO). O dono guarda a entrada de cada convidado e, no `admit`, antes de tirar o estado da partida, chama `Core.loadEntry(vaga, tipo, bytes)` para cada um que está entrando. O motor acha as funções do núcleo com `dlsym` opcional (outros núcleos não têm). Teste em `test/netplay_test.cpp`. Java: `netplayJoin(..., tipo, entrada)`, `caboLoad(gba, tipo, bytes)` e `caboDump(gba)`, pela sessão (linha do jogo).
+- **App:**
+  - Ao reabrir no modo cabo: **cópia de segurança** do estado automático do mGBA normal e do `.srm` em `files/cabo-antes/` (`CaboBackup`).
+  - **Dono:** com o jogo pronto, carrega o próprio estado automático do mGBA normal no GBA 1 (sem estado, o GBA 1 já abriu com o `.srm`) e só então cria a partida.
+  - **Convidado:** monta a entrada com o próprio estado automático do mGBA normal (ou o `.srm`; `CaboEntry`) e entra.
+  - Tela **"Conectando…"** enquanto o convidado espera o dono.
+  - **Saída** (dono e convidado): `caboDump` do próprio GBA; o save vai para o `.srm` do jogo e o estado para o estado automático do **mGBA normal**; o estado da partida não é mais gravado. O convidado deixa de ser "protegido" (grava só o próprio GBA).
+- **Testes:** unidade (`CaboEntry`, `CaboBackup`, motor); ferramenta com as funções exportadas; M15 × Moto com dois saves de Emerald em pontos diferentes.
+
 ## Histórico
 - 2026-12-31: pesquisa (`docs/referencias/pokemon-cabo.md`). O João perguntou se dava para emular só o cabo e mandar os botões: o cabo leva dados do jogo, não botões, e passar o cabo pela rede trava jogos de ação (a resposta do cabo vem em microssegundos; a rede leva ~7 ms). O João quer uma solução só para todos os jogos: fica o jeito atual com o save de cada um e a ROM de cada um achada no próprio celular pela impressão digital (ideia do João: o aviso pede o jogo do amigo; virou procura automática, porque só o arquivo idêntico funciona). Spec aprovada.
 - 2026-12-31: ideia do João: entrar com o **estado atual** de cada um, não com o último save; cada um continua de onde estava (como no VBA), com uma tela "Conectando…" curta. Nada volta pela rede na saída (cada celular roda todos os GBAs; cada um guarda o próprio). Spec ajustada.
