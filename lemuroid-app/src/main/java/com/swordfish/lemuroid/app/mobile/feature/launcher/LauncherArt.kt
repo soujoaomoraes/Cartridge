@@ -43,7 +43,7 @@ object LauncherArt {
     ): List<String> {
         val base =
             if (url != null && url.contains("/" + JarInfo.ICONS_DIR + "/")) {
-                emptyList()
+                listOfNotNull(folder?.cover) // o ícone do .jar é pequeno demais; a capa da pasta serve
             } else {
                 listOfNotNull(title(url), coverUrl(url, folder?.cover))
             }
@@ -51,17 +51,22 @@ object LauncherArt {
     }
 
     /**
-     * Spec 0018: a capa que aparece. A escolhida no app e guardada no app (`file:`) vence; depois a da
-     * pasta `_arte/jogos`; depois a do banco (libretro).
+     * Spec 0018: a capa que aparece. A escolhida no app e guardada no app (pasta `custom-covers`) vence;
+     * depois a da pasta `_arte/jogos`; depois a do banco (libretro, ou o ícone de um jogo Java).
      */
     fun coverUrl(
         url: String?,
         folderCover: String?,
     ): String? {
         val saved = cover(url)
-        if (saved != null && saved.startsWith("file:")) return saved
+        if (isAppCover(saved)) return saved
         return folderCover ?: saved
     }
+
+    /** Spec 0018: capa escolhida na tela de edição e guardada no app (não o ícone de um jogo Java, também `file:`). */
+    fun isAppCover(url: String?): Boolean = url != null && url.startsWith("file:") && url.contains("/$APP_COVERS/")
+
+    private const val APP_COVERS = "custom-covers" // CustomCoverManager (Lemuroid)
 
     /** Bloco da fileira: tela de jogo; se ela não existir, a própria capa. */
     fun tileArt(url: String?): List<String> = listOfNotNull(snap(url), cover(url)).distinct()

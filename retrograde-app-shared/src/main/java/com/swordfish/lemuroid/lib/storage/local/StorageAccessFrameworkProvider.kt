@@ -103,6 +103,9 @@ class StorageAccessFrameworkProvider(
                 val mimeType = it.getString(3)
 
                 if (mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
+                    // Cartridge (spec 0018): a pasta _arte guarda imagens (capas em _arte/jogos); uma capa
+                    // "Celeste.p8.png" viraria um jogo de PICO-8 falso.
+                    if (documentName.equals(ART_FOLDER, ignoreCase = true)) continue
                     resultDirectories.add(documentId)
                 } else {
                     val documentUri =
@@ -231,5 +234,6 @@ class StorageAccessFrameworkProvider(
     companion object {
         const val SAF_CACHE_SUBFOLDER = "storage-framework-games"
         const val VIRTUAL_FILE_PATH = "/virtual/file/path"
+        const val ART_FOLDER = "_arte" // Cartridge (spec 0018): o mesmo de ArtPack.CUSTOM_FOLDER, no app
     }
 }

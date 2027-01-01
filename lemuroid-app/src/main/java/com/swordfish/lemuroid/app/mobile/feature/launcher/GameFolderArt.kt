@@ -2,11 +2,9 @@
 package com.swordfish.lemuroid.app.mobile.feature.launcher
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
-import android.webkit.MimeTypeMap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import coil.imageLoader
@@ -76,7 +74,7 @@ class GameFolderArt private constructor(
         val folder = gamesFolderId(tree, create = false) ?: return emptyList()
         return ArtPackFiles.children(appContext.contentResolver, tree, folder)
             .filter { it.mime != Document.MIME_TYPE_DIR }
-            .map { FolderFile(it.name, DocumentsContract.buildDocumentUriUsingTree(tree, it.id).toString(), it.modified) }
+            .map { FolderFile(it.name, versioned(DocumentsContract.buildDocumentUriUsingTree(tree, it.id).toString(), it.modified), it.modified) }
     }
 
     /** O id da pasta `_arte/jogos`, criando `_arte` e `jogos` se [create] e elas faltarem. */
@@ -104,9 +102,13 @@ class GameFolderArt private constructor(
         return DocumentsContract.getDocumentId(created)
     }
 
+    /** A extensão com que a imagem [source] seria gravada, ou nulo se a pasta não a lê (GIF, HEIC...). */
+    fun extensionFor(source: Uri): String? = extensionOf(appContext.contentResolver.getType(source))
+
     /**
      * Grava a imagem escolhida ([source]) como capa (ou imagem do jogo, se [screen]) do jogo [game] na
-     * pasta. Apaga antes a versão antiga do mesmo jogo (outra extensão). Lança erro se não der.
+     * pasta. Grava primeiro num arquivo à parte; só com ele completo apaga a versão antiga (qualquer
+     * extensão) e dá o nome final. Lança erro se não der, e aí a versão antiga fica.
      */
     suspend fun write(
         game: Game,
@@ -114,25 +116,27 @@ class GameFolderArt private constructor(
         source: Uri,
     ) = lock.withLock {
         withContext(Dispatchers.IO) {
+            val extension = extensionFor(source) ?: error("Formato de imagem que a pasta não lê")
             val tree = tree() ?: error("Sem pasta de jogos")
             val folder = gamesFolderId(tree, create = true) ?: error("Não consegui criar a pasta _arte/jogos")
             val resolver = appContext.contentResolver
-            val mime = resolver.getType(source) ?: "image/png"
-            val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "png"
-            val old = deleteLocked(tree, folder, game, screen)
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, folder)
-            val created =
-                DocumentsContract.createDocument(resolver, parent, mime, fileName(game.fileName, screen, extension))
+            val finalName = fileName(game.fileName, screen, extension)
+            // Tipo genérico: o provedor não acrescenta extensão, e o nome ".parcial" não é lido como imagem.
+            val partial =
+                DocumentsContract.createDocument(resolver, parent, PARTIAL_MIME, finalName + PARTIAL_SUFFIX)
                     ?: error("Não consegui criar o arquivo")
             try {
                 resolver.openInputStream(source)?.use { input ->
-                    resolver.openOutputStream(created, "wt")?.use { input.copyTo(it) } ?: error("Não consegui gravar")
+                    resolver.openOutputStream(partial, "wt")?.use { input.copyTo(it) } ?: error("Não consegui gravar")
                 } ?: error("Não consegui abrir a imagem")
             } catch (exception: Exception) {
-                runCatching { DocumentsContract.deleteDocument(resolver, created) }
+                runCatching { DocumentsContract.deleteDocument(resolver, partial) }
                 throw exception
             }
-            forget(old + created.toString())
+            val old = deleteLocked(tree, folder, game, screen)
+            val renamed = DocumentsContract.renameDocument(resolver, partial, finalName) ?: partial
+            forget(old + renamed.toString())
             loadLocked()
         }
     }
@@ -159,7 +163,7 @@ class GameFolderArt private constructor(
         val resolver = appContext.contentResolver
         val key = keyOf(game.fileName)
         return ArtPackFiles.children(resolver, tree, folder)
-            .filter { child -> parse(child.name) == (key to screen) }
+            .filter { child -> child.mime != Document.MIME_TYPE_DIR && parse(child.name) == (key to screen) }
             .map { child ->
                 val uri = DocumentsContract.buildDocumentUriUsingTree(tree, child.id)
                 DocumentsContract.deleteDocument(resolver, uri)
@@ -176,10 +180,22 @@ class GameFolderArt private constructor(
     companion object {
         const val GAMES_FOLDER = "jogos"
         private const val SCREEN_SUFFIX = "-tela"
+        private const val PARTIAL_SUFFIX = ".parcial"
+        private const val PARTIAL_MIME = "application/octet-stream"
         private val extensions = setOf("png", "jpg", "jpeg", "webp")
+        private val mimeExtensions = mapOf("image/png" to "png", "image/jpeg" to "jpg", "image/jpg" to "jpg", "image/webp" to "webp")
 
-        /** Permissões pedidas ao escolher a pasta de jogos: leitura e, para a `_arte/jogos`, escrita. */
-        const val TREE_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        /** A extensão de um tipo de imagem que a pasta lê, ou nulo. */
+        fun extensionOf(mime: String?): String? = mimeExtensions[mime?.lowercase()]
+
+        /**
+         * O endereço com a data do arquivo: o mesmo arquivo trocado (pelo PC ou pelo app) tem o mesmo
+         * endereço, e o carregador de imagens mostraria a antiga. O provedor ignora o que vem depois do `#`.
+         */
+        fun versioned(
+            uri: String,
+            modified: Long,
+        ): String = "$uri#v$modified"
 
         @Volatile
         private var instance: GameFolderArt? = null

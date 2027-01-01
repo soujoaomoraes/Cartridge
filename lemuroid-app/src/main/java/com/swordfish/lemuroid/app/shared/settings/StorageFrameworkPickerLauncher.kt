@@ -79,10 +79,11 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
             .filter { it.isReadPermission }
             .filter { it.uri != uri }
             .forEach {
-                contentResolver.releasePersistableUriPermission(
-                    it.uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
+                // Cartridge (spec 0018): solta também a escrita da pasta antiga, quando havia.
+                val flags =
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        (if (it.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+                contentResolver.releasePersistableUriPermission(it.uri, flags)
             }
 
         contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)

@@ -82,6 +82,7 @@ class EditGameViewModel(
 
     private fun folderOf(folder: Map<String, GameFolderArt.Art>): GameFolderArt.Art? {
         val art = folder[GameFolderArt.keyOf(game.fileName)] ?: return null
+        if (!writesToFolder) return art // sem escrita, a arte da pasta não sai daqui (só pelo PC)
         return art.copy(
             cover = art.cover.takeUnless { folderCoverReset },
             screen = art.screen.takeUnless { screenImageReset },
@@ -106,7 +107,9 @@ class EditGameViewModel(
     fun hasCustomScreenImage(
         saved: Map<Int, String>,
         folder: Map<String, GameFolderArt.Art> = emptyMap(),
-    ): Boolean = pickedScreenImage != null || (!screenImageReset && (saved.containsKey(game.id) || folderOf(folder)?.screen != null))
+    ): Boolean =
+        pickedScreenImage != null ||
+            (!screenImageReset && (saved.containsKey(game.id) || (writesToFolder && folderOf(folder)?.screen != null)))
 
     /** As imagens guardadas; a tela as observa para se atualizar quando a pasta termina de ser lida. */
     val savedScreenImages = screenArt?.images
@@ -162,6 +165,7 @@ class EditGameViewModel(
     }
 
     private fun hasFolderArt(screen: Boolean): Boolean {
+        if (!writesToFolder) return false
         val art = folderArt?.art?.value?.get(GameFolderArt.keyOf(game.fileName)) ?: return false
         return if (screen) art.screen != null else art.cover != null
     }
@@ -232,17 +236,21 @@ class EditGameViewModel(
         val resetScreen = screenImageReset
         val resetFolderCover = folderCoverReset
         val folder = folderArt?.takeIf { writesToFolder }
+        // Formato que a pasta não lê (GIF, HEIC...): essa imagem fica no app, como antes.
+        val coverFolder = folder?.takeIf { image != null && it.extensionFor(image) != null }
+        val screenFolder = folder?.takeIf { screenImage != null && it.extensionFor(screenImage) != null } ?: folder?.takeIf { screenImage == null }
         mutableState.update { it.copy(busy = true) }
         viewModelScope.launch {
             try {
-                // Cartridge (spec 0018): as imagens primeiro; se falharem, o banco não muda.
-                saveScreenImage(folder, screenImage, resetScreen)
+                // Cartridge (spec 0018): as imagens primeiro; se falharem, o banco não muda (a imagem do
+                // jogo pode já ter mudado se só a capa falhar).
+                saveScreenImage(screenFolder, screenImage, resetScreen)
                 // Cartridge (spec 0018): com permissão, a capa escolhida vai para a pasta _arte/jogos, e a do
                 // banco volta a ser a do libretro (uma capa guardada no app venceria a da pasta).
                 var draft = updatedGame
                 var appImage = image
-                if (folder != null && image != null) {
-                    folder.write(game, screen = false, source = image)
+                if (coverFolder != null && image != null) {
+                    coverFolder.write(game, screen = false, source = image)
                     appImage = null
                     if (draft.coverFrontUrl?.startsWith("file:") == true) {
                         val original = runCatching { library.resolveDefaultGame(game).coverFrontUrl }.getOrNull()

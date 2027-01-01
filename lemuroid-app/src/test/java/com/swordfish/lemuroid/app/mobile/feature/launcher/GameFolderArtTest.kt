@@ -54,7 +54,37 @@ class GameFolderArtTest {
 
     @Test
     fun coverChosenInTheAppWinsOverTheFolder() {
-        assertEquals("file:///capas/cover_1.png", LauncherArt.coverUrl("file:///capas/cover_1.png", folderCover = "content://arte/x.png"))
+        val app = "file:///storage/Android/data/app/files/custom-covers/cover_1.x.png"
+        assertEquals(app, LauncherArt.coverUrl(app, folderCover = "content://arte/x.png"))
+    }
+
+    @Test
+    fun javaGameIconLosesToTheFolderCover() {
+        // O ícone do .jar também é file:, mas não foi escolhido na tela de edição.
+        val icon = "file:///data/files/${com.swordfish.lemuroid.lib.storage.local.JarInfo.ICONS_DIR}/jogo.png"
+        assertEquals("content://arte/jogo.png", LauncherArt.coverUrl(icon, folderCover = "content://arte/jogo.png"))
+        assertEquals(icon, LauncherArt.coverUrl(icon, folderCover = null))
+        assertEquals(listOf("content://arte/jogo.png"), LauncherArt.bigArt(icon, custom = null, folder = GameFolderArt.Art("content://arte/jogo.png")))
+    }
+
+    @Test
+    fun onlyFormatsTheFolderReadsAreWritten() {
+        assertEquals("png", GameFolderArt.extensionOf("image/png"))
+        assertEquals("jpg", GameFolderArt.extensionOf("image/jpeg"))
+        assertEquals("webp", GameFolderArt.extensionOf("image/webp"))
+        assertNull(GameFolderArt.extensionOf("image/gif"))
+        assertNull(GameFolderArt.extensionOf("image/heic"))
+        assertNull(GameFolderArt.extensionOf(null))
+    }
+
+    @Test
+    fun aFileChangedKeepsTheSameNameButNotTheSameAddress() {
+        assertEquals("content://arte/x.png#v5", GameFolderArt.versioned("content://arte/x.png", 5))
+    }
+
+    @Test
+    fun partialFilesAreNotImages() {
+        assertNull(GameFolderArt.parse("Sonic.png.parcial"))
     }
 
     @Test
