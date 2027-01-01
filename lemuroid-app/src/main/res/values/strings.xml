@@ -308,11 +308,13 @@
     <string name="launcher_search_empty">No games found</string>
     <string name="launcher_key_back">BACK</string>
     <string name="launcher_key_favorited">FAVORITED</string>
+    <string name="launcher_key_edit">EDIT</string>
     <string name="launcher_ps5_games_hint">%1$s · ▼ to choose</string>
     <string name="launcher_ps5_game_position">Game %1$d of %2$d</string>
     <string name="launcher_ps5_play">Play</string>
     <string name="launcher_ps5_favorite">Favorite</string>
     <string name="launcher_ps5_favorited">Favorited</string>
+    <string name="launcher_ps5_edit">Edit</string>
     <string name="launcher_empty_title">No games yet</string>
     <string name="launcher_empty_action">Choose games folder</string>
     <string name="launcher_empty_searching">Looking for games…</string>

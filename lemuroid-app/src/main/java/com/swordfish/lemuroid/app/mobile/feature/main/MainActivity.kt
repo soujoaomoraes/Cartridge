@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.SystemBarStyle
@@ -190,6 +191,10 @@ class MainActivity :
      */
     private val settingsOnly: Boolean get() = intent.hasExtra(LauncherActivity.EXTRA_ROUTE)
 
+    /** Cartridge (spec 0018): aberta só para "Editar jogo"; ao fechar a edição, volta ao tema. */
+    private val editFromLauncher: Boolean
+        get() = intent.getStringExtra(LauncherActivity.EXTRA_ROUTE) == LauncherActivity.ROUTE_EDIT_GAME
+
     /** Cartridge: o launcher abre a biblioteca já na aba pedida. */
     private suspend fun openRouteFromLauncher(navController: NavHostController) {
         val name = intent.getStringExtra(LauncherActivity.EXTRA_ROUTE) ?: return
@@ -197,6 +202,12 @@ class MainActivity :
         if (route == MainRoute.HOME) return
         // Espera o NavHost montar o grafo antes de navegar.
         navController.currentBackStackEntryFlow.first()
+        // Cartridge (spec 0018): "Editar jogo" pedido pelo tema; ao fechar, a tela toda fecha (editFromLauncher).
+        if (route == MainRoute.EDIT_GAME) {
+            val game = intent.getStringExtra(LauncherActivity.EXTRA_GAME) ?: return finish()
+            navController.navigate(MainRoute.EDIT_GAME.route.replace("{game}", Uri.encode(game)))
+            return
+        }
         // Sem o Início na pilha: um "voltar" retorna direto ao launcher.
         navController.navigate(route.route) {
             popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
@@ -308,6 +319,8 @@ class MainActivity :
                     exitTransition = { lemuroidNavigationExitTransition },
                 ) {
                     composable(MainRoute.HOME) {
+                        // Cartridge (spec 0018): aberta só para editar um jogo, a tela Início antiga não aparece por baixo.
+                        if (editFromLauncher) return@composable
                         HomeScreen(
                             navController = navController,
                             commonActions = commonActions,
@@ -485,7 +498,7 @@ class MainActivity :
                                             provider = libretroMetadataProvider,
                                         ),
                                 ),
-                            onDismiss = { navController.popBackStack() },
+                            onDismiss = { if (editFromLauncher) finish() else navController.popBackStack() }, // Cartridge
                         )
                     }
                 }
