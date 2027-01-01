@@ -10,9 +10,13 @@ import com.swordfish.lemuroid.lib.saves.SaveState
 import com.swordfish.lemuroid.lib.saves.SavesCoherencyEngine
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
+import com.swordfish.libretrodroid.LibretroDroid
 import com.swordfish.libretrodroid.session.LibretroDroidSession
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -27,7 +31,26 @@ class CaboSession(
     private val game: Game,
     private val savesManager: SavesManager,
     private val statesManager: StatesManager,
+    private val roms: CaboRoms? = null, // Cartridge (spec 0017, passo 4): jogos diferentes
+    private val scope: CoroutineScope? = null, // onde roda a troca de ROMs durante a partida
 ) {
+    /** Como terminou a tentativa de criar ou entrar na partida. */
+    sealed interface Start {
+        data object Started : Start
+
+        /** Não deu para ler o jogo deste celular: não entra, para não estragá-lo na saída. */
+        data object ReadFailed : Start
+
+        /** O dono não tem o jogo deste celular. */
+        data object FriendLacksYourGame : Start
+
+        /** Este celular não tem o jogo do dono. */
+        data class YouLackFriendsGame(val title: String, val code: String) : Start
+
+        /** O dono não terminou de procurar o jogo a tempo. */
+        data object NoAnswer : Start
+    }
+
     /** Só o dono: o próprio jogo já está no GBA 1 (antes disso, gravar o GBA 1 apagaria o progresso). */
     @Volatile
     private var hostGameLoaded = false
@@ -40,20 +63,113 @@ class CaboSession(
     suspend fun start(
         request: CaboLink.Request,
         gameId: String,
-    ): Boolean {
+    ): Start {
         val entry =
             runCatching { ownEntry() }
                 .onFailure { Timber.e(it, "cabo: não consegui ler o jogo deste celular") }
-                .getOrNull() ?: return false
+                .getOrNull() ?: return Start.ReadFailed
+        // A ROM deste celular, para jogar com quem tem outro jogo. Sem ela, só o mesmo jogo (como antes).
+        val rom = roms?.read(game)
+        val romId = rom?.let { RomFingerprint.of(it) }
+        if (rom != null && romId != null) LibretroDroid.caboPrepareRom(romId.text, rom)
         when (request) {
             is CaboLink.Request.Host -> {
                 hostGameLoaded = loadHostGame(entry)
-                CartridgeNetplay.host(appContext, game, gameId)
+                if (romId != null) serveRoms(romId)
+                CartridgeNetplay.host(appContext, game, gameId, romId?.text.orEmpty())
             }
-            is CaboLink.Request.Join ->
-                CartridgeNetplay.join(game, request.address, request.port, gameId, entry)
+            is CaboLink.Request.Join -> {
+                if (romId != null) {
+                    val ready = prepareFriendsRoms(request, romId)
+                    if (ready != Start.Started) return ready
+                }
+                CartridgeNetplay.join(game, request.address, request.port, gameId, entry, romId?.text.orEmpty())
+            }
         }
-        return true
+        return Start.Started
+    }
+
+    /** O jogo fechou: solta as ROMs preparadas (cada uma ocupa até 32 MB). */
+    fun close() {
+        runCatching { LibretroDroid.caboClearRoms() }
+    }
+
+    // Dono: responde a quem pergunta com as ROMs que tem e procura na biblioteca cada ROM perguntada.
+    private fun serveRoms(own: RomFingerprint.Id) {
+        var info = CaboMatchInfo(base = own.text, ready = setOf(own.text))
+        LibretroDroid.netplaySetMatchInfo(info.text())
+        scope?.launch(Dispatchers.IO) {
+            while (isActive) {
+                for (asked in LibretroDroid.netplayTakeQueries().orEmpty().distinct()) {
+                    if (info.answerFor(asked) != CaboMatchInfo.Answer.PENDING) continue
+                    val id = RomFingerprint.parse(asked)
+                    val bytes = id?.let { roms?.find(it) }
+                    if (bytes != null) LibretroDroid.caboPrepareRom(asked, bytes)
+                    info = info.withAnswer(asked, found = bytes != null)
+                    LibretroDroid.netplaySetMatchInfo(info.text())
+                }
+                delay(QUERY_POLL_MILLIS)
+            }
+        }
+    }
+
+    // Convidado: pergunta ao dono até ele dizer se tem o jogo deste celular, prepara as ROMs dos
+    // GBAs do dono e continua preparando as de quem entrar depois (o motor troca na hora certa).
+    private suspend fun prepareFriendsRoms(
+        request: CaboLink.Request.Join,
+        own: RomFingerprint.Id,
+    ): Start {
+        val tried = mutableMapOf(own.text to true)
+        var info: CaboMatchInfo? = null
+        val deadline = System.currentTimeMillis() + ANSWER_TIMEOUT_MILLIS
+        while (System.currentTimeMillis() < deadline) {
+            val current = ask(request, own) ?: break // dono sem pergunta (versão antiga): o motor avisa
+            info = current
+            if (current.answerFor(own.text) != CaboMatchInfo.Answer.PENDING) break
+            delay(ANSWER_POLL_MILLIS)
+        }
+        if (info == null) return Start.Started
+        when (info.answerFor(own.text)) {
+            CaboMatchInfo.Answer.MISSING -> return Start.FriendLacksYourGame
+            CaboMatchInfo.Answer.PENDING -> return Start.NoAnswer
+            CaboMatchInfo.Answer.READY -> Unit
+        }
+        if (!prepare(info.base, tried)) {
+            val base = RomFingerprint.parse(info.base)
+            return Start.YouLackFriendsGame(base?.title.orEmpty(), base?.code.orEmpty())
+        }
+        info.ready.forEach { prepare(it, tried) }
+        scope?.launch(Dispatchers.IO) {
+            while (isActive) {
+                delay(REFRESH_MILLIS)
+                if (!CartridgeNetplay.status.value.active) continue
+                ask(request, own)?.ready?.forEach { prepare(it, tried) }
+            }
+        }
+        return Start.Started
+    }
+
+    private suspend fun ask(
+        request: CaboLink.Request.Join,
+        own: RomFingerprint.Id,
+    ): CaboMatchInfo? =
+        withContext(Dispatchers.IO) {
+            runCatching { LibretroDroid.netplayQuery(request.address.trim(), request.port, own.text) }
+                .getOrNull()
+                ?.let { CaboMatchInfo.parse(it) }
+        }
+
+    // Prepara a ROM [romId] se este celular a tiver. Cada ROM é procurada uma vez só (procurar lê o
+    // começo de todos os jogos de GBA): a que falta não é procurada de novo a cada segundo.
+    private suspend fun prepare(
+        romId: String,
+        tried: MutableMap<String, Boolean>,
+    ): Boolean {
+        tried[romId]?.let { return it }
+        val bytes = RomFingerprint.parse(romId)?.let { roms?.find(it) }
+        if (bytes != null) LibretroDroid.caboPrepareRom(romId, bytes)
+        tried[romId] = bytes != null
+        return bytes != null
     }
 
     // O estado automático com as regras do jogo normal; sem ele, o save. Falha de leitura sobe.
@@ -120,5 +236,9 @@ class CaboSession(
     private companion object {
         const val LOAD_TRIES = 30
         const val LOAD_WAIT_MILLIS = 100L
+        const val QUERY_POLL_MILLIS = 200L
+        const val ANSWER_POLL_MILLIS = 300L
+        const val ANSWER_TIMEOUT_MILLIS = 10_000L
+        const val REFRESH_MILLIS = 1_000L
     }
 }

@@ -24,7 +24,7 @@ index b835e3a..9d4b1e0 100644
      Core(const std::string& soCorePath);
      ~Core();
 diff --git a/libretrodroid/src/main/cpp/libretrodroid.cpp b/libretrodroid/src/main/cpp/libretrodroid.cpp
-index b916a41..fe966b0 100644
+index b916a41..831ad63 100644
 --- a/libretrodroid/src/main/cpp/libretrodroid.cpp
 +++ b/libretrodroid/src/main/cpp/libretrodroid.cpp
 @@ -632,6 +632,13 @@ void LibretroDroid::prepareNetplayHooks() {
@@ -86,14 +86,6 @@ index b916a41..fe966b0 100644
  }
  
  bool LibretroDroid::caboLoad(int gba, int kind, const int8_t* data, size_t size) {
-@@ -697,6 +727,7 @@ bool LibretroDroid::caboDump(int gba, std::vector<int8_t>& state, std::vector<in
- 
- void LibretroDroid::netplayStop() {
-     netplay.stop();
-+    caboClearRoms();  // Cartridge (spec 0017, passo 4): as ROMs preparadas ocupam memória
- }
- 
- Netplay::Info LibretroDroid::netplayInfo() {
 diff --git a/libretrodroid/src/main/cpp/libretrodroid.h b/libretrodroid/src/main/cpp/libretrodroid.h
 index 727bbb8..013e942 100644
 --- a/libretrodroid/src/main/cpp/libretrodroid.h

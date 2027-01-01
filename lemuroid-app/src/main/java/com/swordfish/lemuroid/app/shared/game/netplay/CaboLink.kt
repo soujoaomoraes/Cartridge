@@ -42,9 +42,10 @@ object CaboLink {
     fun isAvailable(systemId: String): Boolean = systemId == SystemID.GBA.dbname
 
     /**
-     * Nome da partida de cabo: o número de GBAs vai no começo (`cabo2:gba/<título>`), para o
-     * convidado saber quantos GBAs abrir antes de entrar e para o nome nunca ser cortado no anúncio
-     * da rede (o título longo é cortado no fim). Partida normal e de cabo nunca se misturam.
+     * Nome da partida de cabo: o número de GBAs vai no começo (`cabo2:gba`), para o convidado saber
+     * quantos GBAs abrir antes de entrar. Sem o título desde a spec 0017 (passo 4): cada um pode
+     * levar outro jogo, e as ROMs são combinadas pela pergunta ao dono ([CaboSession]).
+     * Partida normal e de cabo nunca se misturam.
      */
     fun gameId(
         baseGameId: String,

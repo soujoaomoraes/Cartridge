@@ -404,6 +404,10 @@
     <string name="cartridge_netplay_status_waiting">Waiting for friends · %1$d playing</string>
     <string name="cartridge_netplay_status_playing">Connected · you are player %1$d · %2$d playing</string>
     <string name="cartridge_cabo_link_error_entry">The other phone could not put your game in the match (match full or a different game). Your game is unchanged.</string>
+    <string name="cartridge_cabo_link_error_rom">This phone is missing the game of one of the GBAs in the match.</string>
+    <string name="cartridge_cabo_link_friend_lacks">Your friend does not have your game. Put the same ROM in their games folder.</string>
+    <string name="cartridge_cabo_link_you_lack">You do not have your friend\'s game: %1$s (%2$s). Put the same ROM in your games folder.</string>
+    <string name="cartridge_cabo_link_no_answer">Your friend is still looking for your game. Try again.</string>
     <string name="cartridge_cabo_link_read_failed">Could not read your game; the match was not opened so it does not get damaged.</string>
     <string name="cartridge_cabo_link_full">This link cable match already has all %1$d GBAs taken. You left it.</string>
     <string name="cartridge_drive_synced_before_game">Newer save brought from Google Drive.</string>
