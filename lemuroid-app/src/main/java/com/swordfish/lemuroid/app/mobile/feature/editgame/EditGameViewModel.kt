@@ -69,15 +69,14 @@ class EditGameViewModel(
     var pickedScreenImage by savedState.saveable { mutableStateOf<String?>(null) }
     var screenImageReset by savedState.saveable { mutableStateOf(false) }
 
-    /** O que aparece como imagem do jogo agora: a escolhida › a guardada › a do libretro. */
-    val screenImage: List<String>
-        get() {
-            val saved = if (screenImageReset) null else screenArt?.images?.value?.get(game.id)
-            return LauncherArt.bigArt(gameWithArtwork.coverFrontUrl, pickedScreenImage ?: saved)
-        }
+    /** O que aparece como imagem do jogo agora: a escolhida › a guardada ([saved], observada pela tela) › a do libretro. */
+    fun screenImage(saved: Map<Int, String>): List<String> {
+        val kept = if (screenImageReset) null else saved[game.id]
+        return LauncherArt.bigArt(gameWithArtwork.coverFrontUrl, pickedScreenImage ?: kept)
+    }
 
-    val hasCustomScreenImage: Boolean
-        get() = pickedScreenImage != null || (!screenImageReset && screenArt?.images?.value?.containsKey(game.id) == true)
+    fun hasCustomScreenImage(saved: Map<Int, String>): Boolean =
+        pickedScreenImage != null || (!screenImageReset && saved.containsKey(game.id))
 
     /** As imagens guardadas; a tela as observa para se atualizar quando a pasta termina de ser lida. */
     val savedScreenImages = screenArt?.images
@@ -194,9 +193,9 @@ class EditGameViewModel(
         mutableState.update { it.copy(busy = true) }
         viewModelScope.launch {
             try {
-                library.updateGamePresentation(game, updatedGame, image)
-                // Cartridge (spec 0018): a imagem do jogo, guardada à parte da capa.
+                // Cartridge (spec 0018): a imagem do jogo primeiro; se ela falhar, nada fica salvo pela metade.
                 if (screenImage != null) screenArt?.import(game.id, screenImage) else if (resetScreen) screenArt?.reset(game.id)
+                library.updateGamePresentation(game, updatedGame, image)
                 mutableState.update { it.copy(shouldDismiss = true) }
             } catch (exception: Exception) {
                 Timber.e(exception, "Could not save game")

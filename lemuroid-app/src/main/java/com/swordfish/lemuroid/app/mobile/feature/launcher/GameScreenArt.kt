@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -27,13 +29,16 @@ class GameScreenArt private constructor(
     private val mutableImages = MutableStateFlow<Map<Int, String>>(emptyMap())
     val images: StateFlow<Map<Int, String>> = mutableImages.asStateFlow()
 
-    @Volatile
     private var loaded = false
+    private val lock = Mutex() // ler a pasta, gravar e apagar nunca se cruzam
 
-    private fun folder(): File = File(appContext.getExternalFilesDir(null), FOLDER).apply { mkdirs() }
+    // Sem o armazenamento externo (raro), a pasta interna do app.
+    private fun folder(): File = File(appContext.getExternalFilesDir(null) ?: appContext.filesDir, FOLDER).apply { mkdirs() }
 
     /** Lê a pasta uma vez por processo. */
-    suspend fun load() {
+    suspend fun load() = lock.withLock { loadLocked() }
+
+    private suspend fun loadLocked() {
         if (loaded) return
         withContext(Dispatchers.IO) {
             val dir = folder()
@@ -46,11 +51,18 @@ class GameScreenArt private constructor(
     suspend fun import(
         gameId: Int,
         source: Uri,
-    ) = withContext(Dispatchers.IO) {
-        load()
+    ) = lock.withLock {
+        loadLocked()
+        withContext(Dispatchers.IO) { importLocked(gameId, source) }
+    }
+
+    private fun importLocked(
+        gameId: Int,
+        source: Uri,
+    ) {
         val extension =
             MimeTypeMap.getSingleton().getExtensionFromMimeType(appContext.contentResolver.getType(source)) ?: "png"
-        val file = File(folder(), "$PREFIX$gameId.${UUID.randomUUID()}.$extension")
+        val file = File(folder(), "$PREFIX$gameId.${System.currentTimeMillis()}-${UUID.randomUUID()}.$extension")
         try {
             appContext.contentResolver.openInputStream(source)?.use { input ->
                 file.outputStream().use { input.copyTo(it) }
@@ -65,9 +77,9 @@ class GameScreenArt private constructor(
 
     /** Volta à imagem original (a do libretro). */
     suspend fun reset(gameId: Int) =
-        withContext(Dispatchers.IO) {
-            load()
-            deleteFiles(gameId, keep = null)
+        lock.withLock {
+            loadLocked()
+            withContext(Dispatchers.IO) { deleteFiles(gameId, keep = null) }
             mutableImages.update { it - gameId }
         }
 
@@ -90,7 +102,7 @@ class GameScreenArt private constructor(
                 instance ?: GameScreenArt(context.applicationContext).also { instance = it }
             }
 
-        /** Jogo de cada arquivo da pasta (nomes fora do padrão são ignorados). */
+        /** Jogo de cada arquivo da pasta (nomes fora do padrão são ignorados); com duas, vale a mais nova. */
         fun index(
             names: List<String>,
             folder: String,

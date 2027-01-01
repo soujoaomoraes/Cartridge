@@ -106,7 +106,6 @@ private fun EditGameScreenContent(
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             uri?.let { viewModel.pickScreenImage(it.toString()) }
         }
-    viewModel.savedScreenImages?.collectAsState()?.value
     LemuroidScaffold(
         modifier = Modifier.fillMaxSize(),
         title = { Text(stringResource(R.string.game_context_menu_edit)) },
@@ -152,9 +151,10 @@ private fun EditGameScreenContent(
                 )
                 EditGameDetails(
                     screenImage = { // Cartridge (spec 0018)
+                        val saved = viewModel.savedScreenImages?.collectAsState()?.value.orEmpty()
                         EditGameScreenImage(
-                            images = viewModel.screenImage,
-                            custom = viewModel.hasCustomScreenImage,
+                            images = viewModel.screenImage(saved),
+                            custom = viewModel.hasCustomScreenImage(saved),
                             enabled = !state.busy,
                             onPick = { screenImagePicker.launch("image/*") },
                             onReset = viewModel::resetScreenImage,

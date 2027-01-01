@@ -35,4 +35,15 @@ class GameScreenArtTest {
             )
         assertEquals(mapOf(12 to "file:///imagens/tela_12.aaaa.png", 7 to "file:///imagens/tela_7.bbbb.jpg"), index)
     }
+
+    @Test
+    fun twoImagesForTheSameGameKeepTheNewest() {
+        // O app pode morrer entre gravar a nova e apagar a antiga: o nome começa pela hora da gravação.
+        val index =
+            GameScreenArt.index(
+                listOf("tela_3.1800000000000-bbbb.png", "tela_3.1700000000000-zzzz.png"),
+                folder = "/imagens",
+            )
+        assertEquals(mapOf(3 to "file:///imagens/tela_3.1800000000000-bbbb.png"), index)
+    }
 }
