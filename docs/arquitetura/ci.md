@@ -4,7 +4,7 @@ Três workflows em `.github/workflows/`, todos grátis (repo público, cota do G
 
 | Workflow | Quando roda | O que faz |
 |---|---|---|
-| `checkstyle.yml` ("Checkstyle") | push e PR para o `master` | ktlint do `cartridge-cores`, testes de unidade e APK `freeDynamicDebug` |
+| `checkstyle.yml` ("Checkstyle") | push e PR para o `master` | ktlint do `cartridge-cores`, testes de unidade e APK `freeDynamicDebug` (guardado como artefato `apk-debug` por 3 dias, para instalar nos celulares de teste) |
 | `libretrodroid.yml` ("LibretroDroid (Cartridge)") | push que mexa em `cartridge-libretrodroid`, na ação ou no `deps.kt` | teste do jogo com amigos (`testar.sh`) e o motor como artefato Maven |
 | `nucleos.yml` ("Núcleos (Cartridge)") | manual, ou push que mexa no próprio arquivo | compila os núcleos TIC-80 e FAKE-08 (ver `nucleos.md`) |
 | `publish.yml` (herdado do Lemuroid) | tag (menos `nucleos-*`) | APK de release; ainda precisa da chave de assinatura (passo 7 do `CLAUDE.md`) |
