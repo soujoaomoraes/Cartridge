@@ -67,6 +67,10 @@ interface GameDao {
     @Query("SELECT * FROM games WHERE systemId IN (:systemIds) ORDER BY title ASC, id DESC")
     fun selectBySystems(systemIds: List<String>): PagingSource<Int, Game>
 
+    // Cartridge (spec 0017, passo 4): os jogos de um console, para achar a ROM do amigo no cabo link.
+    @Query("SELECT * FROM games WHERE systemId = :systemId")
+    suspend fun selectAllBySystem(systemId: String): List<Game>
+
     @Query("SELECT DISTINCT systemId FROM games ORDER BY systemId ASC")
     suspend fun selectSystems(): List<String>
 

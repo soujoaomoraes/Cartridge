@@ -29,6 +29,8 @@ import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.game.netplay.CaboLink
+import com.swordfish.lemuroid.app.shared.game.netplay.CaboRoms
+import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.app.shared.game.netplay.CaboSaves
 import com.swordfish.lemuroid.app.shared.game.netplay.CaboSession
 import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
@@ -73,6 +75,7 @@ class BaseGameScreenViewModel(
     gameLoader: GameLoader,
     requestLoadSave: Boolean,
     private val caboLinkRequest: CaboLink.Request? = null, // Cartridge (spec 0016)
+    retrogradeDb: RetrogradeDatabase? = null, // Cartridge (spec 0017, passo 4): achar a ROM do amigo
 ) : ViewModel() {
     private val sideEffects = GameViewModelSideEffects(viewModelScope)
     internal val tilt = GameViewModelTilt(appContext, settingsManager)
@@ -121,7 +124,9 @@ class BaseGameScreenViewModel(
 
     // Cartridge (spec 0017): o jogo de cada um no cabo link.
     private val caboSession =
-        caboLinkRequest?.let { CaboSession(appContext, game, savesManager, statesManager) }
+        caboLinkRequest?.let {
+            CaboSession(appContext, game, savesManager, statesManager, retrogradeDb?.let { CaboRoms(appContext, it) }, viewModelScope)
+        }
 
     private val mutableState = MutableStateFlow(GameState())
     val state = mutableState.asStateFlow()
@@ -156,12 +161,16 @@ class BaseGameScreenViewModel(
     // aceitar (ou criar a partida, no caso do dono).
     private suspend fun startCaboLink(game: Game): Unit? {
         val request = caboLinkRequest ?: return null
-        val gameId = CaboLink.gameId(CartridgeNetplay.gameId(game), request.players)
+        // Cartridge (spec 0017, passo 4): sem o título, para jogos diferentes (Fire Red × Leaf Green).
+        val gameId = CaboLink.gameId(game.systemId, request.players)
         mutableState.update { it.copy(connecting = true) }
-        val started = runCatching { caboSession?.start(request, gameId) == true }.getOrDefault(false)
-        if (!started) {
+        val started =
+            runCatching { caboSession?.start(request, gameId) }
+                .onFailure { Timber.e(it, "cabo: não deu para começar") }
+                .getOrNull() ?: CaboSession.Start.ReadFailed
+        if (started != CaboSession.Start.Started) {
             mutableState.update { it.copy(connecting = false) }
-            sideEffects.showToast(appContext.getString(R.string.cartridge_cabo_link_read_failed))
+            sideEffects.showToast(caboStartMessage(started))
             return Unit
         }
         // Sem resposta do dono em 30 s (jogo dele parado no menu, rede ruim): desiste e avisa.
@@ -237,7 +246,18 @@ class BaseGameScreenViewModel(
         return false
     }
 
+    // Cartridge (spec 0017, passo 4): por que não deu para entrar no cabo.
+    private fun caboStartMessage(start: CaboSession.Start): String =
+        when (start) {
+            is CaboSession.Start.YouLackFriendsGame ->
+                appContext.getString(R.string.cartridge_cabo_link_you_lack, start.title, start.code)
+            CaboSession.Start.FriendLacksYourGame -> appContext.getString(R.string.cartridge_cabo_link_friend_lacks)
+            CaboSession.Start.NoAnswer -> appContext.getString(R.string.cartridge_cabo_link_no_answer)
+            else -> appContext.getString(R.string.cartridge_cabo_link_read_failed)
+        }
+
     override fun onCleared() {
+        caboSession?.close() // Cartridge (spec 0017, passo 4)
         CartridgeNetplay.leave() // Cartridge
         super.onCleared()
     }

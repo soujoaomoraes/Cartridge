@@ -26,6 +26,7 @@ import com.swordfish.lemuroid.app.shared.ImmersiveActivity
 import com.swordfish.lemuroid.app.shared.coreoptions.CoreOption
 import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
 import com.swordfish.lemuroid.app.shared.game.netplay.CaboLink
+import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelSideEffects
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.rumble.RumbleManager
@@ -89,6 +90,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     @Inject
     lateinit var sharedPreferences: SharedPreferencesProvider
 
+    @Inject
+    lateinit var retrogradeDb: RetrogradeDatabase // Cartridge (spec 0017, passo 4)
+
     private lateinit var baseGameScreenViewModel: BaseGameScreenViewModel
 
     private val startGameTime = System.currentTimeMillis()
@@ -125,6 +129,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                         gameLoader,
                         loadSave,
                         caboLink, // Cartridge (spec 0016)
+                        retrogradeDb, // Cartridge (spec 0017, passo 4)
                     )
                 }
             }

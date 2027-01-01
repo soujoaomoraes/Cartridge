@@ -137,7 +137,7 @@ private fun NewCableMatch(
     onChoice: (CaboLink.Request?) -> Unit,
 ) {
     val context = LocalContext.current
-    val gameIds = remember(game.id) { CaboLink.gameIds(CartridgeNetplay.gameId(game)) }
+    val gameIds = remember(game.id) { CaboLink.gameIds(game.systemId) } // Cartridge (spec 0017, passo 4): qualquer jogo de GBA
     val found by remember(gameIds) { NetplayDiscovery.discover(context.applicationContext, gameIds) }
         .collectAsState(initial = emptyList())
 

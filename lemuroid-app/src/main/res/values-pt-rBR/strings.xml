@@ -334,6 +334,10 @@
     <string name="cartridge_netplay_status_waiting">Esperando os amigos · %1$d jogando</string>
     <string name="cartridge_netplay_status_playing">Conectado · você é o jogador %1$d · %2$d jogando</string>
     <string name="cartridge_cabo_link_error_entry">O outro celular não conseguiu pôr o seu jogo na partida (partida cheia ou jogo diferente). O seu jogo continua como estava.</string>
+    <string name="cartridge_cabo_link_error_rom">Falta o jogo de um dos GBAs da partida neste celular.</string>
+    <string name="cartridge_cabo_link_friend_lacks">Seu amigo não tem o seu jogo. Coloque a mesma ROM na pasta de jogos dele.</string>
+    <string name="cartridge_cabo_link_you_lack">Você não tem o jogo do seu amigo: %1$s (%2$s). Coloque a mesma ROM na sua pasta de jogos.</string>
+    <string name="cartridge_cabo_link_no_answer">Seu amigo ainda está procurando o seu jogo. Tente de novo.</string>
     <string name="cartridge_cabo_link_read_failed">Não consegui ler o seu jogo; a partida não foi aberta para não estragá-lo.</string>
     <string name="cartridge_cabo_link_full">Esta partida de cabo já tem os %1$d GBAs ocupados. Você saiu dela.</string>
     <string name="cartridge_drive_synced_before_game">Save mais novo trazido do Google Drive.</string>

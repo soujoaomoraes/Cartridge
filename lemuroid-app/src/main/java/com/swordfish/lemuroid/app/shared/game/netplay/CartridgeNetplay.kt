@@ -68,7 +68,8 @@ object CartridgeNetplay {
     enum class Phase { OFF, CONNECTING, WAITING, RUNNING, FAILED }
 
     // Na mesma ordem do motor (netplay.h). ENTRY_REFUSED: cabo link, o dono não conseguiu pôr o jogo de quem entra (spec 0017).
-    enum class Error { NONE, PORT_BUSY, NOT_FOUND, CONNECTION_LOST, DIFFERENT_GAME, FULL, DIFFERENT_VERSION, STATE_FAILED, ENTRY_REFUSED }
+    // ROM_MISSING: cabo com jogos diferentes, falta a ROM de algum GBA (spec 0017, passo 4).
+    enum class Error { NONE, PORT_BUSY, NOT_FOUND, CONNECTION_LOST, DIFFERENT_GAME, FULL, DIFFERENT_VERSION, STATE_FAILED, ENTRY_REFUSED, ROM_MISSING }
 
     data class Status(
         val phase: Phase = Phase.OFF,
@@ -137,12 +138,13 @@ object CartridgeNetplay {
         context: Context,
         game: Game,
         gameId: String = gameId(game), // Cartridge (spec 0016): o cabo link usa um nome próprio
+        romId: String = "", // Cartridge (spec 0017, passo 4): a ROM do jogo aberto, no cabo
     ) {
         val appContext = context.applicationContext
         scope.launch {
             stopNative()
             hosting = true
-            LibretroDroid.netplayHost(PORT, gameId)
+            if (romId.isNotEmpty()) LibretroDroid.netplayHostWithRom(PORT, gameId, romId) else LibretroDroid.netplayHost(PORT, gameId)
             val started = readStatus()
             if (started.phase == Phase.FAILED) {
                 mutableStatus.value = started
@@ -161,12 +163,13 @@ object CartridgeNetplay {
         port: Int = PORT,
         gameId: String = gameId(game), // Cartridge (spec 0016): o cabo link usa um nome próprio
         entry: CaboSaves.Entry? = null, // Cartridge (spec 0017): o jogo de quem entra no cabo link
+        romId: String = "", // Cartridge (spec 0017, passo 4): a ROM do jogo de quem entra
     ) {
         scope.launch {
             stopNative()
             hosting = false
             if (entry != null) {
-                LibretroDroid.netplayJoinWithEntry(address.trim(), port, gameId, entry.kind, entry.data)
+                LibretroDroid.netplayJoinWithRom(address.trim(), port, gameId, entry.kind, entry.data, romId)
             } else {
                 LibretroDroid.netplayJoin(address.trim(), port, gameId)
             }

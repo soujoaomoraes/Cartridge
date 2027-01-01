@@ -60,7 +60,8 @@ public:
     static constexpr uint32_t MAX_DELAY = 8;
     static constexpr uint32_t HASH_INTERVAL = 120;
     static constexpr unsigned MAX_PLAYERS = 4;
-    static constexpr uint32_t PROTOCOL = 4;  // 4: HELLO com a entrada do convidado (cabo link, spec 0017)
+    // 4: HELLO com a entrada do convidado; 5: QUERY/INFO e a ROM de quem entra (cabo link, spec 0017)
+    static constexpr uint32_t PROTOCOL = 5;
     static constexpr int PINGS = 5;  // idas e voltas medidas quando um convidado chega
     static constexpr int DROP_AFTER_SECONDS = 60;
 
@@ -75,6 +76,7 @@ public:
         DIFFERENT_VERSION = 6,
         STATE_FAILED = 7,
         ENTRY_REFUSED = 8,  // cabo link: o jogo de quem chega não entrou no GBA dele (spec 0017)
+        ROM_MISSING = 9,    // cabo link: o dono não tem a ROM do jogo de quem chega (spec 0017, passo 4)
     };
 
     /** O que a partida precisa do emulador. Tudo é chamado na linha do núcleo. */
@@ -88,6 +90,9 @@ public:
         // Cabo link (spec 0017): aplica no jogo do dono a entrada de quem chega ao jogador slot
         // (1 a 3), antes de tirar o estado da partida. Vazio: a partida ignora as entradas.
         std::function<bool(int slot, int kind, const std::vector<int8_t>& data)> loadEntry;
+        // Cabo link com jogos diferentes (passo 4): põe no GBA slot a ROM romId (a identidade que o app
+        // deu), antes da entrada. false: o dono não tem essa ROM. Vazio: a identidade é ignorada.
+        std::function<bool(int slot, const std::string& romId)> loadRom;
     };
 
     struct Info {
@@ -99,17 +104,33 @@ public:
         uint32_t desyncFrame = 0;
         int error = NONE;
         uint32_t delay = 0;   // margem em quadros entre apertar e valer
+        int connections = 0;  // dono: conexões abertas (jogadores e perguntas ainda não fechadas)
     };
 
     ~Netplay() { stop(); }
 
-    void host(int port, const std::string& gameId);
+    // romId: a ROM do jogo aberto (cabo link com jogos diferentes, spec 0017 passo 4); vazio: não usa.
+    void host(int port, const std::string& gameId, const std::string& romId = "");
     /**
      * entryKind e entry: a entrada do convidado, levada no HELLO e aplicada pelo dono quando ele
      * entra (Core::loadEntry). No cabo link é o estado (0) ou o save (1) do GBA dele; -1, nenhuma.
      */
     void join(const std::string& address, int port, const std::string& gameId,
-              int entryKind = -1, std::vector<int8_t> entry = {});
+              int entryKind = -1, std::vector<int8_t> entry = {}, const std::string& romId = "");
+
+    /**
+     * Cabo link com jogos diferentes (spec 0017, passo 4). Dono: o texto que responde às perguntas
+     * (o app diz nele a ROM de cada GBA), e as identidades de ROM perguntadas desde a última vez.
+     */
+    void setMatchInfo(const std::string& text);
+    std::vector<std::string> takeQueries();
+
+    /**
+     * Antes de entrar (sem ocupar vaga): pergunta ao dono que jogos a partida usa, levando a identidade
+     * da ROM de quem pergunta. Bloqueia até timeoutMs; true com a resposta do dono em reply.
+     */
+    static bool query(const std::string& address, int port, const std::string& romId, std::string& reply,
+                      int timeoutMs = 3000);
     void stop();
 
     /**
@@ -147,6 +168,8 @@ private:
         DESYNC = 7,   // convidado → dono: quadro em que deu diferente
         PING = 8,     // dono → convidado: hora do envio (medir a rede)
         PONG = 9,     // convidado → dono: a mesma hora, de volta
+        QUERY = 10,   // quem vai entrar → dono: versão, identidade da ROM (só pergunta, não entra)
+        INFO = 11,    // dono → quem perguntou: o texto do app sobre a partida
     };
 
     struct Peer {
@@ -159,6 +182,7 @@ private:
         double rttMs = 0;        // a pior delas
         int entryKind = -1;      // a entrada que veio no HELLO (aplicada uma vez, ao entrar)
         std::vector<int8_t> entry;
+        std::string romId;       // a ROM do jogo dele (cabo link, passo 4); vazio: a do dono
         std::map<uint32_t, NetplayPad> inputs;
         std::mutex sendMutex;
         std::thread reader;
@@ -170,9 +194,11 @@ private:
         uint32_t delay = 0;
         std::vector<int8_t> state;
         std::vector<int8_t> sram;
+        std::vector<std::string> roms;  // a ROM de cada GBA no dono (vazio: não usa)
     };
 
     void acceptLoop();
+    void reapClosed();  // dono: fecha as conexões que acabaram e não ocupam vaga (perguntas, recusados)
     void peerLoop(std::shared_ptr<Peer> peer);
     void guestLoop(std::string address, int port);
     bool hostBeforeFrame(const Core& core);
@@ -193,6 +219,11 @@ private:
     std::string gameId;
     int entryKind = -1;               // convidado: a entrada que vai no HELLO
     std::vector<int8_t> entry;
+    std::string romId;                // a ROM do jogo aberto (o convidado a leva no HELLO)
+    std::string slotRoms[MAX_PLAYERS];  // a ROM de cada GBA (só na linha do jogo)
+    std::string matchInfo;            // dono: a resposta às perguntas (protegido por mutex)
+    std::vector<std::string> queries; // dono: ROMs perguntadas, para o app (protegido por mutex)
+    bool resendState = false;         // dono: trocou a ROM de um GBA sem ninguém entrar; todos recarregam
     int listenFd = -1;
     std::thread worker;
 
