@@ -79,6 +79,7 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHints
 import com.swordfish.lemuroid.app.mobile.feature.launcher.label
 import com.swordfish.lemuroid.app.mobile.feature.launcher.onClick
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
+import com.swordfish.lemuroid.app.mobile.feature.launcher.gameBigArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
@@ -228,7 +229,7 @@ object Ps3Theme : LauncherTheme {
         colors: Ps3Colors,
     ) {
         Crossfade(targetState = game, animationSpec = tween(WALLPAPER_FADE_MILLIS), label = "ps3Game") { current ->
-            FallbackImage(LauncherArt.bigArt(current.coverFrontUrl), Modifier.fillMaxSize())
+            FallbackImage(gameBigArt(current), Modifier.fillMaxSize())
         }
         Veil(colors)
     }

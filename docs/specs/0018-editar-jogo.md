@@ -36,4 +36,5 @@ Jogo que o banco do libretro não reconhece (tradução, hack, jogo caseiro) fic
 
 ## Histórico
 - 2027-01-01: pedido do João durante o teste do cabo link (as traduções de Fire Red e Leaf Green não têm capa); nome "Editar jogo" e pasta para alteração em massa combinados com ele. Fica para depois do passo 2 da spec 0017.
+- 2027-01-01: imagem do jogo separada da capa (PR da branch `cartridge/spec-0018-imagem-do-jogo`): na tela de edição, acima do nome, com "Voltar à imagem original"; guardada em `imagens-do-jogo/tela_<id>.<uuid>.<ext>` (pasta do app, sem mexer no banco); ordem no launcher: escolhida › tela de título do libretro › capa (`GameScreenArt`, `LauncherArt.bigArt(url, custom)`). Falta a pasta `_arte/jogos`.
 - 2027-01-01: parte 1 feita (PR #114): a tela "Editar jogo" do Lemuroid aberta pelo tema (`LauncherActivity.editGame` abre o `MainActivity` com a rota `EDIT_GAME` e o jogo; ao fechar, volta ao tema). A edição sobrevive a uma nova leitura da pasta (o app só atualiza a hora dos jogos que já conhece). **Testada pelo João no Moto: deu certo.**
