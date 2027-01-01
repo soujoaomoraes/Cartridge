@@ -1,6 +1,6 @@
 # Spec 0017: cabo link com o save de cada um e jogos diferentes
 
-**Status:** passos 1 a 5 feitos; passo 6: documentação feita, falta a Release v1.4.0 (pede OK do João). **Criada:** 2026-12-31. **Atualizada:** 2027-01-01.
+**Status:** concluída: v1.4.0 publicada em 2027-01-01. **Criada:** 2026-12-31. **Atualizada:** 2027-01-01.
 
 ## O que é
 No cabo link de hoje (spec 0016), cada celular roda todos os GBAs com **uma ROM só**, e os GBAs dos convidados começam **sem save**. Serve para Mario Kart e Mario Bros., mas não para Pokémon: cada jogador precisa entrar com o próprio save, o Pokémon recebido precisa voltar para o celular dele, e dois amigos podem ter jogos diferentes (Fire Red × Leaf Green). O João quer **uma solução só para todos os jogos**: continua o jeito atual (cada celular roda todos os GBAs, pela rede passam só os botões), que já funciona sem atraso, com duas peças a mais: **o estado de cada um** (cada um continua exatamente de onde estava, como no VBA) e o jogo de cada um. Pesquisa em `docs/referencias/pokemon-cabo.md`.
@@ -67,7 +67,7 @@ No cabo link de hoje (spec 0016), cada celular roda todos os GBAs com **uma ROM 
 - [x] 3. **Núcleo, ROM por GBA:** opção `splitscreen_romN` e troca de ROM de um GBA com o jogo rodando. Teste na ferramenta com Fire Red × Leaf Green.
 - [x] 4. **App, jogos diferentes:** impressão digital e nome do cartucho, procura na biblioteca, pergunta "quais jogos?" antes de reabrir, avisos. Testes de unidade antes do código.
 - [ ] 5. **Teste real:** troca de Pokémon Fire Red × Leaf Green entre o M15 e o Moto, cada um entrando de onde estava (precisa de dois saves que já chegaram ao Centro Pokémon) e saindo com o Pokémon trocado; Mario Kart com o save de cada um.
-- [ ] 6. Documentação (`docs/arquitetura/cabo-link.md`, README, página) e Release com APK (pede OK do João).
+- [x] 6. Documentação (`docs/arquitetura/cabo-link.md`, README, página) e Release com APK (pede OK do João).
 
 ## Plano do passo 1 (núcleo)
 - **Formato:** cada GBA do modo cabo guarda o estado com a mesma função do mGBA normal (`mCoreSaveStateNamed` com save e relógio); o estado da partida é um cabeçalho mais o estado de cada GBA. O mGBA normal grava o estado com o save dentro, mas **carrega sem o save** (só `SAVESTATE_RTC`): o save do jogo normal vem do `.srm`.
