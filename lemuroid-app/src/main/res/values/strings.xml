@@ -393,6 +393,13 @@
     <string name="cartridge_netplay_error_version">That match is on another version of Cartridge. Update both phones.</string>
     <string name="cartridge_netplay_error_state">Could not load the match\'s game.</string>
     <string name="cartridge_netplay_saves_protected">In a friend\'s match, nothing is saved on your phone.</string>
+    <string name="cartridge_netplay_lost_title">Connection lost</string>
+    <string name="cartridge_netplay_left_title">Disconnected</string>
+    <string name="cartridge_netplay_stopped_body">The game is paused. What you played in your friend\'s match is not saved on your phone.</string>
+    <string name="cartridge_netplay_reconnect">Reconnect</string>
+    <string name="cartridge_netplay_close_game">Close the game</string>
+    <string name="cartridge_netplay_restart_game">Restart game (back to your save)</string>
+    <string name="cartridge_netplay_restarting">Reopening your game…</string>
     <string name="cartridge_netplay_blocked">You can\'t load or restart while playing with friends.</string>
     <string name="cartridge_cabo_link_title">Link cable (beta)</string>
     <string name="cartridge_cabo_link_create">Create a match with %1$d GBAs</string>

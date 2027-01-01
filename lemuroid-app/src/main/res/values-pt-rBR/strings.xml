@@ -321,6 +321,13 @@
     <string name="cartridge_netplay_error_version">A partida é de outra versão do Cartridge. Atualizem os dois celulares.</string>
     <string name="cartridge_netplay_error_state">Não deu para carregar o jogo da partida.</string>
     <string name="cartridge_netplay_saves_protected">Na partida de um amigo, nada é salvo no seu celular.</string>
+    <string name="cartridge_netplay_lost_title">A conexão caiu</string>
+    <string name="cartridge_netplay_left_title">Desconectado</string>
+    <string name="cartridge_netplay_stopped_body">O jogo está pausado. O que você jogou na partida do amigo não é salvo no seu celular.</string>
+    <string name="cartridge_netplay_reconnect">Reconectar</string>
+    <string name="cartridge_netplay_close_game">Fechar o jogo</string>
+    <string name="cartridge_netplay_restart_game">Reiniciar jogo (volta ao seu save)</string>
+    <string name="cartridge_netplay_restarting">Reabrindo o seu jogo…</string>
     <string name="cartridge_netplay_blocked">Durante o jogo com amigos não dá para carregar nem reiniciar.</string>
     <string name="cartridge_cabo_link_title">Cabo link (beta)</string>
     <string name="cartridge_cabo_link_create">Criar partida com %1$d GBAs</string>

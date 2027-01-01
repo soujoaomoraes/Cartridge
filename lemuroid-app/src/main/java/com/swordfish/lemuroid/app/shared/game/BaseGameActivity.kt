@@ -170,7 +170,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             baseGameScreenViewModel.state.first { it.session == SessionState.Initializing || it.session == SessionState.Ready }
             lifecycle.addObserver(
                 object : DefaultLifecycleObserver {
-                    override fun onResume(owner: LifecycleOwner) = LibretroDroidSession.start()
+                    // Cartridge (spec 0019): com "A conexão caiu" ou "Desconectado" na tela, o jogo fica pausado.
+                    override fun onResume(owner: LifecycleOwner) {
+                        if (!baseGameScreenViewModel.state.value.netplayScreen.pausesGame) LibretroDroidSession.start()
+                    }
 
                     override fun onPause(owner: LifecycleOwner) = LibretroDroidSession.stop()
                 },
@@ -343,6 +346,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 putExtra(PLAY_GAME_RESULT_GAME, intent.getSerializableExtra(EXTRA_GAME))
                 putExtra(PLAY_GAME_RESULT_LEANBACK, intent.getBooleanExtra(EXTRA_LEANBACK, false))
                 pendingCaboLink?.let { putExtra(PLAY_GAME_RESULT_CABO_LINK, it) } // Cartridge (spec 0016)
+                if (baseGameScreenViewModel.restartRequested) putExtra(PLAY_GAME_RESULT_RESTART, true) // Cartridge (spec 0019)
             }
 
         setResult(RESULT_OK, resultIntent)
@@ -364,7 +368,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         finish()
         // Cartridge (spec 0017): indo para o cabo, sem animação: a tela de baixo já nasce coberta
         // pelo "Conectando…" (CaboRelaunchCover) e não aparece no meio da troca.
-        if (pendingCaboLink != null) {
+        if (pendingCaboLink != null || baseGameScreenViewModel.restartRequested) { // Cartridge (spec 0019): também ao reiniciar
             overridePendingTransition(0, 0)
         } else {
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
@@ -462,6 +466,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         const val PLAY_GAME_RESULT_LEANBACK = "PLAY_GAME_RESULT_LEANBACK"
         const val PLAY_GAME_RESULT_ERROR = "PLAY_GAME_RESULT_ERROR"
         const val PLAY_GAME_RESULT_CABO_LINK = "PLAY_GAME_RESULT_CABO_LINK" // Cartridge (spec 0016)
+        const val PLAY_GAME_RESULT_RESTART = "PLAY_GAME_RESULT_RESTART" // Cartridge (spec 0019): reabrir do próprio save
 
         const val RESULT_ERROR = Activity.RESULT_FIRST_USER + 2
         const val RESULT_UNEXPECTED_ERROR = Activity.RESULT_FIRST_USER + 3

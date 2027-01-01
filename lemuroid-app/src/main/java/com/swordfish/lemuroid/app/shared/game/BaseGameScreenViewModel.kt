@@ -34,6 +34,7 @@ import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.app.shared.game.netplay.CaboSaves
 import com.swordfish.lemuroid.app.shared.game.netplay.CaboSession
 import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
+import com.swordfish.lemuroid.app.shared.game.netplay.NetplayScreen
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
@@ -119,10 +120,13 @@ class BaseGameScreenViewModel(
         val exiting: Boolean = false,
         val connecting: Boolean = false, // Cartridge (spec 0017): "Conectando…" no cabo link
         val exitingToCabo: Boolean = false, // Cartridge (spec 0017): fechando para reabrir no modo cabo
+        val netplayScreen: NetplayScreen = NetplayScreen.NONE, // Cartridge (spec 0019): convidado fora do cabo
     ) {
-        val displayLoading: Boolean get() = session != SessionState.Ready || busy || connecting || exitingToCabo
+        val displayLoading: Boolean
+            get() = session != SessionState.Ready || busy || connecting || exitingToCabo || netplayScreen == NetplayScreen.CONNECTING
         // Cartridge (spec 0017): no "Conectando…" a tela fica escura; o jogo só aparece com o estado de cada um.
-        val displayOverlay: Boolean get() = session != SessionState.Ready || connecting || exitingToCabo
+        val displayOverlay: Boolean
+            get() = session != SessionState.Ready || connecting || exitingToCabo || netplayScreen != NetplayScreen.NONE
         val displayConnecting: Boolean get() = connecting || exitingToCabo
 
         /** Cartridge (spec 0017): o "Conectando…" do jogo reaberto pode ser cancelado (a tela escura cobre o ☰). */
@@ -155,6 +159,13 @@ class BaseGameScreenViewModel(
                     mutableState.update { state -> state.copy(connecting = false) } // Cartridge (spec 0017)
                 }
                 if (it is CartridgeNetplay.Event.Joined && !fitsCableMatch(it.player)) return@collect
+                // Cartridge (spec 0019): fora do cabo, "A conexão caiu" vira a tela com Reconectar.
+                if (caboLinkRequest == null &&
+                    it == CartridgeNetplay.Event.Failed(CartridgeNetplay.Error.CONNECTION_LOST) &&
+                    !NetplayScreen.warnsConnectionLost(CartridgeNetplay.protectsSaves)
+                ) {
+                    return@collect
+                }
                 sideEffects.showToast(netplayMessage(it))
                 if (it is CartridgeNetplay.Event.Joined) showOwnGba(it.player) // Cartridge (spec 0016)
             }
@@ -163,6 +174,66 @@ class BaseGameScreenViewModel(
             LibretroDroidSession.state.first { it == SessionState.Ready }
             startCaboLink(game) ?: CartridgeNetplay.startFromDebugProperty(appContext, game)
         }
+        // Cartridge (spec 0019): a tela do convidado (Entrando na partida, A conexão caiu, Desconectado).
+        if (caboLinkRequest == null) viewModelScope.launch { followNetplayScreen() }
+    }
+
+    private val netplayGame = game // Cartridge (spec 0019): para o Reconectar
+
+    // Cartridge (spec 0019): de onde partiu o Reconectar (LOST ou LEFT); se falhar, volta para lá.
+    @Volatile
+    private var reconnectOrigin = NetplayScreen.NONE
+
+    private suspend fun followNetplayScreen() {
+        var previous = CartridgeNetplay.status.value
+        CartridgeNetplay.status.collect { current ->
+            val now = state.value
+            val screen =
+                NetplayScreen.next(
+                    now.netplayScreen,
+                    previous,
+                    current,
+                    now.exiting,
+                    CartridgeNetplay.protectsSaves,
+                    reconnectOrigin,
+                )
+            previous = current
+            if (now.netplayScreen == NetplayScreen.CONNECTING && screen != NetplayScreen.CONNECTING) {
+                reconnectOrigin = NetplayScreen.NONE
+            }
+            if (screen == now.netplayScreen) return@collect
+            mutableState.update { it.copy(netplayScreen = screen) }
+            if (screen.pausesGame) LibretroDroidSession.stop() else if (now.netplayScreen.pausesGame) LibretroDroidSession.start()
+        }
+    }
+
+    /** Cartridge (spec 0019): desiste de entrar na partida. */
+    fun cancelNetplayConnecting() {
+        if (state.value.netplayScreen == NetplayScreen.CONNECTING) CartridgeNetplay.leave()
+    }
+
+    /** Cartridge (spec 0019): entra de novo na última partida. */
+    fun reconnectNetplay() {
+        val from = state.value.netplayScreen
+        if (!from.pausesGame || reconnectOrigin != NetplayScreen.NONE) return
+        reconnectOrigin = from
+        if (!CartridgeNetplay.rejoin(netplayGame)) {
+            reconnectOrigin = NetplayScreen.NONE
+            sideEffects.showToast(appContext.getString(NetplayTexts.error(CartridgeNetplay.Error.NOT_FOUND)))
+        }
+        // A tela "Entrando na partida…" e a volta do jogo vêm do estado da partida (followNetplayScreen):
+        // assim um FAILED antigo lido no meio do caminho não faz a tela piscar.
+    }
+
+    /** Cartridge (spec 0019): "Reiniciar jogo" fecha este e reabre o jogo da pessoa, do próprio save. */
+    @Volatile
+    var restartRequested = false
+        private set
+
+    fun restartOwnGame() {
+        if (restartRequested) return
+        restartRequested = true
+        if (!requestFinish()) restartRequested = false
     }
 
     // Cartridge (spec 0016): o jogo reabriu no modo cabo pelo ☰ › Cabo link; cria ou entra na partida.

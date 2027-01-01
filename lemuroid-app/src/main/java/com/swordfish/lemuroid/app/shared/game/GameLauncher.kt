@@ -41,8 +41,9 @@ class GameLauncher(
                 }
             }
             withContext(Dispatchers.Main) {
+                // Cartridge (spec 0019): sem pedido de cabo, é o "Reiniciar jogo": abre do próprio save.
                 !activity.isFinishing &&
-                    launchGameAsync(activity, game, loadSave = false, leanback = leanback, caboLink = request)
+                    launchGameAsync(activity, game, loadSave = request == null, leanback = leanback, caboLink = request)
             }
         }
     }

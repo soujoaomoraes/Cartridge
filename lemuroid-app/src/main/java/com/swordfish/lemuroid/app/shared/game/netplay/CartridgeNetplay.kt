@@ -113,6 +113,12 @@ object CartridgeNetplay {
     @Volatile
     private var joinedSomeone = false
 
+    // Cartridge (spec 0019): a última partida em que este celular entrou (fora do cabo), para Reconectar.
+    private data class LastJoin(val address: String, val port: Int, val gameId: String)
+
+    @Volatile
+    private var lastJoin: LastJoin? = null
+
     /**
      * Este celular já recebeu o jogo de um dono: até fechar o jogo, nada é salvo nele. Lê o motor na
      * hora (e não só o estado de [status], que atrasa até 300 ms) e só liga quando o jogo do dono
@@ -165,8 +171,9 @@ object CartridgeNetplay {
         entry: CaboSaves.Entry? = null, // Cartridge (spec 0017): o jogo de quem entra no cabo link
         romId: String = "", // Cartridge (spec 0017, passo 4): a ROM do jogo de quem entra
     ) {
+        if (entry == null && romId.isEmpty()) lastJoin = LastJoin(address, port, gameId) // Cartridge (spec 0019)
         scope.launch {
-            stopNative()
+            stopNative(publishOff = false) // Cartridge (spec 0019): sem um "desligado" de passagem (a tela do convidado o leria como saída)
             hosting = false
             if (entry != null) {
                 LibretroDroid.netplayJoinWithRom(address.trim(), port, gameId, entry.kind, entry.data, romId)
@@ -177,11 +184,18 @@ object CartridgeNetplay {
         }
     }
 
+    /** Cartridge (spec 0019): entra de novo na última partida (a conexão caiu ou a pessoa saiu). */
+    fun rejoin(game: Game): Boolean {
+        val last = lastJoin ?: return false
+        join(game, last.address, last.port, last.gameId)
+        return true
+    }
+
     fun leave() {
         scope.launch { stopNative() }
     }
 
-    private fun stopNative() {
+    private fun stopNative(publishOff: Boolean = true) {
         if (!hosting) joinedSomeone = protectsSaves // guarda antes de o motor esquecer
         polling?.cancel()
         polling = null
@@ -190,7 +204,7 @@ object CartridgeNetplay {
         if (mutableStatus.value.phase != Phase.OFF) {
             runCatching { LibretroDroid.netplayStop() }
         }
-        mutableStatus.value = Status()
+        if (publishOff) mutableStatus.value = Status()
     }
 
     private fun readStatus(): Status {
