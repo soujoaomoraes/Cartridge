@@ -38,6 +38,7 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.lemuroid.lib.saves.StatesPreviewManager
+import com.swordfish.libretrodroid.LibretroDroid
 import com.swordfish.libretrodroid.RetroException
 import com.swordfish.libretrodroid.Variable
 import com.swordfish.libretrodroid.session.LibretroDroidSession
@@ -117,9 +118,15 @@ class BaseGameScreenViewModel(
         val busy: Boolean = false,
         val exiting: Boolean = false,
         val connecting: Boolean = false, // Cartridge (spec 0017): "Conectando…" no cabo link
+        val exitingToCabo: Boolean = false, // Cartridge (spec 0017): fechando para reabrir no modo cabo
     ) {
-        val displayLoading: Boolean get() = session != SessionState.Ready || busy || connecting
-        val displayOverlay: Boolean get() = session != SessionState.Ready
+        val displayLoading: Boolean get() = session != SessionState.Ready || busy || connecting || exitingToCabo
+        // Cartridge (spec 0017): no "Conectando…" a tela fica escura; o jogo só aparece com o estado de cada um.
+        val displayOverlay: Boolean get() = session != SessionState.Ready || connecting || exitingToCabo
+        val displayConnecting: Boolean get() = connecting || exitingToCabo
+
+        /** Cartridge (spec 0017): o "Conectando…" do jogo reaberto pode ser cancelado (a tela escura cobre o ☰). */
+        val canCancelConnecting: Boolean get() = connecting && !exitingToCabo
     }
 
     // Cartridge (spec 0017): o jogo de cada um no cabo link.
@@ -128,7 +135,9 @@ class BaseGameScreenViewModel(
             CaboSession(appContext, game, savesManager, statesManager, retrogradeDb?.let { CaboRoms(appContext, it) }, viewModelScope)
         }
 
-    private val mutableState = MutableStateFlow(GameState())
+    // Cartridge (spec 0017): no modo cabo, "Conectando…" desde o primeiro quadro (o jogo abre do
+    // começo e só depois recebe o estado de cada um).
+    private val mutableState = MutableStateFlow(GameState(connecting = caboLinkRequest != null))
     val state = mutableState.asStateFlow()
 
     init {
@@ -176,9 +185,8 @@ class BaseGameScreenViewModel(
         // Sem resposta do dono em 30 s (jogo dele parado no menu, rede ruim): desiste e avisa.
         viewModelScope.launch {
             delay(CABO_CONNECT_TIMEOUT_MILLIS)
-            if (state.value.connecting) {
-                CartridgeNetplay.leave()
-                mutableState.update { it.copy(connecting = false) }
+            if (state.value.canCancelConnecting) {
+                cancelCaboConnecting()
                 sideEffects.showToast(appContext.getString(NetplayTexts.error(CartridgeNetplay.Error.NOT_FOUND)))
             }
         }
@@ -214,6 +222,20 @@ class BaseGameScreenViewModel(
         if (caboLinkRequest?.let { CaboLink.fits(it.players, player) } == false) return
         shownGba = player
         viewModelScope.launch { updateCoreVariables() }
+        // Cartridge: ao sair do cabo, o controle do celular continua movendo este GBA (não o GBA 1).
+        runCatching { LibretroDroid.setLocalPort(player - 1) }
+    }
+
+    /** Cartridge (spec 0017): o jogo vai fechar e reabrir no modo cabo; cobre a tela desde já. */
+    fun showCaboConnecting() {
+        mutableState.update { it.copy(exitingToCabo = true) }
+    }
+
+    /** Cartridge (spec 0017): desiste de entrar no cabo; o jogo segue sozinho. */
+    fun cancelCaboConnecting() {
+        if (!state.value.canCancelConnecting) return
+        CartridgeNetplay.leave()
+        mutableState.update { it.copy(connecting = false) }
     }
 
     // Cartridge: avisos do jogo com amigos.

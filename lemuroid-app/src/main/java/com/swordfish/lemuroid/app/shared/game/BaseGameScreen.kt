@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column // Cartridge
 import androidx.compose.foundation.layout.padding // Cartridge
 import androidx.compose.material3.Text // Cartridge
+import androidx.compose.material3.TextButton // Cartridge
 import androidx.compose.ui.res.stringResource // Cartridge
 import androidx.compose.ui.unit.dp // Cartridge
 import com.swordfish.lemuroid.R // Cartridge
@@ -70,7 +71,7 @@ fun BaseGameScreen(
             // Cartridge (spec 0017): no cabo link, "Conectando…" enquanto o jogo de cada um entra.
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator(color = Color.White)
-                if (state.connecting) {
+                if (state.displayConnecting) {
                     Text(
                         text = stringResource(R.string.cartridge_cabo_link_connecting),
                         color = Color.White,
@@ -80,6 +81,11 @@ fun BaseGameScreen(
                                 .background(Color.Black.copy(alpha = 0.6f))
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                     )
+                }
+                if (state.canCancelConnecting) {
+                    TextButton(onClick = { viewModel.cancelCaboConnecting() }) {
+                        Text(text = stringResource(R.string.cancel), color = Color.White)
+                    }
                 }
             }
         }

@@ -703,6 +703,12 @@ void Netplay::applyEntries(const Core& core, std::vector<std::shared_ptr<Peer>>&
     joining = std::move(admitted);
 }
 
+unsigned Netplay::localInputPort(unsigned port, unsigned localPort) {
+    if (port == localPort) return 0;
+    if (port == 0) return localPort;
+    return port;
+}
+
 void Netplay::setRomSlots(int count) {
     romSlots = std::max(1, std::min(count, static_cast<int>(MAX_PLAYERS)));
 }
