@@ -14,9 +14,25 @@ object Pico8Carts {
     fun visible(games: List<Game>): List<Game> {
         val carts = games.filter { it.systemId == SystemID.PICO8.dbname }
         if (carts.size < 2) return games
-        val hidden = hidden(carts.map { Cart(it.id, it.fileName, GameFolderArt.folderKey(it.fileUri)) })
-        return if (hidden.isEmpty()) games else games.filterNot { it.id in hidden }
+        val cartList = carts.map { Cart(it.id, it.fileName, GameFolderArt.folderKey(it.fileUri)) }
+        val hidden = hidden(cartList)
+        if (hidden.isEmpty()) return games
+        // O nome vindo do banco de jogos às vezes é o de outro cartucho da pasta: o principal leva o nome da pasta.
+        val titles = mainTitles(cartList)
+        return games
+            .filterNot { it.id in hidden }
+            .map { game -> titles[game.id]?.let { game.copy(title = it) } ?: game }
     }
+
+    /** Nome da pasta para o cartucho principal de cada pasta com vários cartuchos. */
+    fun mainTitles(carts: List<Cart>): Map<Int, String> =
+        carts
+            .filter { it.folder != null }
+            .groupBy { it.folder!! }
+            .values
+            .filter { it.size > 1 }
+            .mapNotNull { group -> mainOf(group)?.let { it.id to displayName(it.folder!!) } }
+            .toMap()
 
     fun hidden(carts: List<Cart>): Set<Int> =
         carts
@@ -29,14 +45,19 @@ object Pico8Carts {
 
     private fun hiddenInFolder(carts: List<Cart>): List<Int> {
         val folder = folderName(carts.first().folder!!)
-        val main =
-            carts.firstOrNull { baseName(it.fileName) == folder }
-                ?: carts.firstOrNull { baseName(it.fileName) == "${folder}_0" }
-                ?: return emptyList()
+        val main = mainOf(carts) ?: return emptyList()
         return carts.filter { it !== main && baseName(it.fileName).startsWith("${folder}_") }.map { it.id }
     }
 
-    private fun folderName(folder: String): String = folder.substringAfterLast('/').substringAfterLast(':').lowercase()
+    private fun mainOf(carts: List<Cart>): Cart? {
+        val folder = folderName(carts.first().folder!!)
+        return carts.firstOrNull { baseName(it.fileName) == folder }
+            ?: carts.firstOrNull { baseName(it.fileName) == "${folder}_0" }
+    }
+
+    private fun displayName(folder: String): String = folder.substringAfterLast('/').substringAfterLast(':')
+
+    private fun folderName(folder: String): String = displayName(folder).lowercase()
 
     private fun baseName(fileName: String): String = fileName.lowercase().removeSuffix(".png").removeSuffix(".p8")
 }

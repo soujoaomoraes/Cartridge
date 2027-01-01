@@ -68,4 +68,17 @@ class Pico8CartsTest {
             )
         assertEquals(setOf(2), Pico8Carts.hidden(carts))
     }
+
+    @Test
+    fun mainCartIsNamedAfterTheFolder() {
+        val carts =
+            listOf(
+                cart(1, "poom_0.p8", "primary:jogos/pico8/Poom"),
+                cart(2, "poom_1.p8", "primary:jogos/pico8/Poom"),
+                cart(3, "ascent.p8.png", "primary:jogos/pico8"),
+                cart(4, "a.p8", "primary:jogos/pico8/x"),
+                cart(5, "b.p8", "primary:jogos/pico8/x"),
+            )
+        assertEquals(mapOf(1 to "Poom"), Pico8Carts.mainTitles(carts))
+    }
 }
