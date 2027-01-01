@@ -14,7 +14,7 @@ de um GBA so (relogio do modo cabo ajustado para agora) e gravam o estado e o sa
 para o mGBA normal (relogio real).
 
 diff --git a/src/platform/libretro-splitscreen/instances.c b/src/platform/libretro-splitscreen/instances.c
-index f8534caf0..cec8f4206 100644
+index f8534caf0..7ca6085b5 100644
 --- a/src/platform/libretro-splitscreen/instances.c
 +++ b/src/platform/libretro-splitscreen/instances.c
 @@ -21,14 +21,19 @@
@@ -166,7 +166,7 @@ index f8534caf0..cec8f4206 100644
  	/* NOTE: no coordinator reset here. The lockstep driver serializes its full
  	 * state through each core's savestate (player queues, cycle offsets, sleep
  	 * flags, and — via player 0 — the coordinator bookkeeping), so the link
-@@ -945,12 +1032,229 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size) {
+@@ -945,12 +1032,283 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size) {
  	return true;
  }
  
@@ -304,6 +304,60 @@ index f8534caf0..cec8f4206 100644
 +	return true;
 +}
 +
++bool sp_player_load_rom(struct sp_manager* sp, int index, const void* rom, size_t romSize) {
++	if (index < 0 || index >= sp->nPlayers || !rom || romSize < 0xC0) {
++		return false;
++	}
++	struct sp_player* p = &sp->players[index];
++	/* so GBA: um arquivo que o mGBA nao reconhece como GBA nao entra (o GBA fica como estava) */
++	struct VFile* probe = VFileFromConstMemory(rom, romSize);
++	bool isGba = probe && mCoreIsCompatible(probe) == mPLATFORM_GBA;
++	if (probe) {
++		probe->close(probe);
++	}
++	if (!isGba) {
++		_spLog("[splitscreen] cartridge: ROM recusada no GBA %d (nao e de GBA)", index + 1);
++		return false;
++	}
++	void* data = anonymousMemoryMap(romSize);
++	if (!data) {
++		return false;
++	}
++	memcpy(data, rom, romSize);
++	struct VFile* vfm = VFileFromMemory(data, romSize);
++	if (!vfm) {
++		mappedMemoryFree(data, romSize);
++		return false;
++	}
++	struct GBA* gba = p->core->board;
++	struct _spLinkSnapshot snap;
++	_spLinkTake(sp, &snap);
++	int32_t before = mTimingCurrentTime(&gba->timing);
++	/* loadROM descarrega a ROM e o save de antes (o buffer do save e nosso e continua); o save
++	 * comeca em branco: o do jogo novo vem depois, pelo estado ou pelo save de quem entra */
++	if (!p->core->loadROM(p->core, vfm)) {
++		vfm->close(vfm);
++		mappedMemoryFree(data, romSize);
++		_spLog("[splitscreen] cartridge: ROM nao carregou no GBA %d", index + 1);
++		return false;
++	}
++	mappedMemoryFree(p->romData, p->romSize);
++	p->romData = data;
++	p->romSize = romSize;
++	memset(p->saveData, 0xFF, GBA_SIZE_FLASH1M);
++	struct VFile* save = VFileFromMemory(p->saveData, GBA_SIZE_FLASH1M);
++	if (!p->core->loadSave(p->core, save)) {
++		save->close(save);
++	}
++	p->core->reset(p->core);
++	_spLinkRestore(sp, &snap, index, mTimingCurrentTime(&gba->timing) - before);
++	_spRtcNow(p);
++	p->lastFrameCounter = p->core->frameCounter(p->core);
++	_spLog("[splitscreen] cartridge: ROM do GBA %d trocada (%zu bytes, crc32 %08X), GBA reiniciado", index + 1,
++	       romSize, (unsigned) gba->romCrc32);
++	return true;
++}
++
 +bool sp_player_save_state(struct sp_manager* sp, int index, void** state, size_t* stateSize,
 +                          const void** save, size_t* saveSize) {
 +	if (index < 0 || index >= sp->nPlayers) {
@@ -396,7 +450,7 @@ index f8534caf0..cec8f4206 100644
  	/* TGB Dual convention: RETRO_MEMORY_GAMEBOY_1_SRAM + (n-1) — these ids are
  	 * frontend-defined subsystem memory types declared in the manifest; the
  	 * core maps them to players 1..3. */
-@@ -962,10 +1266,17 @@ void* sp_memory_data(struct sp_manager* sp, unsigned id) {
+@@ -962,10 +1320,17 @@ void* sp_memory_data(struct sp_manager* sp, unsigned id) {
  
  size_t sp_memory_size(struct sp_manager* sp, unsigned id) {
  	if (id == RETRO_MEMORY_SAVE_RAM) {
@@ -417,10 +471,10 @@ index f8534caf0..cec8f4206 100644
  	return 0;
  }
 diff --git a/src/platform/libretro-splitscreen/instances.h b/src/platform/libretro-splitscreen/instances.h
-index 6857f6c70..11960d00c 100644
+index 6857f6c70..a93721b07 100644
 --- a/src/platform/libretro-splitscreen/instances.h
 +++ b/src/platform/libretro-splitscreen/instances.h
-@@ -152,6 +152,16 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size);
+@@ -152,6 +152,19 @@ bool sp_unserialize(struct sp_manager* sp, const void* data, size_t size);
  
  /* Memory interface: player 0's save on RETRO_MEMORY_SAVE_RAM, players 1..3 on
   * RETRO_MEMORY_GAMEBOY_1_SRAM.. (TGB Dual's convention). */
@@ -431,6 +485,9 @@ index 6857f6c70..11960d00c 100644
 + * GBA com o relogio real, para o mGBA normal, e o save com o tamanho real. */
 +bool sp_player_load_state(struct sp_manager* sp, int index, const void* data, size_t size);
 +bool sp_player_load_save(struct sp_manager* sp, int index, const void* data, size_t size);
++/* Cartridge (spec 0017, passo 3): troca a ROM do GBA index (outro jogo no cabo: Fire Red x Leaf Green);
++ * o GBA reinicia com o save em branco; ROM que nao e de GBA e recusada e o GBA fica como estava. */
++bool sp_player_load_rom(struct sp_manager* sp, int index, const void* rom, size_t romSize);
 +bool sp_player_save_state(struct sp_manager* sp, int index, void** state, size_t* stateSize,
 +                          const void** save, size_t* saveSize);
 +
@@ -438,7 +495,7 @@ index 6857f6c70..11960d00c 100644
  size_t sp_memory_size(struct sp_manager* sp, unsigned id);
  
 diff --git a/src/platform/libretro-splitscreen/libretro.c b/src/platform/libretro-splitscreen/libretro.c
-index 18eb2ec87..582c2389f 100644
+index 18eb2ec87..aa391b54c 100644
 --- a/src/platform/libretro-splitscreen/libretro.c
 +++ b/src/platform/libretro-splitscreen/libretro.c
 @@ -48,6 +48,7 @@ static bool havePath;
@@ -449,7 +506,7 @@ index 18eb2ec87..582c2389f 100644
  static unsigned lastWidth = 240;
  static unsigned lastHeight = 160;
  
-@@ -650,6 +651,195 @@ static uint32_t _readKeys(unsigned port) {
+@@ -650,6 +651,208 @@ static uint32_t _readKeys(unsigned port) {
  	return keys;
  }
  
@@ -638,6 +695,19 @@ index 18eb2ec87..582c2389f 100644
 +	return true;
 +}
 +
++/* Cartridge (spec 0017, passo 3): troca a ROM do GBA (1 a 4) com o jogo rodando; o GBA reinicia com o
++ * save em branco. Depois, o estado ou o save de quem joga nele entra por cartridge_splitscreen_load. */
++RETRO_API bool cartridge_splitscreen_rom(unsigned gba, const void* data, size_t size) {
++	if (gba < 1 || !data || !size) {
++		return false;
++	}
++	bool ok = sp_player_load_rom(&sp, (int) gba - 1, data, size);
++	char msg[96];
++	snprintf(msg, sizeof(msg), "cartridge: ROM no GBA %u (direto): %s", gba, ok ? "ok" : "erro");
++	_spLogLine(msg);
++	return ok;
++}
++
 +RETRO_API void cartridge_splitscreen_free(void* data) {
 +	free(data);
 +}
@@ -645,7 +715,7 @@ index 18eb2ec87..582c2389f 100644
  void retro_run(void) {
  	/* Boot menu (single-ROM loads): render through the normal video callback
  	 * until P1 confirms a count, then spin the sessions up in-place. The
-@@ -682,6 +872,7 @@ void retro_run(void) {
+@@ -682,6 +885,7 @@ void retro_run(void) {
  
  	/* Option updates are cheap; layout/audio/focus changes apply live. */
  	_readOptions();
@@ -653,7 +723,7 @@ index 18eb2ec87..582c2389f 100644
  	vid.layout = layoutOpt;
  	vid.audio = audioOpt;
  	vid.focused = focusedOpt;
-@@ -733,6 +924,7 @@ void retro_run(void) {
+@@ -733,6 +937,7 @@ void retro_run(void) {
  }
  
  bool retro_load_game(const struct retro_game_info* game) {
@@ -661,7 +731,7 @@ index 18eb2ec87..582c2389f 100644
  	/* Copy the ROM now (need_fullpath=false guarantees game->data), defer the
  	 * heavy N-instance construction until retro_run: the frontend's core
  	 * options are only reliable after the load call returns. */
-@@ -746,14 +938,21 @@ bool retro_load_game(const struct retro_game_info* game) {
+@@ -746,14 +951,21 @@ bool retro_load_game(const struct retro_game_info* game) {
  		havePath = false;
  	}
  	_readOptions();
@@ -691,7 +761,7 @@ index 18eb2ec87..582c2389f 100644
  }
  
  bool retro_load_game_special(unsigned game_type, const struct retro_game_info* info, size_t num_info) {
-@@ -811,6 +1010,7 @@ void retro_unload_game(void) {
+@@ -811,6 +1023,7 @@ void retro_unload_game(void) {
  	memset(&vid, 0, sizeof(vid));
  	pendingLoad = false;
  	menuActive = false;
@@ -699,7 +769,7 @@ index 18eb2ec87..582c2389f 100644
  	spMenuStart(playersOpt); /* re-arm; default = the persisted option */
  }
  
-@@ -829,12 +1029,13 @@ size_t retro_serialize_size(void) {
+@@ -829,12 +1042,13 @@ size_t retro_serialize_size(void) {
  		return 0;
  	}
  	/* Fixed at first call per session via the padded measure in instances.c:

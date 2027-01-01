@@ -30,7 +30,10 @@
  *   --direto-em "K N TIPO ARQ"  depois do quadro K, chama direto o núcleo (spec 0017, passo 2), como
  *                      o motor do app: TIPO estado|save carrega ARQ no GBA N (cartridge_splitscreen_load);
  *                      gravar escreve ARQ e ARQ.srm com o GBA N (cartridge_splitscreen_dump). Até 8; antes
- *                      do --salvar-em do mesmo quadro (o dono carrega quem entra e tira o estado)
+ *                      do --salvar-em do mesmo quadro (o dono carrega quem entra e tira o estado).
+ *                      TIPO rom troca a ROM do GBA N por ARQ (cartridge_splitscreen_rom; spec 0017, passo 3)
+ *   --rom-gba "N ARQ"  convidado: depois dos --antes quadros (pelo menos 1) e antes de carregar o estado do
+ *                      dono, troca a ROM do GBA N por ARQ, como o dono fez (até 4)
  *   --carregar-cru ARQ estado cru (retro_unserialize) carregado ao abrir; serve para o mGBA normal
  *                      carregar um estado gravado pelo modo cabo (splitscreen_cartridge_gravar)
  *   --gravacao ARQ     botões de cada quadro tirados de uma partida gravada no app (quadros.txt de
@@ -138,6 +141,11 @@ static void* (*core_get_memory_data)(unsigned);
 static bool (*direto_load)(unsigned, int, const void*, size_t);
 static bool (*direto_dump)(unsigned, void**, size_t*, void**, size_t*);
 static void (*direto_free)(void*);
+static bool (*direto_rom)(unsigned, const void*, size_t);
+
+/* --rom-gba: ROMs que o convidado troca antes de carregar o estado do dono */
+static struct { unsigned gba; const char* arq; } romsConvidado[4];
+static int nRomsConvidado;
 static size_t (*core_get_memory_size)(unsigned);
 
 static void* simbolo(void* lib, const char* nome) {
@@ -471,6 +479,17 @@ int main(int argc, char** argv) {
 		else if (!strcmp(op, "--opcao-em")) lerOpcao(v);
 		else if (!strcmp(op, "--carregar-cru")) carregarCru = v;
 		else if (!strcmp(op, "--direto-em")) lerDireto(v);
+		else if (!strcmp(op, "--rom-gba")) {
+			int usados = 0;
+			unsigned gba = 0;
+			if (nRomsConvidado >= 4 || sscanf(v, "%u %n", &gba, &usados) < 1 || !usados) {
+				fprintf(stderr, "--rom-gba inválida: %s\n", v);
+				return 2;
+			}
+			romsConvidado[nRomsConvidado].gba = gba;
+			romsConvidado[nRomsConvidado].arq = v + usados;
+			++nRomsConvidado;
+		}
 		else {
 			fprintf(stderr, "opção desconhecida: %s\n", op);
 			return 2;
@@ -496,10 +515,11 @@ int main(int argc, char** argv) {
 	core_serialize = simbolo(lib, "retro_serialize");
 	core_unserialize = simbolo(lib, "retro_unserialize");
 	core_get_memory_data = simbolo(lib, "retro_get_memory_data");
-	if (nDiretos) {
+	if (nDiretos || nRomsConvidado) {
 		direto_load = simbolo(lib, "cartridge_splitscreen_load");
 		direto_dump = simbolo(lib, "cartridge_splitscreen_dump");
 		direto_free = simbolo(lib, "cartridge_splitscreen_free");
+		direto_rom = simbolo(lib, "cartridge_splitscreen_rom");
 	}
 	core_get_memory_size = simbolo(lib, "retro_get_memory_size");
 
@@ -542,6 +562,14 @@ int main(int argc, char** argv) {
 		comBotoes = false;
 		for (long i = 0; i < antes; ++i) core_run();
 		comBotoes = true;
+		for (int r = 0; r < nRomsConvidado; ++r) {
+			size_t romSize;
+			uint8_t* rom = lerArquivo(romsConvidado[r].arq, &romSize);
+			bool ok = rom && romSize && direto_rom(romsConvidado[r].gba, rom, romSize);
+			free(rom);
+			fprintf(stderr, "convidado: ROM %s no GBA %u: %s\n", romsConvidado[r].arq, romsConvidado[r].gba, ok ? "ok" : "erro");
+			if (!ok) return 3;
+		}
 		size_t size;
 		uint8_t* dados = lerArquivo(carregar, &size);
 		if (size < 16) return 3;
@@ -619,7 +647,11 @@ int main(int argc, char** argv) {
 					if (fread(dados, 1, size, f) != size) size = 0;
 					fclose(f);
 				}
-				ok = dados && size && direto_load(diretos[d].gba, strcmp(diretos[d].tipo, "save") ? 0 : 1, dados, size);
+				if (!strcmp(diretos[d].tipo, "rom")) {
+					ok = dados && size && direto_rom(diretos[d].gba, dados, size);
+				} else {
+					ok = dados && size && direto_load(diretos[d].gba, strcmp(diretos[d].tipo, "save") ? 0 : 1, dados, size);
+				}
 				free(dados);
 				fprintf(stderr, "direto: %s no GBA %u no quadro %ld: %s\n", diretos[d].tipo, diretos[d].gba, q, ok ? "ok" : "erro");
 			}
